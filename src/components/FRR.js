@@ -1,0 +1,403 @@
+import React, { useState, useEffect, useCallback, useLayoutEffect, useRef } from 'react';
+import { useVarRowsScale } from './useVarRowsScale';
+import { vfrCruise, randBetween, runwayIndex, RUNWAYS } from './Nav/navMath';
+
+function FRR() {
+  const [questionType, setQuestionType] = useState('vfr');
+  const [complexMode, setComplexMode] = useState(false);
+
+  // VFR structured state
+  const [airClass, setAirClass] = useState('');
+  const [visibility, setVisibility] = useState('');
+  const [cloudLayers, setCloudLayers] = useState([]); // [{ type, altitude }]
+  const [heading, setHeading] = useState('');
+  const [course, setCourse] = useState('');
+  const [answerAlt, setAnswerAlt] = useState('');
+
+  // Runway state
+  const [questionText, setQuestionText] = useState('');
+  const [answerChoices, setAnswerChoices] = useState([]);
+  const [selectedAnswer, setSelectedAnswer] = useState('');
+  const [userAnswer, setUserAnswer] = useState('');
+  const [isAnswered, setIsAnswered] = useState(false);
+  const submitButtonText = isAnswered ? 'Next Question' : 'Submit';
+
+  // Visualization state
+  const [showArrow, setShowArrow] = useState(false);
+  const [showIndicator, setShowIndicator] = useState(false);
+  const [showCompassImg, setShowCompassImg] = useState(false);
+  const [altitudeLines, setAltitudeLines] = useState([]);
+  const [indicatorRotation, setIndicatorRotation] = useState(0);
+  const [compassRotation, setCompassRotation] = useState(0);
+
+  // Runway game state
+  const [directionG, setDirectionG] = useState(null);
+  const [toG, setToG] = useState(null);
+  const [relativeG, setRelativeG] = useState(null);
+  const [randPosiG, setRandPosiG] = useState(0);
+  const [randPosi2G, setRandPosi2G] = useState(null);
+  const [indicatorG, setIndicatorG] = useState(null);
+  const [flagDirectionG, setFlagDirectionG] = useState(null);
+
+  const { wrapperRef: varRowsWrapperRef, innerRef: varRowsInnerRef, updateScale } = useVarRowsScale();
+
+  const wheelWrapperRef = useRef(null);
+  const wheelContainerRef = useRef(null);
+
+  useEffect(() => {
+    const wrapper = wheelWrapperRef.current;
+    const container = wheelContainerRef.current;
+    if (!wrapper || !container) return;
+    const applyScale = () => {
+      const scale = Math.min(1, wrapper.offsetWidth / 500);
+      container.style.transform = scale < 1 ? `scale(${scale})` : '';
+      container.style.transformOrigin = 'top left';
+      wrapper.style.height = `${500 * scale}px`;
+    };
+    applyScale();
+    const obs = new ResizeObserver(() => requestAnimationFrame(applyScale));
+    obs.observe(wrapper);
+    return () => obs.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    updateScale();
+  }, [cloudLayers, answerAlt, updateScale]);
+
+  const generateVfr = useCallback(() => {
+    setAnswerAlt('');
+    setAltitudeLines([]);
+
+    let vis = randBetween(2, 8);
+    const rand = Math.random();
+    const airClassVal = rand < 0.1 ? "A" : "E";
+
+    const cloudTypes = ["FEW", "SCT", "FEW", "SCT", "BKN", "OVC"];
+    const layers = randBetween(2, 3);
+    const newCloudLayers = [];
+    let altitude = randBetween(30, 70) * 100;
+
+    for (let i = 0; i < layers; i++) {
+      let cloudIdx = randBetween(2, 5);
+      if (i === 0) cloudIdx = randBetween(0, 3);
+      newCloudLayers.push({ type: cloudTypes[cloudIdx], altitude });
+      altitude += randBetween(10, 50) * 100;
+    }
+    newCloudLayers.push({ type: ["BKN", "OVC"][randBetween(0, 1)], altitude });
+
+    let headingVal, courseVal;
+    const headRand = Math.random();
+    if (headRand < 0.3) {
+      headingVal = randBetween(177, 183);
+      courseVal = headingVal + randBetween(1, 6) * Math.sign(180.01 - headingVal);
+    } else if (headRand < 0.6) {
+      headingVal = randBetween(357, 363);
+      courseVal = headingVal + randBetween(1, 6) * Math.sign(360.01 - headingVal);
+    } else {
+      headingVal = randBetween(0, 360);
+      courseVal = headingVal + randBetween(-6, 6);
+    }
+    headingVal = headingVal % 360 || 360;
+    courseVal = ((courseVal % 360) + 360) % 360 || 360;
+
+    let ceilingAltitude = 1000000;
+    for (const layer of newCloudLayers) {
+      if ((layer.type === "BKN" || layer.type === "OVC") && layer.altitude < ceilingAltitude) {
+        ceilingAltitude = layer.altitude;
+      }
+    }
+    if (ceilingAltitude > 10400 && vis < 5) vis = 5;
+
+    setAirClass(airClassVal);
+    setVisibility(vis);
+    setCloudLayers(newCloudLayers);
+    setHeading(headingVal);
+    setCourse(courseVal);
+  }, []);
+
+  const generateRunway = useCallback(() => {
+    setSelectedAnswer('');
+    setUserAnswer('');
+    setIsAnswered(false);
+    setShowArrow(false);
+    setShowIndicator(false);
+    setShowCompassImg(false);
+
+    const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    const direction = randBetween(0, 7);
+    const to = Math.random() <= 0.5;
+    const relative = Math.random() <= 0.75;
+
+    const relPositions = ["towards", "to the left of", "away from", "to the right of"];
+    const randPosi = randBetween(0, 3);
+    let relPosition = relPositions[randPosi];
+    let randPosi2 = null;
+
+    if (complexMode && Math.random() < 0.6) {
+      randPosi2 = randBetween(0, 1) * 2 + (randPosi + 1) % 2;
+      relPosition = relPosition + " and " + relPositions[randPosi2];
+    }
+
+    const aircraftPosi = to
+      ? `Your aircraft is approaching the airfield heading towards the ${directions[direction]}.`
+      : `Your aircraft is approaching the airfield from the ${directions[direction]}.`;
+
+    const indicators = ["spar of the tetrahedron", "wind sock"];
+    const indicator = randBetween(0, 1);
+    let flagDirection = null;
+    let flagPosi = "";
+
+    if (relative) {
+      flagPosi = ` The ${indicators[indicator]} is pointing, relative to your heading, ${relPosition} you.`;
+    } else {
+      flagDirection = randBetween(0, 7);
+      if (!complexMode) flagDirection = randBetween(0, 3) * 2 + direction % 2;
+      flagPosi = ` The ${indicators[indicator]} is pointing to the ${directions[flagDirection]}.`;
+    }
+
+    setQuestionText(aircraftPosi + flagPosi + " Which runway will you expect to use?");
+    setDirectionG(direction);
+    setToG(to);
+    setRelativeG(relative);
+    setRandPosiG(randPosi);
+    setRandPosi2G(randPosi2);
+    setIndicatorG(indicator);
+    setFlagDirectionG(flagDirection);
+
+    // Simple mode offers only the four runways on this direction's axis set (18/27/36/09 or
+    // 23/32/05/14), in RUNWAYS order.
+    setAnswerChoices(complexMode ? RUNWAYS : RUNWAYS.filter((_, i) => i % 2 === direction % 2));
+  }, [complexMode]);
+
+  const generate = useCallback(() => {
+    if (questionType === 'vfr') generateVfr();
+    else generateRunway();
+  }, [questionType, generateVfr, generateRunway]);
+
+  const solveVfr = () => {
+    const { answer, lines } = vfrCruise({ airClass, visibility, cloudLayers, course });
+    setAltitudeLines(lines);
+    setAnswerAlt(answer);
+  };
+
+  const getRunwayIndex = () => runwayIndex({
+    direction: directionG,
+    to: toG,
+    relative: relativeG,
+    randPosi: randPosiG,
+    randPosi2: randPosi2G,
+    indicator: indicatorG,
+    flagDirection: flagDirectionG,
+  });
+
+  const calculateIndicatorRotation = () => {
+    let direction = directionG;
+    if (toG) direction = (direction + 4) % 8;
+    const runwayindex = getRunwayIndex();
+    let rotation = -45 * (direction - runwayindex);
+    if (indicatorG === 1) rotation = (rotation + 180) % 360;
+    return rotation;
+  };
+
+  const visualizeRunway = () => {
+    if (toG === null) return;
+    setIndicatorRotation(calculateIndicatorRotation());
+    setShowArrow(true);
+    setShowIndicator(true);
+  };
+
+  const insertCompass = () => {
+    if (toG === null) return;
+    let direction = directionG;
+    if (toG) direction = (direction + 4) % 8;
+    setCompassRotation(-45 * (direction - 4));
+    setShowCompassImg(true);
+  };
+
+  const solveRunway = () => {
+    setSelectedAnswer(RUNWAYS[getRunwayIndex()]);
+    setIsAnswered(true);
+  };
+
+  const handleSubmitClick = () => {
+    if (!isAnswered) solveRunway();
+    else generate();
+  };
+
+  const solve = () => {
+    if (questionType === 'vfr') solveVfr();
+    else solveRunway();
+  };
+
+  useEffect(() => { generate(); }, [questionType, complexMode, generate]);
+
+  return (
+    <div className="whiz-container">
+      <h1>FR&R</h1>
+
+      <div className="whiz-controls">
+        {questionType === 'runway' && (
+          <label className="frr-complex-label">
+            <input
+              type="checkbox"
+              checked={complexMode}
+              onChange={(e) => setComplexMode(e.target.checked)}
+            />
+            Complex
+          </label>
+        )}
+        <select
+          value={questionType}
+          onChange={(e) => setQuestionType(e.target.value)}
+          className="question-type-select"
+        >
+          <option value="vfr">VFR Cruising Altitude</option>
+          <option value="runway">Runway Indicators</option>
+        </select>
+        <button className="button" onClick={generate}>Generate</button>
+        {questionType === 'vfr' && <button className="button" onClick={solve}>Solve</button>}
+        {questionType === 'runway' && (
+          <>
+            <button className="button" onClick={visualizeRunway}>Visualize</button>
+            <button className="button" onClick={insertCompass}>Compass</button>
+          </>
+        )}
+      </div>
+
+      {questionType === 'vfr' && (
+        <div ref={varRowsWrapperRef} className="var-rows-wrapper">
+          <div ref={varRowsInnerRef} className="var-rows var-rows-two-col">
+            <div className="var-col">
+              <div className="var-row frr-row">
+                <span className="var-label frr-label">Airspace</span>
+                <span className="frr-value">Class {airClass}</span>
+                <span className="frr-unit"></span>
+              </div>
+              <div className="var-row frr-row">
+                <span className="var-label frr-label">Visibility</span>
+                <span className="frr-value">{visibility}</span>
+                <span className="frr-unit">SM</span>
+              </div>
+              <div className="var-row frr-row">
+                <span className="var-label frr-label">Mag Heading</span>
+                <span className="frr-value">{heading}</span>
+                <span className="frr-unit">°</span>
+              </div>
+              <div className="var-row frr-row">
+                <span className="var-label frr-label">Mag Course</span>
+                <span className="frr-value">{course}</span>
+                <span className="frr-unit">°</span>
+              </div>
+            </div>
+            <div className="var-col">
+              {cloudLayers.map((layer, i) => (
+                <div key={i} className="var-row frr-row">
+                  <span className="var-label frr-cloud-label">{layer.type}</span>
+                  <span className="frr-value">{layer.altitude.toLocaleString()}</span>
+                  <span className="frr-unit">ft</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {questionType === 'vfr' && answerAlt && (
+        <div className="frr-answer">
+          <span>
+            Max VFR Cruising Altitude: {answerAlt}
+          </span>
+        </div>
+      )}
+
+      {questionType === 'runway' && (
+        <div className="frr-runway">
+          <div className="qa-box question-area">
+            {questionText}
+          </div>
+          {answerChoices.length > 0 && (
+            <div className="qa-box">
+              <div className="radio-list" id="answerForm">
+                {answerChoices.map((choice, index) => (
+                  <label
+                    key={index}
+                    className={
+                      selectedAnswer && choice === selectedAnswer ? 'correct' :
+                      selectedAnswer && userAnswer === choice && choice !== selectedAnswer ? 'wrong' :
+                      !selectedAnswer && userAnswer === choice ? 'selected' : ''
+                    }
+                    onClick={() => { if (!selectedAnswer) setUserAnswer(choice); }}
+                  >
+                    <input
+                      type="radio"
+                      name="answerChoice"
+                      value={choice}
+                      checked={userAnswer === choice}
+                      onChange={() => {}}
+                      disabled={!!selectedAnswer}
+                    />
+                    {choice}
+                  </label>
+                ))}
+                <button
+                  type="button"
+                  className="submitBtn"
+                  onClick={handleSubmitClick}
+                >
+                  {submitButtonText}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div ref={wheelWrapperRef} className="frr-scale-wrapper">
+      <div ref={wheelContainerRef} className="Wheel-Container frr-board" id="wheel-container">
+        {questionType === 'vfr' && altitudeLines.length > 0 && altitudeLines.map((line, index) => (
+          <React.Fragment key={index}>
+            <div className="frr-alt-line" style={{
+              top: `${15 + ((line.ceiling || 10000) - line.lineAlt) / 3500 * 500}px`
+            }} />
+            <div className="frr-alt-label" style={{
+              top: `${9 + ((line.ceiling || 10000) - line.lineAlt) / 3500 * 500}px`
+            }}>
+              {line.lineAlt.toLocaleString()}
+            </div>
+            {line.text && (
+              <div className="frr-alt-step" style={{
+                top: `${10 + ((line.ceiling || 10000) - line.textAlt) / 3500 * 500}px`
+              }}>
+                {line.text}
+              </div>
+            )}
+          </React.Fragment>
+        ))}
+
+        {questionType === 'runway' && (
+          <>
+            {showCompassImg && (
+              <img src="/images/heading.webp" alt="Compass" className="frr-compass" style={{
+                transform: `translate(-50%, -50%) rotate(${compassRotation}deg)`
+              }} />
+            )}
+            {showArrow && (
+              <img src="/images/arrowfrr.png" alt="Aircraft Arrow" className="frr-aircraft" />
+            )}
+            {showIndicator && (
+              <img
+                src={indicatorG === 0 ? '/images/tetra.png' : '/images/sock.png'}
+                alt={indicatorG === 0 ? 'Tetrahedron' : 'Windsock'}
+                className="frr-indicator"
+                style={{ transform: `rotate(${indicatorRotation}deg)` }}
+              />
+            )}
+          </>
+        )}
+      </div>
+      </div>
+    </div>
+  );
+}
+
+export default FRR;

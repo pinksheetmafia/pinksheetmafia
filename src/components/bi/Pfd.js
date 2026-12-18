@@ -1,0 +1,694 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { CardHints, HINT_COLOR } from '../inav/Hsi';
+import { fmt3, norm360 } from '../inav/inavModel';
+import { VMO, issOf } from './biModel';
+
+// The T-44C PFD: the layout is NATOPS Figures 20.3-2 to 20.3-7, the colours the cockpit poster's,
+// the HSI in its 360 degree format. Decluttered only as far as the aircraft's can be: no flight
+// director, bearing pointers OFF, traffic, terrain and radar off, no V speeds or minimums. What
+// cannot be turned off is drawn: the airspeed and altitude bugs, the heading bug, the drift angle
+// pointer, the NAV source, the keys' legends and the bottom line. There is no NONE among the NAV
+// sources, so no source is VOR1 with nothing received: boxed in red, without its deviation bar,
+// scale or TO/FROM (NATOPS 20.3.1.1.2 f.1), and the course pointer still set by CRS. An instrument face, so it is dark in both themes. The pitch scale is drawn
+// wider than the aircraft's, so that half a degree can be seen.
+
+const SKY = '#0a5cff';
+const EARTH = '#c17a41';
+const NAVY = '#0b0f5c';
+const CYAN = '#19a7f0';
+const GREEN = '#4be04b';
+const RED = '#ff2a2a';
+const YELLOW = '#f3d51c';
+const MAGENTA = '#ff2fa8';
+const MAGENTA_DARK = '#a3166b';
+const W = '#ffffff';
+
+const RAD = Math.PI / 180;
+const at = (deg, r) => [r * Math.sin(deg * RAD), -r * Math.cos(deg * RAD)];
+const seg = (deg, r1, r2) => { const [a, b] = at(deg, r1); const [c, d] = at(deg, r2); return `M${a} ${b}L${c} ${d}`; };
+
+// The ADI.
+const CX = 300;
+const CY = 205;
+const PX = 10; // a degree of pitch
+const LADDER = (() => {
+  const out = [];
+  for (let p = -300; p <= 300; p += 25) {
+    const deg = p / 10;
+    if (deg !== 0) {
+      const w = p % 100 === 0 ? 30 : p % 50 === 0 ? 18 : 8;
+      const y = -deg * PX;
+      out.push(<path key={p} d={`M${-w} ${y}H${w}`} stroke={W} strokeWidth={2} />);
+      if (p % 100 === 0) out.push(<text key={`n${p}`} x={w + 8} y={y} className="bi-pfd-m" dominantBaseline="central">{Math.abs(deg)}</text>);
+    }
+  }
+  return out;
+})();
+const ROLL_R = 135;
+const ROLL_SCALE = (
+  <g>
+    <path d={[10, 20, 30, 60].flatMap((d) => [d, -d]).map((d) => seg(d, ROLL_R, ROLL_R + (Math.abs(d) >= 30 ? 16 : 10))).join('')} stroke={W} strokeWidth={2.5} />
+    {[45, -45].map((d) => <path key={d} d={`M0 ${-ROLL_R}l-6 -11h12Z`} transform={`rotate(${d})`} fill="none" stroke={W} strokeWidth={2} />)}
+    <path d={`M0 ${-ROLL_R}l-7 -12h14Z`} fill="none" stroke={W} strokeWidth={2} />
+  </g>
+);
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+// The flight director's command bars (NATOPS §20.3 item 2, the integrated V-bars; magenta as on the
+// cockpit poster), drawn under the aircraft symbol and resting on it where the command is met: `fd` { bank, nose }, the bars'
+// own place (they follow the command at the aircraft's pace), moved by how far the aircraft is from it.
+function VBars({ fd, nose, bank }) {
+  const dy = clamp((nose - fd.nose) * PX, -90, 90);
+  const turn = clamp(fd.bank - bank, -35, 35);
+  return (
+    <g transform={`translate(0 ${dy}) rotate(${turn})`}>
+      {/* As the cockpit poster draws them: a thin magenta wedge along each wing's top edge, a
+          little past its tip, the end squared off with a small shaded facet. */}
+      {[1, -1].map((k) => (
+        <g key={k} transform={`scale(${k} 1)`}>
+          <path d="M4 -1L101 20L101 29L4 1Z" fill={MAGENTA} stroke="#111" strokeWidth={1} strokeLinejoin="round" />
+          <path d="M101 20L101 29L92 25Z" fill={MAGENTA_DARK} stroke="#111" strokeWidth={0.8} strokeLinejoin="round" />
+        </g>
+      ))}
+    </g>
+  );
+}
+function Adi({ nose, bank, fd }) {
+  return (
+    <g>
+      <clipPath id="bi-adi"><rect x={150} y={40} width={300} height={330} /></clipPath>
+      <clipPath id="bi-ladder"><rect x={CX - 75} y={CY - 112} width={150} height={240} /></clipPath>
+      <g clipPath="url(#bi-adi)">
+        <g transform={`translate(${CX} ${CY}) rotate(${-bank}) translate(0 ${nose * PX})`}>
+          <rect x={-600} y={-900} width={1200} height={900} fill={SKY} />
+          <rect x={-600} y={0} width={1200} height={900} fill={EARTH} />
+          <path d="M-600 0H600" stroke={W} strokeWidth={2.5} />
+        </g>
+        <g clipPath="url(#bi-ladder)">
+          <g transform={`translate(${CX} ${CY}) rotate(${-bank}) translate(0 ${nose * PX})`}>{LADDER}</g>
+        </g>
+        <g transform={`translate(${CX} ${CY})`}>
+          {ROLL_SCALE}
+          {/* The roll pointer, and the slip/skid trapezoid under it (always centred here). */}
+          <g transform={`rotate(${-bank})`}>
+            <path d={`M0 ${-ROLL_R + 1}l-9 16h18Z`} fill={W} />
+            <path d={`M-9 ${-ROLL_R + 20}h18l2 5h-22Z`} fill={W} />
+          </g>
+          {/* The flight director under the aircraft symbol, so the symbol is always seen whole. */}
+          {fd && <VBars fd={fd} nose={nose} bank={bank} />}
+          <path d="M0 0L-96 27H-50ZM0 0L96 27H50Z" fill="#111" stroke={W} strokeWidth={2} strokeLinejoin="round" />
+          <path d="M-128 -3h26v6h-26ZM102 -3h26v6h-26Z" fill="#111" stroke="#f3d51c" strokeWidth={1.5} />
+        </g>
+      </g>
+    </g>
+  );
+}
+
+// The flight guidance's mode band across the top of the ADI (Fig. 20.5-2, laid out as on the cockpit
+// poster): lateral modes left and vertical right, active green above and armed white below; AP or
+// YD between, the couple arrow under it. `fgs` is fgs.js's fgsRead.
+const AP_COLOR = { green: GREEN, red: RED, yellow: YELLOW };
+function ModeBand({ fgs }) {
+  const { lat, vert, latArmed, armed = [], ap, arrow, half } = fgs;
+  // An armed mode white; one that cannot capture (invalid data, or VNAV with no FMS) yellow and
+  // lined through (§20.5.1.3.9 item 3, §20.5.1.3.20 item 4).
+  const armedSpan = (m, i) => (
+    <tspan key={m.text} dx={i ? 8 : 0} fill={m.bad ? YELLOW : W} className={m.bad ? 'bi-pfd-lined' : undefined}>{m.text}</tspan>
+  );
+  return (
+    <g className="bi-pfd-s">
+      {lat && !lat.hide && <text x={238} y={25} textAnchor="middle" fill={GREEN}>{lat.text}</text>}
+      {latArmed && <text x={238} y={40} textAnchor="middle">{armedSpan(latArmed, 0)}</text>}
+      {half && <text x={238} y={latArmed ? 55 : 40} textAnchor="middle" fill={W}>1/2 BANK</text>}
+      {ap && <text x={300} y={25} textAnchor="middle" fill={AP_COLOR[ap.color]}>{ap.text}</text>}
+      {arrow && <text x={300} y={40} textAnchor="middle" fill={W}>{arrow}</text>}
+      {vert && !vert.hide && <text x={352} y={25} textAnchor="middle" fill={GREEN}>{vert.text}{vert.value && <tspan fill={CYAN} dx={5}>{vert.value}</tspan>}</text>}
+      {armed.length > 0 && <text x={352} y={40} textAnchor="middle">{armed.map(armedSpan)}</text>}
+    </g>
+  );
+}
+
+// The vertical deviation display on a localizer (NATOPS §20.3, Fig. 20.3-3 item 11): a centre
+// mark and two dots above and below at the ADI's right edge, the diamond where the glidepath is
+// (above: fly up). `gs` is dots, or null where it is not valid: a red GS in its place.
+const GS_DOT = 26;
+function Glideslope({ gs }) {
+  const x = 434;
+  if (gs == null) return <text x={x} y={CY} className="bi-pfd-m" textAnchor="middle" dominantBaseline="central" fill={RED}>GS</text>;
+  return (
+    <g>
+      {[-2, -1, 1, 2].map((k) => <circle key={k} cx={x} cy={CY + k * GS_DOT} r={4} fill="none" stroke={W} strokeWidth={1.5} />)}
+      <path d={`M${x - 9} ${CY}h18`} stroke={W} strokeWidth={2} />
+      <path d="M0 -10L8 0L0 10L-8 0Z" transform={`translate(${x} ${CY - gs * GS_DOT})`} fill="none" stroke={GREEN} strokeWidth={2.5} />
+    </g>
+  );
+}
+
+// The airspeed tape: 80 knots high, a line every 5, a number every 20.
+// Within this much above the impending stall speed the readout is yellow; at or below it, red.
+const NEAR_STALL = 5;
+
+// `vspeeds`, those set ON in REFS: a cyan line and its letter (Fig. 20.3-4 items 12 to 15).
+const VLETTER = { VT: 'T', V2: '2', VR: 'R', V1: '1' };
+// White flags at the flap limits (drawn as the cockpit poster's APP: a white pointer at the scale,
+// then the word): APP at the approach flap limit, DN at the full flap limit (NATOPS §4.4.1.7, as
+// T44C/t44cData.js keeps them: 174 and 140 KIAS). The gear's 155 has no flag (the user).
+const SPEED_FLAGS = [{ label: 'APP', v: 174 }, { label: 'DN', v: 140 }];
+function Airspeed({ ias, accel, bug, iss, vspeeds }) {
+  const PXK = 3.4;
+  const y = (k) => CY - (k - ias) * PXK;
+  const ks = [];
+  for (let k = Math.ceil((ias - 42) / 5) * 5; k <= ias + 42; k += 5) ks.push(k);
+  const trend = accel * 10;
+  return (
+    <g>
+      <clipPath id="bi-ias"><rect x={40} y={CY - 136} width={110} height={272} /></clipPath>
+      <rect x={40} y={CY - 136} width={62} height={272} fill={NAVY} />
+      <g clipPath="url(#bi-ias)">
+        {ks.map((k) => (
+          <g key={k}>
+            <path d={`M${k % 10 ? 94 : 88} ${y(k)}H102`} stroke={W} strokeWidth={2} />
+            {k % 20 === 0 && <text x={84} y={y(k)} className="bi-pfd-m" textAnchor="end" dominantBaseline="central">{k}</text>}
+          </g>
+        ))}
+        {/* The low speed cue: a red and black checkerboard column from the foot of the tape up to
+            the impending stall speed. */}
+        {y(iss) < CY + 136 && (
+          <g>
+            <rect x={94} y={y(iss)} width={8} height={CY + 136 - y(iss)} fill="#000" />
+            {Array.from({ length: Math.ceil((CY + 136 - y(iss)) / 4) }, (_, i) => (
+              <rect key={i} x={i % 2 ? 98 : 94} y={y(iss) + i * 4} width={4} height={4} fill={RED} />
+            ))}
+          </g>
+        )}
+        {/* The high speed cue: the same column from the maximum operating speed up. */}
+        {y(VMO) > CY - 136 && (
+          <g>
+            <rect x={94} y={CY - 136} width={8} height={y(VMO) - CY + 136} fill="#000" />
+            {Array.from({ length: Math.ceil((y(VMO) - CY + 136) / 4) }, (_, i) => (
+              <rect key={i} x={i % 2 ? 98 : 94} y={y(VMO) - (i + 1) * 4} width={4} height={4} fill={RED} />
+            ))}
+          </g>
+        )}
+        <path d={`M102 ${CY - 136}V${CY + 136}`} stroke={W} strokeWidth={2} />
+        {SPEED_FLAGS.map((f) => (
+          <g key={f.label}>
+            <path d={`M102 ${y(f.v)}l7 -4v8Z`} fill={W} />
+            <text x={111} y={y(f.v) + 1} className="bi-pfd-flag" dominantBaseline="central" fill={W}>{f.label}</text>
+          </g>
+        ))}
+        {vspeeds && vspeeds.map((v) => (
+          <g key={v.id}>
+            <path d={`M102 ${y(v.v)}h12`} stroke={CYAN} strokeWidth={2.5} />
+            <text x={117} y={y(v.v)} className="bi-pfd-s" dominantBaseline="central" fill={CYAN}>{VLETTER[v.id]}</text>
+          </g>
+        ))}
+        {Math.abs(trend) >= 1 && <path d={`M108 ${CY}V${CY - trend * PXK}M102 ${CY - trend * PXK}h12`} stroke={MAGENTA} strokeWidth={3.5} fill="none" />}
+      </g>
+      <path d={`M104 ${Math.max(CY - 136, Math.min(CY + 136, y(bug)))}l13 -9h18v18h-18Z`} fill="none" stroke={CYAN} strokeWidth={2.5} />
+      <path d={`M44 ${CY - 151}l12 -8h14v16h-14Z`} fill="none" stroke={CYAN} strokeWidth={2} />
+      <text x={78} y={CY - 145} className="bi-pfd-m" fill={CYAN}>{bug}</text>
+      <path d={`M34 ${CY - 18}H90V${CY - 8}L101 ${CY}L90 ${CY + 8}V${CY + 18}H34Z`} fill="#222" stroke={W} strokeWidth={2} />
+      <text x={86} y={CY + 1} className="bi-pfd-l" textAnchor="end" dominantBaseline="central" fill={ias <= iss || ias > VMO ? RED : ias <= iss + NEAR_STALL ? YELLOW : W}>{Math.round(ias)}</text>
+    </g>
+  );
+}
+
+// An altitude as the aircraft writes it: the thousands large, the rest small.
+const feet = (f) => (
+  <>
+    {f >= 1000 && <tspan className="bi-pfd-l">{Math.floor(f / 1000)}</tspan>}
+    <tspan className="bi-pfd-m">{f >= 1000 ? String(f % 1000).padStart(3, '0') : f}</tspan>
+  </>
+);
+
+// The altitude tape (NATOPS Figure 20.3-5): a mark and a number every 100 feet and nothing between,
+// the readout's last two digits on a drum, the preselect bug right of the numbers. At the minimums
+// (`alert`) the bug and the preselect readout over the tape turn yellow and blink (the user).
+function Altitude({ alt, bug, alert }) {
+  const bugColor = alert ? YELLOW : CYAN;
+  const blink = alert ? 'bi-pfd-flash' : undefined;
+  const PXF = 0.58;
+  const DRUM = 18 / 20; // px a foot
+  const y = (f) => CY - (f - alt) * PXF;
+  const fs = [];
+  for (let f = Math.max(0, Math.ceil((alt - 260) / 100) * 100); f <= alt + 260; f += 100) fs.push(f);
+  const near = Math.max(0, Math.round(alt / 20) * 20);
+  const by = Math.max(CY - 136, Math.min(CY + 136, y(bug)));
+  return (
+    <g>
+      <clipPath id="bi-alt"><rect x={452} y={CY - 136} width={84} height={272} /></clipPath>
+      <clipPath id="bi-drum"><rect x={453} y={CY - 25} width={64} height={50} /></clipPath>
+      <rect x={452} y={CY - 136} width={84} height={272} fill={NAVY} />
+      <g clipPath="url(#bi-alt)">
+        {fs.map((f) => (
+          <g key={f}>
+            <path d={`M515 ${y(f)}H530`} stroke={W} strokeWidth={2} />
+            <text x={512} y={y(f) + 6} textAnchor="end">{feet(f % 1000 || f)}</text>
+          </g>
+        ))}
+      </g>
+      <path d={`M452 ${CY - 26}H517V${CY - 8}L527 ${CY}L517 ${CY + 8}V${CY + 26}H452Z`} fill="#222" stroke={W} strokeWidth={2} />
+      <g clipPath="url(#bi-drum)">
+        {[-40, -20, 0, 20, 40].filter((d) => near + d >= 0).map((d) => (
+          <text key={near + d} x={513} y={CY - (near + d - alt) * DRUM + 6} className="bi-pfd-m" textAnchor="end">{String((near + d) % 100).padStart(2, '0')}</text>
+        ))}
+      </g>
+      <text x={493} y={CY + 6} textAnchor="end">
+        {near >= 1000 && <tspan className="bi-pfd-l">{Math.floor(near / 1000)}</tspan>}
+        <tspan className="bi-pfd-m">{Math.floor((near % 1000) / 100)}</tspan>
+      </text>
+      {near < 10000 && <path d={`M455 ${CY + 7}l5 -14M459 ${CY + 7}l5 -14M463 ${CY + 7}l5 -14`} stroke={GREEN} strokeWidth={2} />}
+      <g clipPath="url(#bi-alt)">
+        <path d={`M516 ${by - 24}H533V${by - 13}L524 ${by}L533 ${by + 13}V${by + 24}H516`} fill="none" stroke={bugColor} strokeWidth={2.5} className={blink} />
+      </g>
+      <text x={522} y={CY - 145} textAnchor="end" fill={bugColor} className={blink}>{feet(bug)}</text>
+      <text x={533} y={366} className="bi-pfd-m" textAnchor="end" fill={CYAN}>29.92IN</text>
+    </g>
+  );
+}
+
+// The VSI: its needle turns about a point off the screen to the right, and every mark is drawn
+// toward that point, so the needle lies along them. Angles measured off the poster's.
+const VS_PIVOT = 680;
+const VS_AT = [[0, 0], [500, 13.2], [1000, 26.8], [2000, 38.4], [4000, 46.3]];
+const vsAngle = (v) => {
+  const a = Math.min(4000, Math.abs(v));
+  const i = Math.max(1, VS_AT.findIndex(([f]) => a <= f));
+  const [f0, d0] = VS_AT[i - 1];
+  const [f1, d1] = VS_AT[i];
+  return Math.sign(v) * (d0 + ((a - f0) / (f1 - f0)) * (d1 - d0));
+};
+// The stretch of the line through the pivot between two x's.
+const vsLine = (v, x0, x1) => {
+  const m = Math.tan(vsAngle(v) * RAD);
+  return `M${x0} ${CY - (VS_PIVOT - x0) * m}L${x1} ${CY - (VS_PIVOT - x1) * m}`;
+};
+const vsY = (v, x) => CY - (VS_PIVOT - x) * Math.tan(vsAngle(v) * RAD);
+const VS_SCALE = [1, -1].flatMap((k) => [[500, 556, 568], [1000, 558, 576], [2000, 560, 577], [4000, 561, 578]].map(([f, x0, x1]) => (
+  <g key={f * k}>
+    <path d={vsLine(f * k, x0, x1)} stroke={W} strokeWidth={2} />
+    {f !== 500 && <text x={546} y={vsY(f * k, x0)} className="bi-pfd-s" dominantBaseline="central">{f / 1000}</text>}
+  </g>
+)));
+function Vsi({ vs }) {
+  const shown = Math.round(Math.abs(vs) / 100) * 100;
+  return (
+    <g>
+      <clipPath id="bi-vsi"><rect x={543} y={CY - 150} width={46} height={300} /></clipPath>
+      <rect x={543} y={CY - 150} width={46} height={300} fill={NAVY} />
+      {VS_SCALE}
+      <path d={`M545 ${CY}H576`} stroke={W} strokeWidth={4} />
+      <path d={vsLine(vs, 556, 600)} clipPath="url(#bi-vsi)" stroke={GREEN} strokeWidth={4} />
+      {shown > 0 && <text x={589} y={372} className="bi-pfd-m" textAnchor="end" fill={GREEN}>{shown}</text>}
+    </g>
+  );
+}
+
+// The HSI, in either FORMAT (NATOPS §20.3.1.3.1: the 360° compass rose, or the 120° arc). The
+// rose turns about the aircraft at HY. The arc (Fig. 20.3-12, upper) is a larger card about the
+// aircraft low on the screen: its line and marks across what fits between the side legends (the
+// figure's own shows about 100° of its 120°), numbered every 30°,
+// and the pointers cut off at its radius and the bottom line.
+const HDG_SHOWN = 5000; // ESTIMATE
+const ADI_FOOT = 370; // the foot of the attitude indicator (its clip, y 40 to 370)
+const HY = 552;
+const R = 148;
+const AY = 650;
+const RA = 235;
+const ARC_HALF = 52;
+const NAMES = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
+const ROSE = (() => {
+  const out = [];
+  for (let d = 0; d < 360; d += 5) out.push(<path key={d} d={seg(d, R, R - (d % 10 ? 9 : 16))} stroke={W} strokeWidth={2} />);
+  for (let d = 0; d < 360; d += 30) {
+    out.push(<text key={`n${d}`} y={-R + 30} transform={`rotate(${d})`} className="bi-pfd-l" textAnchor="middle" dominantBaseline="central">{NAMES[d] || d / 10}</text>);
+  }
+  return out;
+})();
+// The arc's marks for a heading: drawn in the card's own turn, so only those in view.
+function ArcCard({ hdg }) {
+  const out = [];
+  const lo = Math.ceil((hdg - ARC_HALF) / 5) * 5;
+  for (let d = lo; d <= hdg + ARC_HALF; d += 5) {
+    const n = norm360(d);
+    out.push(<path key={n} d={seg(n, RA, RA - (n % 10 ? 10 : 18))} stroke={W} strokeWidth={2} />);
+    if (n % 30 === 0 && Math.abs(d - hdg) <= ARC_HALF - 4) {
+      out.push(<text key={`n${n}`} y={-RA + 34} transform={`rotate(${n})`} className="bi-pfd-l" textAnchor="middle" dominantBaseline="central">{NAMES[n] || n / 10}</text>);
+    }
+  }
+  return out;
+}
+const FIXED = (
+  <g fill="none" stroke={W} strokeWidth={2}>
+    {[45, 135, 225, 315].map((d) => <path key={d} d={`M0 ${-R - 4}l-7 -12h14Z`} transform={`rotate(${d})`} />)}
+    <path d={[90, 180, 270].map((d) => seg(d, R + 3, R + 16)).join('')} />
+  </g>
+);
+const ARC_FIXED = (() => {
+  const [x1, y1] = at(-ARC_HALF, RA);
+  const [x2, y2] = at(ARC_HALF, RA);
+  return (
+    <g fill="none" stroke={W} strokeWidth={2}>
+      <path d={`M${x1} ${y1}A${RA} ${RA} 0 0 1 ${x2} ${y2}`} />
+      {[45, -45].map((d) => <path key={d} d={`M0 ${-RA - 4}l-7 -12h14Z`} transform={`rotate(${d})`} />)}
+    </g>
+  );
+})();
+// What the arc's pointers are drawn within: its circle, down to the bottom line.
+const ARC_CLIP = (() => {
+  const dy = 734 - AY;
+  const dx = Math.sqrt(RA * RA - dy * dy);
+  return `M${300 - dx} 734A${RA} ${RA} 0 1 1 ${300 + dx} 734Z`;
+})();
+
+const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+
+// The course pointer with no valid source: its head and its tail.
+const courseOf = (r) => `M0 ${-r + 4}l10 26h-20ZM0 ${-r + 30}V-76M0 76V${r - 4}`;
+
+// With a valid source (NATOPS Fig. 20.3-7 items 3, 9, 10 and 14; the poster's spacing): two white
+// dots either side of the aircraft, the lateral deviation bar the pointer's centre part, slid across
+// them, and the TO/FROM triangle pointing along the course toward the station.
+const DOT = 32; // px a dot
+const DEV_DOTS = [-2, -1, 1, 2].map((d) => <circle key={d} cx={d * DOT} r={4} fill="none" stroke={W} strokeWidth={2} />);
+function CoursePointer({ nav, r = R }) {
+  const dots = Math.max(-2, Math.min(2, nav.dots));
+  return (
+    <g transform={`rotate(${nav.crs})`}>
+      <path d={courseOf(r)} fill="none" stroke={GREEN} strokeWidth={3} />
+      {nav.dots != null && (
+        <g>
+          {DEV_DOTS}
+          <path d={`M${dots * DOT} -72V72`} stroke={GREEN} strokeWidth={4} />
+          <path d={nav.to ? 'M0 -60l10 18h-20Z' : 'M0 60l10 -18h-20Z'} fill="none" stroke={GREEN} strokeWidth={2.5} />
+        </g>
+      )}
+    </g>
+  );
+}
+
+// A bearing pointer (item 12): head toward the station, tail opposite, each a chevron on the
+// rose's outer half; the #1 a single bar, the #2 a double, coloured as the poster's (magenta, cyan).
+const BRG_COLOR = [MAGENTA, CYAN];
+function BearingPointer({ n, bearing, r = R }) {
+  const bars = n === 0 ? [0] : [-4, 4];
+  const head = bars.map((x) => `M${x} ${-r + 6}V${-r * 0.5}M${x} ${r * 0.5}V${r - 6}`).join('');
+  return (
+    <g transform={`rotate(${bearing})`} stroke={BRG_COLOR[n]} strokeWidth={2.5} fill="none">
+      <path d={head} />
+      <path d={`M-11 ${-r * 0.7}L0 ${-r * 0.82}L11 ${-r * 0.7}M-11 ${r * 0.88}L0 ${r * 0.76}L11 ${r * 0.88}`} />
+    </g>
+  );
+}
+// Its legend at the lower left (Fig. 20.3-12 items 3 and 4): the source icon and letter, the distance,
+// and the station; no distance or station when it is the active NAV source's own.
+function BearingLegend({ n, brg, y }) {
+  const icon = n === 0 ? 'M8 0V-14M2 -9L8 -15L14 -9' : 'M5 0V-14M11 0V-14M1 -9L8 -16L15 -9';
+  return (
+    <g>
+      <text x={14} y={y} className="bi-pfd-m" fill={BRG_COLOR[n]}>{brg.letter}</text>
+      <path d={icon} transform={`translate(28 ${y})`} stroke={BRG_COLOR[n]} strokeWidth={2} fill="none" />
+      {brg.dist != null && <text x={48} y={y} className="bi-pfd-m" fill={BRG_COLOR[n]}>{brg.dist.toFixed(1)}</text>}
+      {brg.ident && <text x={14} y={y + 18} className="bi-pfd-m" fill={BRG_COLOR[n]}>{brg.ident}</text>}
+    </g>
+  );
+}
+
+// `nav`, when a source is received: { source, freq, crs, ident, dist, dots, to }. `brgs`: the two
+// bearing pointers, each null (OFF) or { letter, bearing, dist, ident }. `track`, the ground track,
+// sets the drift angle pointer; `wind` ({ from, kt }) is shown from 7 knots (item 5).
+// `hints` and the rest are the navigation trainer's hints, drawn as on the Primary HSI
+// (inav/Hsi.js CardHints): `radial` the aircraft's radial, `arcLo` the 20° arc's low edge, and
+// the leads' figures under the distance. `min` lights the boxed MIN (NATOPS §20.3, Fig. 20.3-4
+// item 3).
+// `av`, on the navigation pages, is the avionics (avionics.js): the line select keys drawn on a
+// bezel and pressed through `av.key`, the NAV/BRG and REFS menus (§20.3.1.1.1 items 5 and 6,
+// Fig. 20.3-12), FORMAT, ET (Fig. 20.3-7 item 1) and the BARO MIN under the altimeter setting.
+const NO_HINTS = {};
+// The keys as the figure spaces them (Fig. 20.3-7): L4 by ET, just over the bottom line.
+const KEY_ROWS = [512, 581, 650, 719];
+const DIM = '#8a8f96';
+const textW = (s) => s.length * 10 + 10;
+
+// A menu annunciator: its name boxed (Fig. 20.3-12 items 2 and 8; the REFS boxes of Fig. 20.3-4).
+function Annunciator({ x, y, text, end }) {
+  const w = textW(text);
+  const bx = end ? x - w : x;
+  return (
+    <g>
+      <rect x={bx} y={y - 14} width={w} height={19} fill="none" stroke={W} strokeWidth={1.5} />
+      <text x={bx + 4} y={y} className="bi-pfd-s" fill={W}>{text}</text>
+    </g>
+  );
+}
+
+// A NAV/BRG list, its first line by its key: white, the selection in the colour of what it sets
+// (a pointer's own colour; the NAV source cyan, ON), what the site does not have (FMS, ADF)
+// greyed, and the one white box where MENU ADV is (§20.3.1.3.1).
+function NavList({ items, x, y, side, icon, color = CYAN }) {
+  const left = side === 'L';
+  return (
+    <g>
+      {icon}
+      {left && <text x={6} y={y} className="bi-pfd-s" fill={W}>&lt;</text>}
+      {items.map((it, n) => {
+        const yy = y + n * 18;
+        const w = textW(it.label);
+        return (
+          <g key={it.id}>
+            {it.cursor && <rect x={x - 5} y={yy - 15} width={w - 2} height={19} fill="none" stroke={W} strokeWidth={1.5} />}
+            <text x={x} y={yy} className="bi-pfd-s" fill={it.off ? DIM : it.on ? color : W}>{it.label}</text>
+            {n === 0 && !left && <text x={x + w} y={yy} className="bi-pfd-s" fill={W}>&gt;</text>}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+const ICON_1 = 'M8 0V-14M2 -9L8 -15L14 -9';
+const ICON_2 = 'M5 0V-14M11 0V-14M1 -9L8 -16L15 -9';
+
+// A REFS value (Figs. 20.3-4 and 20.3-5): its name by its key, the value under it, white OFF and
+// cyan ON, boxed where MENU ADV is or while it is being set. While MENU ADV sets it the value
+// flashes cyan, the box steady (the user, 2026-12-12).
+function RefLine({ r }) {
+  const left = r.key[0] === 'L';
+  const y = KEY_ROWS[Number(r.key[1]) - 1];
+  const value = r.v == null ? '---' : String(r.v);
+  const vx = left ? 22 : 586;
+  const w = textW(value);
+  const bx = left ? vx - 4 : vx - w + 4;
+  return (
+    <g>
+      <text x={left ? 6 : 586} y={y - 2} className="bi-pfd-s" textAnchor={left ? 'start' : 'end'} fill={W}>{left ? `< ${r.label}` : `${r.label} >`}</text>
+      {(r.cursor || r.edit) && <rect x={bx} y={y + 3} width={w} height={19} fill="none" stroke={W} strokeWidth={1.5} />}
+      <text x={vx} y={Math.min(y + 18, 740)} className={`bi-pfd-s${r.edit ? ' bi-pfd-flash' : ''}`} textAnchor={left ? 'start' : 'end'} fill={r.on || r.edit ? CYAN : W}>{value}</text>
+    </g>
+  );
+}
+function Key({ side, row, onKey }) {
+  const id = `${side}${row + 1}`;
+  const press = () => onKey(id);
+  const kd = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } };
+  return (
+    <rect
+      x={side === 'L' ? -42 : 612}
+      y={KEY_ROWS[row] - 15}
+      width={30}
+      height={22}
+      rx={3}
+      className="bi-pfd-key"
+      role="button"
+      tabIndex={0}
+      aria-label={`Line select key ${id}`}
+      onClick={press}
+      onKeyDown={kd}
+    />
+  );
+}
+export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, brgs = [], track, wind, hints = NO_HINTS, task, radial, arcLo, min, onSlew, av }) {
+  const arc = !!av && av.format === 'arc';
+  const cr = arc ? RA : R;
+  const cy = arc ? AY : HY;
+  const menu = av ? av.menu : null;
+  // With `onSlew` (paused, on the navigation page) the compass card is grabbed and turned as a
+  // knob, as on the Primary trainer's HSI; a finger elsewhere on the PFD scrolls the page.
+  const svg = useRef(null);
+  const drag = useRef(null);
+  const card = useRef(null);
+  const angleAt = (e) => {
+    const pt = svg.current.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.current.getScreenCTM().inverse());
+    return Math.atan2(p.x - 300, cy - p.y) / RAD;
+  };
+  const down = (e) => {
+    if (!onSlew || !e.isPrimary) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { a0: angleAt(e), h0: s.hdg };
+  };
+  const move = (e) => {
+    if (!drag.current || !onSlew || !e.isPrimary) return;
+    onSlew(norm360(drag.current.h0 - (angleAt(e) - drag.current.a0)));
+  };
+  const up = (e) => { if (e.isPrimary) drag.current = null; };
+  const canSlew = !!onSlew;
+  useEffect(() => {
+    const el = card.current;
+    if (!el || !canSlew) return undefined;
+    const hold = (e) => e.preventDefault();
+    el.addEventListener('touchstart', hold, { passive: false });
+    return () => el.removeEventListener('touchstart', hold);
+  }, [canSlew]);
+  // A heading bug just set reads HDG and the figure in cyan at the top of the HSI's black, centred
+  // over the card's 10:30 mark, for
+  // HDG_SHOWN ms after it last moved (the user). Not when the PFD first draws it.
+  const [hdgShown, setHdgShown] = useState(false);
+  const lastBug = useRef(hdgBug);
+  useEffect(() => {
+    if (lastBug.current === hdgBug) return undefined;
+    lastBug.current = hdgBug;
+    setHdgShown(true);
+    const t = setTimeout(() => setHdgShown(false), HDG_SHOWN);
+    return () => clearTimeout(t);
+  }, [hdgBug]);
+  const hdg = fmt3(s.hdg);
+  const drift = track == null ? 0 : ((track - s.hdg + 540) % 360) - 180;
+  return (
+    <svg ref={svg} viewBox={av ? '-52 0 704 750' : '0 0 600 750'} className={av ? 'bi-pfd bi-pfd--keys' : 'bi-pfd'} role="img" aria-label={`PFD: ${Math.round(s.ias)} knots, ${Math.round(s.alt / 10) * 10} feet, heading ${hdg}`}>
+      {av && <rect x={-52} width={704} height={750} rx={18} className="bi-pfd-bezel" />}
+      {av && [0, 1, 2, 3].map((r) => <Key key={`L${r}`} side="L" row={r} onKey={av.key} />)}
+      {av && [0, 1, 2, 3].map((r) => <Key key={`R${r}`} side="R" row={r} onKey={av.key} />)}
+      <rect width={600} height={750} rx={14} fill="#000" />
+      <rect x={150} y={12} width={300} height={30} fill={NAVY} />
+      {fgs && <ModeBand fgs={fgs} />}
+      <Adi nose={s.nose} bank={s.bank} fd={fgs && fgs.bars} />
+      <Airspeed ias={s.ias} accel={s.accel} bug={iasBug} iss={issOf(s)} vspeeds={av ? av.vspeeds : null} />
+      <Altitude alt={s.alt} bug={altBug} alert={!!min} />
+      <Vsi vs={s.vsi} />
+      {nav && nav.gs !== undefined && <Glideslope gs={nav.gs} />}
+      {min && (
+        <g>
+          <rect x={398} y={CY + 96} width={44} height={22} fill="#000" stroke={YELLOW} strokeWidth={1.5} />
+          <text x={420} y={CY + 108} className="bi-pfd-m" textAnchor="middle" dominantBaseline="central" fill={YELLOW}>MIN</text>
+        </g>
+      )}
+      {arc && <clipPath id="bi-arc-clip"><path d={ARC_CLIP} /></clipPath>}
+      <g clipPath={arc ? 'url(#bi-arc-clip)' : undefined}>
+      <g transform={`translate(300 ${cy})`}>
+        {arc ? ARC_FIXED : FIXED}
+        <g
+          ref={card}
+          transform={`rotate(${-s.hdg})`}
+          className={onSlew ? 'inav-hsi-card--slew' : undefined}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+        >
+          {onSlew && <circle r={cr} fill="transparent" />}
+          {arc ? <ArcCard hdg={s.hdg} /> : ROSE}
+          <CardHints under hints={hints} arcLo={arcLo} r={cr} arcInside />
+          {brgs.map((b, n) => b && <BearingPointer key={n} n={n} bearing={b.bearing} r={cr} />)}
+          {nav && !nav.invalid ? <CoursePointer nav={nav} r={cr} /> : <path d={courseOf(cr)} transform={`rotate(${nav ? nav.crs : course})`} fill="none" stroke={GREEN} strokeWidth={3} />}
+          {task && <CardHints hints={hints} s={s} task={task} course={nav ? nav.crs : course} radial={radial} hdg={s.hdg} r={cr} />}
+          <path d={`M-12 ${-cr - 1}v-11h6l6 7l6 -7h6v11Z`} transform={`rotate(${hdgBug})`} fill={CYAN} />
+        </g>
+        {/* The drift angle pointer: under the lubber line with no drift. */}
+        <circle cy={-cr + 8} r={6} transform={`rotate(${drift})`} fill="none" stroke={GREEN} strokeWidth={2} />
+        <path d="M0 -22V20M-22 4L0 -6L22 4M-9 18L0 13L9 18" stroke={W} strokeWidth={3} fill="none" />
+      </g>
+      </g>
+      {hdgShown && hdgBug != null && (
+        <text x={300 - (cr + 16) * Math.SQRT1_2} y={ADI_FOOT + 18} className="bi-pfd-m" textAnchor="middle" fill={CYAN}>{`HDG ${fmt3(hdgBug)}`}</text>
+      )}
+      <path d={`M268 371H332V396H310L300 ${cy - cr - 1}L290 396H268Z`} fill="#000" stroke={W} strokeWidth={2} />
+      <text x={300} y={384} className="bi-pfd-l" textAnchor="middle" dominantBaseline="central">{hdg}</text>
+      {/* The keys' legends and the bottom line, laid out as on the poster. */}
+      {!menu && (
+        <g>
+          <text x={586} y={av ? KEY_ROWS[0] + 6 : 516} className="bi-pfd-m" textAnchor="end" fill={CYAN}>FORMAT &gt;</text>
+          <text x={572} y={av ? KEY_ROWS[1] + 6 : 590} className="bi-pfd-m" textAnchor="end">RDR</text>
+          <text x={586} y={av ? KEY_ROWS[2] + 6 : 656} className="bi-pfd-m" textAnchor="end" fill={!av || av.tfc ? CYAN : W}>TFC &gt;</text>
+          <text x={456} y={695} className="bi-pfd-m">SAT</text>
+          <text x={556} y={695} className="bi-pfd-m" textAnchor="end">9°C</text>
+          <text x={456} y={714} className="bi-pfd-m">ISA +</text>
+          <text x={556} y={714} className="bi-pfd-m" textAnchor="end">10°C</text>
+        </g>
+      )}
+      {menu === 'navbrg' && (
+        <g>
+          <Annunciator x={14} y={490} text="NAV SOURCE" />
+          <NavList items={av.lists.source} x={22} y={KEY_ROWS[0]} side="L" />
+          <Annunciator x={590} y={490} text="BRG SOURCE" end />
+          <NavList items={av.lists.brg1} x={520} y={KEY_ROWS[0]} side="R" color={MAGENTA} icon={<path d={ICON_1} transform={`translate(498 ${KEY_ROWS[0]})`} stroke={MAGENTA} strokeWidth={2} fill="none" />} />
+          <NavList items={av.lists.brg2} x={520} y={KEY_ROWS[2]} side="R" color={CYAN} icon={<path d={ICON_2} transform={`translate(496 ${KEY_ROWS[2]})`} stroke={CYAN} strokeWidth={2} fill="none" />} />
+        </g>
+      )}
+      {menu === 'refs' && (
+        <g>
+          <Annunciator x={14} y={490} text="REFS" />
+          <Annunciator x={590} y={490} text="REFS" end />
+          {av.refs.map((r) => <RefLine key={r.id} r={r} />)}
+        </g>
+      )}
+      {av && av.minimum && <text x={533} y={390} className="bi-pfd-s" textAnchor="end" fill={CYAN}>{`MIN ${av.minimum.v} ${av.minimum.kind}`}</text>}
+      {nav && !nav.invalid ? (
+        // The active course display (Fig. 20.3-12 item 5): source and frequency, course, station, distance.
+        <g>
+          <text x={14} y={414} className="bi-pfd-l" dominantBaseline="central" fill={GREEN}>{nav.source}<tspan className="bi-pfd-m" dx={10}>{nav.freq}</tspan></text>
+          <text x={14} y={438} className="bi-pfd-s" fill={GREEN}>{`CRS ${fmt3(nav.crs)}`}</text>
+          <text x={14} y={454} className="bi-pfd-s" fill={GREEN}>{nav.ident}</text>
+          {nav.dist != null && <text x={14} y={470} className="bi-pfd-s" fill={GREEN}>{`${nav.dist.toFixed(1)}NM`}</text>}
+          {/* The leads' figures in the hint yellow, under the distance they are read against. */}
+          {hints.leadDme != null && !menu && (
+            <>
+              <text x={14} y={490} className="bi-pfd-s" fill={HINT_COLOR}>{`SRT ${hints.leadDme.full.toFixed(1)} nm`}</text>
+              <text x={14} y={506} className="bi-pfd-s" fill={HINT_COLOR}>{`½ ${hints.leadDme.half.toFixed(1)} nm`}</text>
+            </>
+          )}
+          {hints.leadRadial != null && !menu && (
+            <>
+              <text x={14} y={490} className="bi-pfd-s" fill={HINT_COLOR}>{`SRT R-${fmt3(hints.leadRadial.full)} ▲`}</text>
+              <text x={14} y={506} className="bi-pfd-s" fill={HINT_COLOR}>{`½ R-${fmt3(hints.leadRadial.half)} △`}</text>
+            </>
+          )}
+        </g>
+      ) : (
+        // No valid source: boxed in red (§20.3.1.1.2 f.1), its frequency, and the course still set.
+        <g>
+          <rect x={14} y={400} width={64} height={26} fill="none" stroke={RED} strokeWidth={2} />
+          <text x={46} y={414} className="bi-pfd-m" textAnchor="middle" dominantBaseline="central" fill={RED}>{nav ? nav.source : 'VOR1'}</text>
+          {nav && nav.freq && <text x={86} y={414} className="bi-pfd-m" dominantBaseline="central" fill={GREEN}>{nav.freq}</text>}
+          <text x={14} y={446} className="bi-pfd-s" fill={GREEN}>{`CRS ${fmt3(nav ? nav.crs : course)}`}</text>
+        </g>
+      )}
+      {wind && wind.kt >= 7 && (
+        <g>
+          <path d="M0 -14V14M-6 6L0 14L6 6" transform={`translate(186 420) rotate(${wind.from - s.hdg})`} stroke={W} strokeWidth={2.5} fill="none" />
+          <text x={198} y={412} className="bi-pfd-s">{Math.round(wind.kt)}</text>
+        </g>
+      )}
+      {menu !== 'refs' && brgs.map((b, n) => b && <BearingLegend key={n} n={n} brg={b} y={(av ? 632 : 644) + n * (av ? 36 : 40)} />)}
+      {!menu && (
+        // PRESET (L2): with the avionics, the NAV source MENU ADV scrolls to and MENU SET or L2
+        // makes active (§20.3.1.3.1 step 4); without, the FMS, which is not here.
+        <g>
+          <text x={8} y={av ? KEY_ROWS[1] - 4 : 586} className="bi-pfd-m"><tspan fill={CYAN}>&lt; </tspan>PRESET</text>
+          <rect x={20} y={av ? KEY_ROWS[1] + 2 : 593} width={av ? textW(av.preset) + 6 : 56} height={22} fill="none" stroke={CYAN} strokeWidth={1.5} />
+          <text x={av ? 26 : 48} y={av ? KEY_ROWS[1] + 19 : 610} className="bi-pfd-m" textAnchor={av ? 'start' : 'middle'} fill={CYAN}>{av ? av.preset : 'FMS'}</text>
+        </g>
+      )}
+      {menu !== 'refs' && <text x={8} y={av ? KEY_ROWS[3] + 5 : 719} className="bi-pfd-m" fill={CYAN}>&lt; ET</text>}
+      {menu !== 'refs' && et != null && <text x={64} y={av ? KEY_ROWS[3] + 5 : 719} className="bi-pfd-m">{clock(et)}</text>}
+      {menu !== 'refs' && <text x={12} y={740} className="bi-pfd-m">COM1 <tspan fill={GREEN}>140.32</tspan></text>}
+      <text x={150} y={740} className="bi-pfd-m">ATC 1 1200</text>
+      <text x={270} y={740} className="bi-pfd-m">{`UTC ${new Date().toISOString().slice(11, 16)}`}</text>
+      <text x={386} y={740} className="bi-pfd-m">RAT</text>
+      <text x={488} y={740} className="bi-pfd-m" textAnchor="end">12°C</text>
+    </svg>
+  );
+}

@@ -1,0 +1,1561 @@
+/**
+ * Array of individual Quadfold divs
+ * Each item is a function that takes props and returns a complete section
+ *
+ * Usage:
+ * const quadDivs = getQuadDivs(props);
+ * const singleQuad = quadDivs[0]; // Get a specific item
+ */
+
+// Define styles for Quad divs
+const btFontSize = '10px'
+const asFontSize = '10px'
+const quadSectionStyle = {
+  marginBottom: '6px',
+  border: '1px solid #ddd',
+  backgroundColor: '#f9f9f9',
+  maxWidth: "350px",
+  margin: '0 auto'
+};
+
+const quadHeaderStyle = {
+  backgroundColor: '#000',
+  color: 'white',
+  padding: '6px 12px',
+  fontSize: '12px',
+  textAlign: 'left',
+  borderBottom: '1px solid #000'
+};
+
+const quadStepStyle = {
+  padding: '4px 6px',
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0px',
+  borderBottom: '1px solid #ddd',
+  fontSize: '11px',
+  backgroundColor: 'white'
+};
+
+const quadSubStepStyle = {
+  padding: '4px 12px 4px 32px',
+  fontSize: '9px',
+  borderBottom: '1px solid #eee',
+  display: 'flex',
+  justifyContent: 'flex-end',
+  textAlign: 'right'
+};
+
+export const getQuadDivs = ({getInputClass, openChecklistModal}) => {
+
+  return [
+    // 0. COCKPIT (ALL FLIGHTS)
+    (
+        <div key="qco" style={{display: 'flex', gap: '5px', alignItems: 'flex-start', justifyContent: 'center'}}>
+            {/* LEFT CONTROLS */}
+            <div style={{display: 'flex', flexDirection: 'column', width: '350px', minWidth: '250px'}}>
+                <div key="qco" style={{...quadSectionStyle, maxWidth: 'none', width: '100%', margin: '0'}}>
+                    <div style={quadHeaderStyle}>COCKPIT (ALL FLIGHTS)</div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco1)}>
+                    <span className={getInputClass('qco1')}>1. Strap in ---------- COMPLETE</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco2)}>
+                    <span className={getInputClass('qco2')}>2. BAT switch ---------- ON</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco3)}>
+                    <span className={getInputClass('qco3')}>3. Regulator anti-suffocation valve ---------- CHECK</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco4)}>
+                    <span className={getInputClass('qco4')}>4. External Power ---------- AS REQUIRED</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco5)}>
+                    <span className={getInputClass('qco5')}>5. Seat height ---------- ADJUST</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco6)}>
+                    <span className={getInputClass('qco6')}>6. Rudder pedals ---------- ADJUST</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco7)}>
+                    <span className={getInputClass('qco7')}>7. Flight controls ---------- CHECK</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco8)}>
+                    <span className={getInputClass('qco8')}>8. Fire detection system ---------- TEST (FIRE 1 and FIRE 2)</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco9)}>
+                    <span className={getInputClass('qco9')}>9. Lamp test switch ---------- CHECK</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco10)}>
+                    <span className={getInputClass('qco10')}>10. Flaps ---------- UP</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco11)}>
+                    <span className={getInputClass('qco11')}>11. Exterior lights ---------- OFF</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco12)}>
+                    <span className={getInputClass('qco12')}>12. TRIM DISCONNECT switch ---------- NORM</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco13)}>
+                    <span className={getInputClass('qco13')}>13. Interior lights ---------- AS REQUIRED</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco14)}>
+                    <span className={getInputClass('qco14')}>14. TRIM AID switch ---------- OFF</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco15)}>
+                    <span className={getInputClass('qco15')}>15. Trim operation ---------- CHECK</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco16)}>
+                    <span className={getInputClass('qco16')}>16. EMER LDG GR handle ---------- CHECK STOWED</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco17)}>
+                    <span className={getInputClass('qco17')}>17. Clock ---------- SET</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco18)}>
+                    <span className={getInputClass('qco18')}>18. UFCP lower panel switches ---------- SET</span>
+                    </div>
+                </div>
+            </div>
+            {/* Right CONTROLS */}
+            <div style={{display: 'flex', flexDirection: 'column', width: '350px', minWidth: '250px'}}>
+                <div key="qco" style={{...quadSectionStyle, maxWidth: 'none', width: '100%', margin: '0'}}>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco19)}>
+                    <span className={getInputClass('qco19')}>19. Audio panel ---------- AS REQUIRED</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco20)}>
+                    <span className={getInputClass('qco20')}>20. DEFOG switch ---------- OFF</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco21)}>
+                    <span className={getInputClass('qco21')}>21. ELT switch ---------- ARM</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco22)}>
+                    <span className={getInputClass('qco22')}>22. PARKING BRAKE ---------- RESET</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco23)}>
+                    <span className={getInputClass('qco23')}>23. Chocks ---------- REMOVED</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco24)}>
+                    <span className={getInputClass('qco24')}>24. GEN switch ---------- OFF</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco25)}>
+                    <span className={getInputClass('qco25')}>25. FUEL BAL switch ---------- AUTO</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco26)}>
+                    <span className={getInputClass('qco26')}>26. MANUAL FUEL BAL switch ---------- OFF</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco27)}>
+                    <span className={getInputClass('qco27')}>27. AVIONICS MASTER switch ---------- OFF</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco28)}>
+                    <span className={getInputClass('qco28')}>28. BUS TIE switch ---------- NORM</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco29)}>
+                    <span className={getInputClass('qco29')}>29. PROBES ANTI-ICE switch ---------- CHECK, OFF</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco30)}>
+                    <span className={getInputClass('qco30')}>30. BOOST PUMP switch ---------- CHECK, ARM</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco31)}>
+                    <span className={getInputClass('qco31')}>31. PMU switch ---------- NORM</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco32)}>
+                    <span className={getInputClass('qco32')}>32. EVAP BLWR control ---------- AS REQUIRED</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco33)}>
+                    <span className={getInputClass('qco33')}>33. AIR COND switch ---------- OFF</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco34)}>
+                    <span className={getInputClass('qco34')}>34. BLEED AIR INFLOW switch ---------- OFF</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco35)}>
+                    <span className={getInputClass('qco35')}>35. PRESSURIZATION switch ---------- NORM</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco36)}>
+                    <span className={getInputClass('qco36')}>36. RAM AIR FLOW switch ---------- AS REQUIRED</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: btFontSize}}  onClick={() => openChecklistModal(QUAD_ACTIONS.qco37)}>
+                    <span className={getInputClass('qco37')}>37. TEMP CONTROL switch ---------- AUTO</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    ),      
+
+    // 1. HIGH IOAT AT START (>80° C)
+    (
+      <div key="qhias" style={quadSectionStyle}>
+        <div style={{...quadHeaderStyle, backgroundColor: '#d32f2f'}}>HIGH IOAT AT START (&gt;80° C)</div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qhias1')}>1. PCL ---------- VERIFY OFF</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qhias2')}>2. PMU ---------- RESET IF NECESSARY</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qhias3')}>3. PMU switch ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qhias4')}>4. Propeller Area ---------- CLEAR</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qhias5')}>5. STARTER switch ---------- MANUAL FOR 20 SEC MAX</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qhias6')}>6. STARTER switch ---------- NORM</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qhias7')}>7. Repeat Steps 4-6 if IOAT is greater than 80°C</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qhias8')}>8. PMU switch ---------- NORM</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qhias9')}>9. Continue with Engine Start</span>
+        </div>
+      </div>
+    ),
+
+    // 2. ENGINE START (AUTO)
+    (
+      <div key="qestart" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>ENGINE START (AUTO)</div>
+        <div style={quadStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qestart1)}>
+          <span className={getInputClass('qestart1')}>1. Canopy ---------- CLOSED AND LATCHED</span>
+        </div>
+        <div style={quadStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qestart2)}>
+          <span className={getInputClass('qestart2')}>2. Navigation and anti-collision lights ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qestart3)}>
+          <span className={getInputClass('qestart3')}>3. PMU FAIL/PMU STATUS message ---------- EXTINGUISHED</span>
+        </div>
+        <div style={quadStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qestart4)}>
+          <span className={getInputClass('qestart4')}>4. PCL ---------- ADVANCE TO START POSITION</span>
+        </div>
+        <div style={quadStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qestart5)}>
+          <span className={getInputClass('qestart5')}>5. Propeller area ---------- CLEAR</span>
+        </div>
+        <div style={quadStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qestart6)}>
+          <span className={getInputClass('qestart6')}>6. STARTER switch ---------- AUTO/RESET</span>
+        </div>
+        <div style={quadStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qestart7)}>
+          <span className={getInputClass('qestart7')}>7. Engine Start ---------- MONITOR</span>
+        </div>
+        <div style={quadStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qestart8)}>
+          <span className={getInputClass('qestart8')}>8. PCL ---------- ADVANCE PAST TWO CLICKS, THEN IDLE, AT OR ABOVE 60% N1</span>
+        </div>
+        <div style={quadStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qestart9)}>
+          <span className={getInputClass('qestart9')}>9. External power ---------- DISCONNECTED</span>
+        </div>
+      </div>
+    ),
+
+    // 3. MOTORING RUN PROCEDURE
+    (
+      <div key="qmrp" style={quadSectionStyle}>
+        <div style={{...quadHeaderStyle, backgroundColor: '#d32f2f'}}>MOTORING RUN PROCEDURE</div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qmrp1')}>1. PCL ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qmrp2')}>2. IGNITION switch ---------- NORM</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qmrp3')}>3. Propeller area ---------- CLEAR</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qmrp4')}>4. STARTER switch ---------- MANUAL for 20 sec</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qmrp5')}>5. STARTER switch ---------- NORM</span>
+        </div>
+      </div>
+    ),
+
+    // 4. Before Taxi
+    (
+        
+        <div key="qas" style={{display: 'flex', gap: '5px', alignItems: 'flex-start', justifyContent: 'center'}}>
+            {/* LEFT CONTROLS */}
+            <div style={{display: 'flex', flexDirection: 'column', width: '350px', minWidth: '250px'}}>
+                <div key="qas" style={{...quadSectionStyle, maxWidth: 'none', width: '100%', margin: '0'}}>
+                    <div style={quadHeaderStyle}>BEFORE TAXI</div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas1)}>
+                    <span className={getInputClass('qas1')}>1. GEN switch ---------- ON</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas2)}>
+                    <span className={getInputClass('qas2')}>2. AUX BAT switch ---------- ON</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas3)}>
+                    <span className={getInputClass('qas3')}>3. BLED AIR INFLOW switch ---------- NORM</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas4)}>
+                    <span className={getInputClass('qas4')}>4. EVAP BLWR control ---------- AS REQUIRED</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas5)}>
+                    <span className={getInputClass('qas5')}>5. AIR COND switch ---------- AS REQUIRED</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas6)}>
+                    <span className={getInputClass('qas6')}>6. AVIONICS MASTER switch ---------- ON</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas7)}>
+                    <span className={getInputClass('qas7')}>7. OBOGS supply lever ---------- ON</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas8)}>
+                    <span className={getInputClass('qas8')}>8. Oxygen mask ---------- ON AND SECURE</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas9)}>
+                    <span className={getInputClass('qas9')}>9. OBOGS ---------- CHECK</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas10)}>
+                    <span className={getInputClass('qas10')}>10. Anti-G test ---------- CHECK</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas11)}>
+                    <span className={getInputClass('qas11')}>11. System test panel ---------- CHECK</span>
+                    </div>
+                    <div style={quadSubStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qas11)}>
+                    <span className={getInputClass('qas11a')}>a. Lamp test switch -------------------- CHECK</span>
+                    </div>
+                    <div style={quadSubStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qas11)}>
+                    <span className={getInputClass('qas11b')}>b. AOA system test switch -------------- TEST</span>
+                    </div>
+                    <div style={quadSubStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qas11)}>
+                    <span className={getInputClass('qas11c')}>c. ALT audio switch ----------------------- TEST</span>
+                    </div>
+                    <div style={quadSubStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qas11)}>
+                    <span className={getInputClass('qas11d')}>d. LDG GR audio swtich ---------------- TEST</span>
+                    </div>
+                    <div style={quadSubStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qas11)}>
+                    <span className={getInputClass('qas11e')}>e. OVR SPD audio switch -------------- TEST</span>
+                    </div>
+                    <div style={quadSubStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qas11)}>
+                    <span className={getInputClass('qas11f')}>f. OVR G audio switch ------------------- TEST</span>
+                    </div>
+                    <div style={quadSubStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qas11)}>
+                    <span className={getInputClass('qas11g')}>g. BINGO FUEL audio switch ---------- TEST</span>
+                    </div>
+                </div>
+            </div>
+            {/* Right CONTROLS */}
+            <div style={{display: 'flex', flexDirection: 'column', width: '350px', minWidth: '250px'}}>
+                <div key="qas" style={{...quadSectionStyle, maxWidth: 'none', width: '100%', margin: '0'}}>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas12)}>
+                    <span className={getInputClass('qas12')}>12. Speed brake ---------- CHECK</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas13)}>
+                    <span className={getInputClass('qas13')}>13. Flaps ---------- CHECK</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas14)}>
+                    <span className={getInputClass('qas14')}>14. TRIM AID switch ---------- ON</span>
+                    </div>
+                    <div style={quadSubStepStyle}>
+                    <span>(Verify TAD OFF extinguished & Rudder Trim set to T/O)</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas15)}>
+                    <span className={getInputClass('qas15')}>15. Nosewheel steering ---------- ON</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas16)}>
+                    <span className={getInputClass('qas16')}>16. PARKING BRAKE ---------- RELEASE</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas17)}>
+                    <span className={getInputClass('qas17')}>17. Brakes ---------- CHECK</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}} onClick={() => openChecklistModal(QUAD_ACTIONS.qas18)}>
+                    <span className={getInputClass('qas18')}>18. TCAS ---------- ON/TEST</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}}>
+                    <span className={getInputClass('qas19')}>19. UFCP and MFD ---------- CHECK AND SET</span>
+                    </div>
+                    <div style={quadSubStepStyle} onClick={() => openChecklistModal(QUAD_ACTIONS.qas19)}>
+                    <span className={getInputClass('qas19a')}>a. Database, location, and alignment --- CHECK</span>
+                    </div>
+                    <div style={quadSubStepStyle}>
+                    <span className={getInputClass('qas19b')}>b. UHF -------------------------------- AS REQUIRED</span>
+                    </div>
+                    <div style={quadSubStepStyle}>
+                    <span className={getInputClass('qas19c')}>c. VHF --------------------------------- AS REQUIRED</span>
+                    </div>
+                    <div style={quadSubStepStyle}>
+                    <span className={getInputClass('qas19d')}>d. VOR -------------------------------- AS REQUIRED</span>
+                    </div>
+                    <div style={quadSubStepStyle}>
+                    <span className={getInputClass('qas19e')}>e. Transponder and FLT NO ------------------- SET</span>
+                    </div>
+                    <div style={quadSubStepStyle}>
+                    <span className={getInputClass('qas19f')}>f. FMS --------------------------------- AS REQUIRED</span>
+                    </div>
+                    <div style={quadSubStepStyle}>
+                    <span className={getInputClass('qas19g')}>g. Altitude, G, speed, fuel flags - AS REQUIRED</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}}>
+                    <span className={getInputClass('qas20')}>20. Flight instruments ---------- CHECK</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}}>
+                    <span className={getInputClass('qas21')}>21. Altimeters ---------- SET AND CHECK</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}}>
+                    <span className={getInputClass('qas22')}>22. EICAS display ---------- CHECK</span>
+                    </div>
+                    <div style={{...quadStepStyle, fontSize: asFontSize}}>
+                    <span className={getInputClass('qas23')}>23. Landing/taxi lights ---------- AS REQUIRED</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    ),
+
+    // 5. TAXI
+    (
+      <div key="qtaxi" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>TAXI</div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qtaxi1)}>
+          <span className={getInputClass('qtaxi1')}>1. Transponder ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qtaxi2)}>
+          <span className={getInputClass('qtaxi2')}>2. Heading and turn and slip indicators ---------- CHECK</span>
+        </div>
+      </div>
+    ),
+
+    // 6. OVERSPEED GOVERNOR CHECK
+    (
+      <div key="qogc" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>OVERSPEED GOVERNOR CHECK</div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qogc1)}>
+          <span className={getInputClass('qogc1')}>1. Brakes ---------- HOLD AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qogc2)}>
+          <span className={getInputClass('qogc2')}>2. PCL ---------- IDLE</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qogc3)}>
+          <span className={getInputClass('qogc3')}>3. PMU switch ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qogc4)}>
+          <span className={getInputClass('qogc4')}>4. PCL ---------- ADVANCE AND VERIFY NP STABILIZES at 100±2%</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qogc5)}>
+          <span className={getInputClass('qogc5')}>5. PCL ---------- ADVANCE AT LEAST AN ADDITIONAL 5% TORQUE AND VERIFY NP STABILIZES AT 100±2%</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qogc6)}>
+          <span className={getInputClass('qogc6')}>6. PCL ---------- IDLE</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qogc7)}>
+          <span className={getInputClass('qogc7')}>7. PMU switch ---------- NORM</span>
+        </div>
+      </div>
+    ),
+
+    // 7. BEFORE TAKEOFF
+    (
+      <div key="qbto" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>BEFORE TAKEOFF</div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbto1)}>
+          <span className={getInputClass('qbto1')}>1. Minimum power by 60 KIAS ---------- COMPUTE</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbto2)}>
+          <span className={getInputClass('qbto2')}>2. Speed brake ---------- RETRACTED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbto3)}>
+          <span className={getInputClass('qbto3')}>3. Flaps ---------- TO</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbto4)}>
+          <span className={getInputClass('qbto4')}>4. Trim ---------- SET FOR TAKEOFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbto5)}>
+          <span className={getInputClass('qbto5')}>5. Fuel quantity and balance ---------- CHECK</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbto6)}>
+          <span className={getInputClass('qbto6')}>6. Engine instruments ---------- CHECK</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbto7)}>
+          <span className={getInputClass('qbto7')}>7. DVR control ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbto8)}>
+          <span className={getInputClass('qbto8')}>8. Electrical system ---------- VERIFY &gt;27 volts &amp; +50 amps OR LESS</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbto9)}>
+          <span className={getInputClass('qbto9')}>9. DEFOG switch ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbto10)}>
+          <span className={getInputClass('qbto10')}>10. Seat safety pin ---------- REMOVED AND STOWED (BOTH)</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbto11)}>
+          <span className={getInputClass('qbto11')}>11. ISS mode selector ---------- AS REQUIRED</span>
+        </div>
+      </div>
+    ),
+
+    // 8. LINEUP CHECK
+    (
+      <div key="qlc" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>LINEUP CHECK</div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qlc1)}>
+          <span className={getInputClass('qlc1')}>1. Exterior lights ---------- ON</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qlc2)}>
+          <span className={getInputClass('qlc2')}>2. Transponder ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qlc3)}>
+          <span className={getInputClass('qlc3')}>3. PROBES ANTI-ICE switch ---------- ON</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qlc4)}>
+          <span className={getInputClass('qlc4')}>4. Nosewheel steering ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qlc5)}>
+          <span className={getInputClass('qlc5')}>5. EICAS display ---------- CHECK</span>
+        </div>
+      </div>
+    ),
+
+    // 9. AFTER TAKEOFF
+    (
+      <div key="qat" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>AFTER TAKEOFF</div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qat1)}>
+          <span className={getInputClass('qat1')}>1. Gear ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qat2)}>
+          <span className={getInputClass('qat2')}>2. Flaps ---------- UP</span>
+        </div>
+      </div>
+    ),
+
+    // 10. CLIMB (PASSING 10,000 FEET)
+    (
+      <div key="qclimb" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>CLIMB (PASSING 10,000 FEET)</div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qclimb1)}>
+          <span className={getInputClass('qclimb1')}>1. OBOGS ---------- CHECK</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qclimb2)}>
+          <span className={getInputClass('qclimb2')}>2. DEFOG switch ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qclimb3)}>
+          <span className={getInputClass('qclimb3')}>3. Vent control lever ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qclimb4)}>
+          <span className={getInputClass('qclimb4')}>4. Pressurization system ---------- CHECK</span>
+        </div>
+      </div>
+    ),
+
+    // 11. OPERATIONS CHECK
+    (
+      <div key="qoc" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>OPERATIONS CHECK</div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qoc1)}>
+          <span className={getInputClass('qoc1')}>1. Hydraulic pressure ---------- CHECK</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qoc2)}>
+          <span className={getInputClass('qoc2')}>2. Electrical systems ---------- CHECK</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qoc3)}>
+          <span className={getInputClass('qoc3')}>3. Fuel quantity/balance ---------- CHECK</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qoc4)}>
+          <span className={getInputClass('qoc4')}>4. OBOGS ---------- CHECK</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qoc5)}>
+          <span className={getInputClass('qoc5')}>5. Engine instruments ---------- CHECK</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qoc6)}>
+          <span className={getInputClass('qoc6')}>6. Pressurization ---------- CHECK</span>
+        </div>
+      </div>
+    ),
+
+    // 12. PRE-STALL, SPIN, AND AEROBATIC CHECKS
+    (
+      <div key="qpssa" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>PRE-STALL, SPIN, AND AEROBATIC CHECKS</div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qpssa1)}>
+          <span className={getInputClass('qpssa1')}>1. Loose items ---------- STOWED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qpssa2)}>
+          <span className={getInputClass('qpssa2')}>2. Engine instruments ---------- CHECKED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qpssa3)}>
+          <span className={getInputClass('qpssa3')}>3. Fuel balance ---------- CHECK LESS THAN 50 POUNDS</span>
+        </div>
+      </div>
+    ),
+
+    // 13. DESCENT
+    (
+      <div key="qdesc" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>DESCENT</div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qdesc1)}>
+          <span className={getInputClass('qdesc1')}>1. PFD ---------- CHECK</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qdesc2)}>
+          <span className={getInputClass('qdesc2')}>2. Altimeters ---------- SET</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qdesc3)}>
+          <span className={getInputClass('qdesc3')}>3. MASTER ARM switch ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qdesc4)}>
+          <span className={getInputClass('qdesc4')}>4. DEFOG switch ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qdesc5)}>
+          <span className={getInputClass('qdesc5')}>5. Vent control lever ---------- AS REQUIRED</span>
+        </div>
+      </div>
+    ),
+
+    // 14. BEFORE LANDING
+    (
+      <div key="qbl" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>BEFORE LANDING</div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbl1)}>
+          <span className={getInputClass('qbl1')}>1. DEFOG switch ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbl2)}>
+          <span className={getInputClass('qbl2')}>2. Engine instruments ---------- CHECK</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbl3)}>
+          <span className={getInputClass('qbl3')}>3. Gear ---------- DOWN</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbl4)}>
+          <span className={getInputClass('qbl4')}>4. Brakes ---------- CHECK, AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbl5)}>
+          <span className={getInputClass('qbl5')}>5. FLAPS ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qbl6)}>
+          <span className={getInputClass('qbl6')}>6. Speed brake ---------- RETRACTED</span>
+        </div>
+      </div>
+    ),
+
+    // 15. FULL STOP/TAXI BACK CHECKLIST
+    (
+      <div key="qfstb" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>FULL STOP/TAXI BACK CHECKLIST</div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qfstb1')}>1. PROBES ANTI-ICE switch ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qfstb2')}>2. Flaps ---------- TO</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qfstb3')}>3. Trim ---------- Set for Takeoff</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qfstb4')}>4. Transponder ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qfstb5')}>5. Fuel quantity and balance ---------- CHECK</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qfstb6')}>6. Engine instruments ---------- CHECK</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qfstb7')}>7. DEFOG switch ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qfstb8')}>8. Minimum power by 60 KIAS ---------- COMPUTE</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qfstb9')}>9. Exterior lights ---------- ON</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qfstb10')}>10. Transponder ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qfstb11')}>11. PROBES ANTI-ICE switch ---------- ON</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qfstb12')}>12. Nose wheel steering ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}>
+          <span className={getInputClass('qfstb13')}>13. EICAS display ---------- CHECK</span>
+        </div>
+      </div>
+    ),
+
+    // 16. AFTER LANDING
+    (
+      <div key="qal" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>AFTER LANDING</div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qal1)}>
+          <span className={getInputClass('qal1')}>1. ISS mode selector ---------- SOLO OR CMD FWD</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qal2)}>
+          <span className={getInputClass('qal2')}>2. Seat safety pin ---------- INSTALL</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qal3)}>
+          <span className={getInputClass('qal3')}>3. PROBES ANTI-ICE switch ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qal4)}>
+          <span className={getInputClass('qal4')}>4. Flaps ---------- UP</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qal5)}>
+          <span className={getInputClass('qal5')}>5. Trim interrupt button ---------- DEPRESS</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qal6)}>
+          <span className={getInputClass('qal6')}>6. Trim ---------- SET FOR TAKEOFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qal7)}>
+          <span className={getInputClass('qal7')}>7. Transponder ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qal8)}>
+          <span className={getInputClass('qal8')}>8. TCAS ---------- STBY</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qal9)}>
+          <span className={getInputClass('qal9')}>9. BLEED AIR INFLOW switch ---------- OFF</span>
+        </div>
+      </div>
+    ),
+
+    // 17. ENGINE SHUTDOWN
+    (
+      <div key="qesd" style={quadSectionStyle}>
+        <div style={quadHeaderStyle}>ENGINE SHUTDOWN</div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd1)}>
+          <span className={getInputClass('qesd1')}>1. PARKING BRAKE ---------- SET</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd2)}>
+          <span className={getInputClass('qesd2')}>2. Landing and taxi lights ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd3)}>
+          <span className={getInputClass('qesd3')}>3. Transponder ---------- AS REQUIRED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd4)}>
+          <span className={getInputClass('qesd4')}>4. AVIONICS MASTER switch ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd5)}>
+          <span className={getInputClass('qesd5')}>5. RAM AIR FLOW switch ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd6)}>
+          <span className={getInputClass('qesd6')}>6. AIR COND switch ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd7)}>
+          <span className={getInputClass('qesd7')}>7. EVAP BLWR control ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd8)}>
+          <span className={getInputClass('qesd8')}>8. Oxygen mask ---------- REMOVE</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd9)}>
+          <span className={getInputClass('qesd9')}>9. OBOGS ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd10)}>
+          <span className={getInputClass('qesd10')}>10. PCL ---------- IDLE &gt;60 SECONDS, THEN OFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd11)}>
+          <span className={getInputClass('qesd11')}>11. CANOPY ---------- OPEN (AS REQUIRED)</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd12)}>
+          <span className={getInputClass('qesd12')}>12. PMU STATUS message ---------- EXTINGUISHED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd13)}>
+          <span className={getInputClass('qesd13')}>13. FDR light ---------- EXTINGUISHED</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd14)}>
+          <span className={getInputClass('qesd14')}>14. Gust lock ---------- ENGAGE (AS REQUIRED)</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd15)}>
+          <span className={getInputClass('qesd15')}>15. Interior/exterior lights ---------- OFF</span>
+        </div>
+        <div style={quadStepStyle}  onClick={() => openChecklistModal(QUAD_ACTIONS.qesd16)}>
+          <span className={getInputClass('qesd16')}>16. GEN, BAT, and AUX BAT switches ---------- OFF</span>
+        </div>
+      </div>
+    )
+  ];
+};
+
+// Export helper data
+export const QUAD_ANSWERS = {
+  // COCKPIT (ALL FLIGHTS)
+  qco1: ["Strap in ---------- COMPLETE"],
+  qco2: ["BAT\u200B switch ---------- ON", "VOLTS"],
+  qco3: ["Regulator anti-suffocation valve ---------- CHECK"],
+  qco4: ["External Power ---------- AS REQUIRED", "VOLTS"],
+  qco5: ["Sea\u200Bt height ---------- ADJUST"],
+  qco6: ["Rudder pedals ---------- ADJUST"],
+  qco7: ["Flight controls ---------- CHECK"],
+  qco8: ["Fire detection ", "Master Warning", "Fire Light"],
+  qco9: ["Lamp test ", "Gear", "Gea\u200Br Light", "FD\u200BR", "Master Warning", "Fire Light", "Master Caution", "COM1", "COM2", "EICAS"],
+  qco10: ["Flaps ---------- UP"],
+  qco11: ["landing/", "taxi light", "anti-coll light", "nav light"],
+  qco12: ["TRI\u200BM DISCONNECT switch ---------- NORM"],
+  qco13: ['floodLight', 'sideLight', 'instLight'],
+  qco14: ["TRI\u200BM AID switch ---------- OFF"],
+  qco15: ["PCL", "NWS"],
+  qco16: ["EMER LDG GR handle ---------- CHECK STOWED"],
+  qco17: ["Clock ---------- SET"],
+  qco18: ['hudcage', 'hudlgt', 'mfdrep', 'lgthud', 'lgtufcp'],
+  qco19: ['COM1','COM2', 'NAVCOM', 'DME', 'MKR', 'VOX','EMR/NRM'],
+  qco20: ["DEFOG switch ---------- OFF"],
+  qco21: ["ELT switch ---------- ARM"],
+  qco22: ["PARKING BRAKE ---------- RESET"],
+  qco23: ["Chocks ---------- REMOVED"],
+  qco24: ["GEN switch ---------- OFF"],
+  qco25: ["FUEL BAL switch ---------- AUTO"],
+  qco26: ["MANUAL FUEL\u200B BAL switch ---------- OFF"],
+  qco27: ["AVIONICS MASTER switch ---------- OFF"],
+  qco28: ["BUS TIE switch ---------- NORM"],
+  qco29: ["PROBES ANTI-ICE switch ---------- CHECK, OFF", "EICAS"],
+  qco30: ["BOOST PUMP switch ---------- CHECK, ARM", "EICAS", "VOLTS"],
+  qco31: ["PMU switch ---------- NORM"],
+  qco32: ["EVAP BLWR control ---------- AS REQUIRED"],
+  qco33: ["AIR COND switch ---------- OFF"],
+  qco34: ["BLEED AIR INFLOW switch ---------- OFF"],
+  qco35: ["PRESSURIZATION switch ---------- NORM"],
+  qco36: ["RAM AIR FLOW switch ---------- AS REQUIRED"],
+  qco37: ["TEMP CONTROL switch ---------- AUTO"],
+
+  // HIGH IOAT AT START
+  qhias1: ["PCL ---------- VERIFY OFF"],
+  qhias2: ["PMU ---------- RESET IF NECESSARY"],
+  qhias3: ["PMU switch ---------- OFF"],
+  qhias4: ["Pro\u200Bp\u200Beller Area ---------- CLEAR"],
+  qhias5: ["STARTER switch ---------- MANUAL FOR 20 SEC MAX"],
+  qhias6: ["STARTER switch ---------- NORM"],
+  qhias7: ["Repeat Steps 4-6 if IOAT is greater than 80°C"],
+  qhias8: ["PMU switch ---------- NORM"],
+  qhias9: [""],
+
+  // ENGINE START (AUTO)
+  qestart1: ["Canopy ---------- CLOSED AND LATCHED", "EICAS"],
+  qestart2: ["anti-coll light", "nav light"],
+  qestart3: ["EICAS"],
+  qestart4: ["PCL ---------- ADVANCE TO START POSITION", "EICAS"],
+  qestart5: ["Pro\u200Bp\u200Beller area ---------- CLEAR"],
+  qestart6: ["STARTER switch ---------- AUTO/RESET"],
+  qestart7: ["Hyd Press", "ITT", "N1", "EICAS", "Fuel Flow"],
+  qestart8: ["PCL", "N1", "ITT"],
+  qestart9: ["External power ---------- DISCONNECTED"],
+
+  // MOTORING RUN PROCEDURE
+  qmrp1: ["PCL ---------- OFF"],
+  qmrp2: ["IGNITION switch ---------- NORM"],
+  qmrp3: ["Pro\u200Bp\u200Beller area ---------- CLEAR"],
+  qmrp4: ["STARTER switch ---------- MANUAL for 20 sec"],
+  qmrp5: ["STARTER switch ---------- NORM"],
+
+  // BEFORE TAXI
+  qas1: ["GEN switch ---------- ON", "VOLTS"],
+  qas2: ["AUX BAT switch ---------- ON"],
+  qas3: ["BLED AIR INFLOW switch ---------- NORM"],
+  qas4: ["EVAP BLWR control ---------- AS REQUIRED"],
+  qas5: ["AIR COND switch ---------- AS REQUIRED"],
+  qas6: ["AVIONICS MASTER switch ---------- ON"],
+  qas7: ["OBOGS supply lever ---------- ON"],
+  qas8: ["Oxyg\u200Ben mask ---------- ON AND SECURE"],
+  qas9: ["concentration", "OBOGS pressure", "flow i"],
+  qas10: ["Anti-G test ---------- CHECK"],
+  qas11: ["System test panel ---------- CHECK"],
+  qas11a: ["Lamp test ", "Gear", "Gea\u200Br Light", "FD\u200BR", "Master Warning", "Fire Light", "Master Caution", "COM1", "COM2", "EICAS"],
+  qas11b: ["AOA system \u200Btest switch ---------- CHECK", "Amber Donut", "Red Chevron", "Green Chevron", "AOA Indicator", "Controls"],
+  qas11c: ["ALT audio switch ---------- CHECK"],
+  qas11d: ["LDG GR audio swtich ---------- CHECK"],
+  qas11e: ["OVR SPD audio switch ---------- CHECK"],
+  qas11f: ["OVR G audio switch ---------- CHECK"],
+  qas11g: ["BINGO FUEL audio switch ---------- CHECK"],
+  qas12: ["Speed brake ---------- CHECK", "EICAS"],
+  qas13: ["Flaps ---------- CHECK", "Flap Indicator", "EICAS"],
+  qas14: ["TRI\u200BM AID switch ---------- ON", "EICAS"],
+  qas15: ["Nosewheel steering ---------- ON"],
+  qas16: ["PARKING BRAKE ---------- RELEASE"],
+  qas17: ["Brakes ---------- CHECK"],
+  qas18: ["TCAS ---------- ON/TEST", "TCA\u200BS Range", "UHF"],
+  qas19: ["UFCP and MFD ---------- CHECK AND SET"],
+  qas19a: ["Database, location, and alignment --- CHECK"],
+  qas19b: ["UHF -------------------------------- AS REQUIRED"],
+  qas19c: ["VHF --------------------------------- AS REQUIRED"],
+  qas19d: ["VOR -------------------------------- AS REQUIRED"],
+  qas19e: ["Transponder and FLT NO ------------------- SET"],
+  qas19f: ["FMS --------------------------------- AS REQUIRED"],
+  qas19g: ["Altitud\u200Be, G, spee\u200Bd, fue\u200Bl flags - AS REQUIRED", "G Reset", "Bingo Set", "System Button"],
+  qas20: ["Flight instruments ---------- CHECK"],
+  qas21: ["Altimeters ---------- SET AND CHECK", 'altimete2r'],
+  qas22: ["EICAS display ---------- CHECK"],
+  qas23: ["landing/", "taxi light"],
+
+  // TAXI
+  qtaxi1: ["Transponder ---------- AS REQUIRED"],
+  qtaxi2: ["slip skid", "heading indi", "turn indi"],
+
+  // OVERSPEED GOVERNOR CHECK
+  qogc1: ["Brakes ---------- HOLD AS REQUIRED"],
+  qogc2: ["PCL ---------- IDLE", "N1"],
+  qogc3: ["PMU switch ---------- OFF", "N1"],
+  qogc4: ["PCL", "N\u200BP"],
+  qogc5: ["PCL", "TORQUE", "N\u200BP"],
+  qogc6: ["PCL ---------- IDLE", "N1"],
+  qogc7: ["PMU switch ---------- NORM", "N1", "N\u200BP"],
+
+  // BEFORE TAKEOFF
+  qbto1: ["Torque"],
+  qbto2: ["EICAS"],
+  qbto3: ["Flaps ---------- TO", "Flap Indicator"],
+  qbto4: ["Tri\u200Bm Indicator"],
+  qbto5: ["Fuel quantity and balance ---------- CHECK"],
+  qbto6: ["Engine instruments ---------- CHECK"],
+  qbto7: ["DVR control ---------- AS REQUIRED"],
+  qbto8: ["Electrical system ---------- VERIFY >27 volts & +50 amps OR LESS"],
+  qbto9: ["DEFOG switch ---------- OFF"],
+  qbto10: ["Seat safety pin ---------- REMOVED AND STOWED (BOTH)"],
+  qbto11: ["ISS mode selector ---------- AS REQUIRED"],
+
+  // LINEUP CHECK
+  qlc1: ["landing/", "taxi light", "anti-coll light"],
+  qlc2: ["Transponder ---------- AS REQUIRED"],
+  qlc3: ["PROBES ANTI-ICE switch ---------- ON", "EICAS"],
+  qlc4: ["Nosewheel steering ---------- OFF", "EICAS"],
+  qlc5: ["EICAS display ---------- CHECK"],
+
+  // AFTER TAKEOFF
+  qat1: ["Gear ---------- AS REQUIRED", "Altitude", "vsi"],
+  qat2: ["Flaps ---------- UP", "airspeed", "Gea\u200Br Light Gear"],
+
+  // CLIMB (PASSING 10,000 FEET)
+  qclimb1: ["concentration", "Flow I"],
+  qclimb2: ["DEFOG switch ---------- AS REQUIRED"],
+  qclimb3: ["Vent control lever ---------- AS REQUIRED"],
+  qclimb4: ["P\u200Bressurization system ---------- CHECK"],
+
+  // OPERATIONS CHECK
+  qoc1: ["Hyd press"],
+  qoc2: ["Volts"],
+  qoc3: ["Fuel quantity/balance ---------- CHECK"],
+  qoc4: ["Flow I"],
+  qoc5: ["Engine instruments ---------- CHECK"],
+  qoc6: ["P\u200Bressurization ---------- CHECK"],
+
+  // PRE-STALL, SPIN, AND AEROBATIC CHECKS
+  qpssa1: ["Loose items ---------- STOWED"],
+  qpssa2: ["Engine instruments ---------- CHECKED"],
+  qpssa3: ["Fuel b\u200Balance ---------- CHECK LESS THAN 50 POUNDS"],
+
+  // DESCENT
+  qdesc1: ["PFD ---------- CHECK", "BFI"],
+  qdesc2: ["Altimeters ---------- SET", "altimete2r"],
+  qdesc3: ["MASTER ARM switch ---------- AS REQUIRED"],
+  qdesc4: ["DEFOG switch ---------- AS REQUIRED"],
+  qdesc5: ["Vent control lever ---------- AS REQUIRED"],
+
+  // BEFORE LANDING
+  qbl1: ["DEFOG switch ---------- OFF"],
+  qbl2: ["Engine instruments ---------- CHECK"],
+  qbl3: ["Gear ---------- DOWN", "Gea\u200Br Light"],
+  qbl4: ["Brakes ---------- CHECK, AS REQUIRED"],
+  qbl5: ["FLAPS ---------- AS REQUIRED", "Flap Indicator"],
+  qbl6: ["EICAS", "PCL"],
+
+  // FULL STOP/TAXI BACK CHECKLIST
+  qfstb1: ["PROBES ANTI-ICE switch ---------- OFF"],
+  qfstb2: ["Flaps ---------- TO", "Flap Indicator"],
+  qfstb3: ["Tri\u200Bm indicator"],
+  qfstb4: ["Transponder ---------- AS REQUIRED"],
+  qfstb5: ["Fuel quantity and balance ---------- CHECK"],
+  qfstb6: ["Engine instruments ---------- CHECK"],
+  qfstb7: ["DEFOG switch ---------- OFF"],
+  qfstb8: ["TORQUE"],
+  qfstb9: ["landing/", "taxi light", "anti-coll light", "nav light"],
+  qfstb10: ["Transponder ---------- AS REQUIRED"],
+  qfstb11: ["PROBES ANTI-ICE switch ---------- ON"],
+  qfstb12: ["Nose wheel steering ---------- OFF"],
+  qfstb13: ["EICAS display ---------- CHECK"],
+
+  // AFTER LANDING
+  qal1: ["ISS mode selector ---------- SOLO OR CMD FWD"],
+  qal2: ["Seat safety pin ---------- INSTALL"],
+  qal3: ["PROBES ANTI-ICE switch ---------- OFF", "EICAS"],
+  qal4: ["Flaps ---------- UP", "Flap Indicator"],
+  qal5: ["T\u200Brim interrupt button ---------- DEPRESS", "EICAS" ,"tri\u200Bm aid"],
+  qal6: ["Tri\u200Bm indicator"],
+  qal7: ["Transponder ---------- AS REQUIRED"],
+  qal8: ["TCAS ---------- STBY"],
+  qal9: ["BLEED AIR INFLOW switch ---------- OFF"],
+
+  // ENGINE SHUTDOWN
+  qesd1: ["PARKING BRAKE ---------- SET"],
+  qesd2: ["landing/", "taxi light"],
+  qesd3: ["Transponder ---------- AS REQUIRED"],
+  qesd4: ["AVIONICS MASTER switch ---------- OFF"],
+  qesd5: ["RAM AIR FLOW switch ---------- OFF"],
+  qesd6: ["AIR COND switch ---------- OFF"],
+  qesd7: ["EVAP BLWR control ---------- OFF"],
+  qesd8: ["Oxyg\u200Ben mask ---------- REMOVE"],
+  qesd9: ["supply", "OBOGS pressure", 'concentration'],
+  qesd10: ["PCL ---------- IDLE >60 SECONDS, THEN OFF", "ITT", "N1", "Fuel Flow"],
+  qesd11: ["CANOPY ---------- OPEN (AS REQUIRED)"],
+  qesd12: ["EICAS"],
+  qesd13: ["FD\u200BR light ---------- EXTINGUISHED"],
+  qesd14: ["Gust lock ---------- ENGAGE (AS REQUIRED)"],
+  qesd15: ["landing/", "taxi light", "anti-coll light", "nav light", 'floodLight', 'sideLight', 'instLight'],
+  qesd16: ['BAT\u200B, ', 'GEN, ', 'AND AUX BAT SWITCHES - OFF']
+
+  // // BEFORE LEAVING AIRCRAFT
+  // qbla1: ["CFS handle safety pins ---------- INSTALL"],
+  // qbla2: ["DTS/DVR cartridge ---------- REMOVE (AS REQUIRED)"],
+  // qbla3: ["ISS mode selector ---------- SOLO"],
+  // qbla4: ["Oxyg\u200Ben hose and communication cord ---------- STOW WITH LOOP FORWARD"],
+  // qbla5: ["HUD combiner cover ---------- INSTALL"],
+  // qbla6: ["Wheel chocks ---------- INSTALL (AS REQUIRED)"],
+  // qbla7: ["PARKING BRAKE ---------- AS REQUIRED"],
+  // qbla8: ["Canopy ---------- CLOSED (AS REQUIRED)", "EICAS"],
+  // qbla9: ["Exterior walk-around inspection ---------- VISUALLY CHECK"]
+};
+
+export const QUAD_LENGTHS = [37, 8, 9, 5, 37, 2, 7, 11, 5, 2, 4, 6, 3, 5, 6, 13, 9, 16]; //,9
+
+// Helper function to generate action bubbles
+const createActionBubbles = (bubbles, fontSizer = '11px') => (
+  <div style={{display: 'flex', flexDirection: 'column', gap: '8px', width: '100%'}}>
+    {bubbles.map((bubble, idx) => (
+      <div key={idx} style={{border: '2px solid #333', borderRadius: '12px', padding: '8px', backgroundColor: '#fff'}}>
+        <div style={{fontSize: fontSizer, lineHeight: '1.4'}}>
+          {Array.isArray(bubble) ? bubble.map((item, i) => {
+            if (typeof item === 'string') {
+              return <div key={i}>{item}</div>;
+            } else if (item.bold) {
+              return <div key={i} style={{fontWeight: 'bold', ...(item.center && {textAlign: 'center'})}}>{item.text}</div>;
+            } else if (item.italic) {
+              return <div key={i} style={{fontStyle: 'italic', ...(item.center && {textAlign: 'center'})}}>{item.text}</div>;
+            } else if (item.highlight) {
+              return <div key={i} style={{...(item.center && {textAlign: 'center'})}}><span style={{backgroundColor: 'yellow'}}>{item.text}</span></div>;
+            } else if (item.underline) {
+              return <div key={i} style={{textDecoration: 'underline', ...(item.center && {textAlign: 'center'})}}>{item.text}</div>;
+            }  else if (item.space) {
+              return <div key={i} style={{height: '1em'}}></div>;
+            } else if (item.text) {
+              return <div key={i} style={{...(item.center && {textAlign: 'center'})}}>{item.text}</div>;
+            }
+            return null;
+          }) : bubble}
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+export const QUAD_ACTIONS = { 
+  // 0. COCKPIT (ALL FLIGHTS)
+  qco1: createActionBubbles([
+    [{text:"Leg Garters, Lower Koch Fittings, Upper Koch Fittings, Anti-G Hose, 2 Oxygen Connections (1 Main, 1 Emergency), Helmet (Visor Down: Aircraft Only), ICS Cord, Chin Strap Connected. Gloves on."},
+    {space: true}, {text: 'With parachute risers connected, lean forward to full extension of inertia reel straps and then sit back. If inertia reel straps do not fully retract (i.e. if the straps leave any slack), or if binding occurs, notify maintenance prior to flight.'}],
+    [{bold: true, text: '"Complete"', center: true}, {space: true}, {highlight: true, text: '"Complete"', center: true}]
+  ]),
+  qco2: createActionBubbles([
+    ["Check and report Battery Voltage.", {italic: true, text: "(Note: If rear cockpit turned Battery on first, take control by turning front cockpit Battery switch to On.)"}],
+    [{bold: true, text: '"On. ____ Volts"', center: true}]
+  ]),
+  qco3: createActionBubbles([
+    "Check Anti-Suffocation Valve by breathing into the oxygen mask. If valve is functioning properly, it will be possible to breathe through when you inhale deeply.",
+    [{bold: true, text: '"Checked"', center: true}, {space: true}, {highlight: true, text: '"Checked"', center: true}]
+  ]),
+  qco4: createActionBubbles([
+    [{text:"Give connect signal to lineman."}, {space: true}, {text: 'GPU required if battery voltage is <23.5V.'}, {bold: true, text: 'DO NOT connect GPU If Battery <22.0V.'}, 
+    {text: 'Give lineman a thumbs up signal once GPU voltage is indicated on the EICAS Display. If a lineman is not immediately available, continue with the checklist at instructor\'s discretion.'}],
+    [{bold: true, text: '"Connected, _____ Volts"', center: true}, {space: true}, {text:'If conducting battery start:', center: true}, {bold: true, text: '"Not Required"', center: true}]
+  ]),
+  qco5: createActionBubbles([
+    [{text:"Check to ensure the area between seat and side panels is free of obstructions prior to adjusting the seat. Ensure seat height allows a clear view of all displays."}, 
+    {text: 'In the aircraft, use the HUD horizon line (purple line) as a reference on the horizon.'}],
+    [{bold: true, text: '"Adjusted"', center: true}]
+  ]),
+  qco6: createActionBubbles([
+    "Adjust the rudder pedals so that you can reach the rudder stops without locking your knee. If required, use the snubbers located under the seat to lengthen the blue leg restraint garters to allow for full rudder throw. Your heels will be on the deck and only toe pressure is used on the lower part of the rudder pedal. Heels will come off the deck only when applying brake pressure. Do not apply pressure to the rudder pedals when adjusting.",
+    [{bold: true, text: '"Adjusted"', center: true}]
+  ]),
+  qco7: createActionBubbles([
+    [{text:"Ensure all ground personnel and other cockpit are clear of flight controls and control surfaces. Visually check for free and correct movement.", underline: true},
+    {text: 'Verify full control range is available at selected seat height. Move the stick left, right, forward, and aft while confirming the aileron and elevator movements are correct. Then rotate (sweep) the controls in a circular motion to ensure there is no binding. Check the rudder by gently applying full rudder in each direction. You will need to look over your left muster to confirm proper operation of the elevator and rudder.'},
+    {text: 'Rear cockpit will perform same checks as front cockpit.', center: true}],
+    [{bold: true, text: '"Clear"', center: true}, {text:'Conduct checks and report:', italic: true, center: true}, {bold: true, text: '"Free and Correct"', center: true}, {space: true}, {text:'Perform three-way change of controls', italic:true, center: true}, 
+    {space: true}, {highlight: true, text: '"Clear"', center: true}, {text:'Conduct checks and report:', italic: true, center: true}, {highlight: true, text: '"Free and Correct"', center: true}, {space: true}, {text:'Perform three-way change of controls', italic:true, center: true}]
+  ]),
+  qco8: createActionBubbles([
+    [{text:"Check that both bulbs in the upper half of the Fire Light illuminate, master warning and audio activate. Cancel master warning indication."}, 
+    {text: "Check that both bulbs in the lower half of the Fire Light illuminate, master warning and audio activate. Cancel master warning indication."}],
+    [{bold: true, text: '"Test One"', center: true}, {highlight: true, text: '"Test One"', center: true}, {space: true}, {bold: true, text: '"Test Two"', center: true}, {highlight: true, text: '"Test Two"', center: true}]
+  ]),
+  qco9: createActionBubbles([
+    [{text:"Activate the lamp test in the front cockpit. Check for FDR lights [front cockpit only], red gear handle, red and green gear position lights, gear door lights, MASTER WARN and MASTER CAUT (cancel master warning and caution indications), Fire lights, COM1 and COM2 transmit illuminate, and LAMP TEST on EICAS then report…"},
+    {text: '(Memory Aid: 3-7-3-2-1)'}, {text: 'Rear cockpit will perform the same and report...'}],
+    [{bold: true, text: '"Checked"', center: true}, {space: true}, {highlight: true, text: '"Checked"', center: true}]
+  ]),
+  qco10: createActionBubbles([
+    "Check Flap Handle and indicator UP – if flaps are in the Takeoff (TO) or Landing (LDG) position, ensure the lineman and other pilot are aware as the flaps will move once the engine start is initiated.",
+    [{bold: true, text: '"Up"', center: true}]
+  ]),
+  qco11: createActionBubbles([
+    "Check all four toggle switches are Off.",
+    [{bold: true, text: '"Off"', center: true}]
+  ]),
+  qco12: createActionBubbles([
+    "Check switch to NORM in both cockpits.",
+    [{bold: true, text: '"Norm"', center: true}, {highlight: true, text: '"Norm"', center: true}]
+  ]),
+  qco13: createActionBubbles([
+    ["Flood, side and instrument lights as required", {italic: true, text: '(Note: Sim events require most lights to be on).'}],
+    [{bold: true, text: '"Set"', center: true}]
+  ]),
+  qco14: createActionBubbles([
+    "Check switch is Off.",
+    [{bold: true, text: '"Off"', center: true}]
+  ]),
+  qco15: createActionBubbles([
+    [{text:"Move Aileron Trim left, then right returning trim indicator back to green."}, {space: true}, 
+    {text: "Move Elevator Trim up then down returning trim indicator back to green."},  {space: true},
+    {text: "Move Rudder Trim right, then left leaving the indicator to the left of the green at approximately the 12 o'clock position. (This is a setup to check TAD operation in the Before Taxi checklist)."}],
+    [{bold: true, text: '"Checked"', center: true}, {space: true}, {text:'Rear Cockpit will also check trim and report:', center: true},  {space: true}, {highlight: true, text: '"Checked"', center: true}]
+  ]),
+  qco16: createActionBubbles([
+    "Ensure full forward (in).",
+    [{bold: true, text: '"Check Stowed"', center: true}]
+  ]),
+  qco17: createActionBubbles([
+    "Ensure the digital clock is in either the correct Local Time or Elapsed Time function as required. Time is set using UFCP CLK button.",
+    [{bold: true, text: '"Set"', center: true}]
+  ]),
+  qco18: createActionBubbles([
+    [{text: "Check Switches in appropriate position."}, {space: true}, {text: "HUD TEXT/FPM UNCAGE/CAGE: Check CAGE."}, {space: true}, {text: "LGT NIGHT/DAY/AUTO HUD: Check AUTO HUD."}, {space: true}, 
+    {text: "MFD/UFCP REPEAT NORM: Check NORM."}, {space: true}, {text: "LGT-HUD: As Required."}, {space: true}, {text: "LGT-UFCP: As Required."}, {italic: true, text: '(All switches in the DOWN position).'}],
+    [{bold: true, text: '"Set"', center: true}]
+  ]),
+  qco19: createActionBubbles([
+    [{text: "Check VOX button is out and turn to the one o'clock position, COM1 and COM2 buttons must be at the 12 o'clock position. Ensure that DME, NAV and MKR switches are IN and EMR/NRM toggle switch is set to NRM. Adjust interphone and headphone volume as desired."},
+    {text: "The one o'clock position is a good starting point for audio controls."}],
+    [{bold: true, text: '"Set"', center: true}]
+  ]),
+  qco20: createActionBubbles([
+    "Check Defog switch OFF.",
+    [{bold: true, text: '"Off"', center: true}]
+  ]),
+  qco21: createActionBubbles([
+    "Check ELT switch ARM.",
+    [{bold: true, text: '"Arm"', center: true}]
+  ]),
+  qco22: createActionBubbles([
+    [{text:"Reset parking brake by releasing the parking brake handle then smoothly pump brakes several times. While holding pressure, set the parking brake by pulling and turning the parking brake lever 90º clockwise. This will prevent the aircraft from creeping forward on engine startup."},
+    {bold: true, text: "Do not touch the parking brake handle shaft when actuating or releasing the parking brake as injury may occur."}],
+    [{bold: true, text: '"Reset"', center: true}]
+  ]),
+  qco23: createActionBubbles([
+    [{text: "Give the lineman the signal to remove the wheel chocks. Ensure that you are holding the brakes prior to the lineman removing the chocks."},
+    {italic: true, text: "Keep hands above the canopy rail while lineman is under the aircraft."},
+    {text: "If a lineman is not immediately available, continue with the checklist at the discretion of the instructor."}],
+    [{bold: true, text: '"Removed"', center: true}]
+  ]),
+  qco24: createActionBubbles([
+    "Check Generator switch OFF.",
+    [{bold: true, text: '"Off"', center: true},   {highlight: true, text: '"Off"', center: true}]
+  ]),
+  qco25: createActionBubbles([
+    "Check Fuel Balance switch AUTO.",
+    [{bold: true, text: '"Auto"', center: true}]
+  ]),
+  qco26: createActionBubbles([
+    "Check Manual Fuel Balance switch OFF.",
+    [{bold: true, text: '"Off"', center: true}]
+  ]),
+  qco27: createActionBubbles([
+    "Check Avionics Master switch OFF.",
+    [{bold: true, text: '"Off"', center: true}]
+  ]),
+  qco28: createActionBubbles([
+    "Check Bus Tie switch NORM.",
+    [{bold: true, text: '"Norm"', center: true}]
+  ]),
+  qco29: createActionBubbles([
+    [{text: "Turn switch ON, check ANTI-ICE advisory message on EICAS illuminates and amperage draw increases. Check that the L PHT and R PHT caution messages extinguish."},
+     {text: "Turn switch OFF, check for the ANTI-ICE advisory message to extinguish and the L PHT and R PHT caution messages illuminate with associated decrease in amperage draw."}],
+    [{bold: true, text: '"Checked, Off"', center: true}]
+  ]),
+  qco30: createActionBubbles([
+    [{text: "Turn switch ON. Check BOOST PUMP advisory message illuminates and amperage draw increases."},
+    {text: "Turn switch to the ARM position and check for advisory message to extinguish and decrease in amperage draw."}],
+    [{bold: true, text: '"Checked, Arm"', center: true}]
+  ]),
+  qco31: createActionBubbles([
+    "Check switch lever locked to NORM.",
+    [{bold: true, text: '"Norm"', center: true}]
+  ]),
+  qco32: createActionBubbles([
+    "Check the Evaporator Blower switch position. Keep OFF for battery starts.",
+    [{bold: true, text: '"Off" or "On"', center: true},   {text:'(as required)', center: true}]
+  ]),
+  qco33: createActionBubbles([
+    "Check the Air Conditioner switch OFF.",
+    [{bold: true, text: '"Off"', center: true}]
+  ]),
+  qco34: createActionBubbles([
+    "Check Bleed Air Inflow switch OFF.",
+    [{bold: true, text: '"Off"', center: true}]
+  ]),
+  qco35: createActionBubbles([
+    ["Check in guarded position.", {text: 'Note: If guard is in down position, switch is in NORM.'}], 
+    [{bold: true, text: '"Norm"', center: true}]
+  ]),
+  qco36: createActionBubbles([
+    "Check Ram Air Flow switch OFF.",
+    [{bold: true, text: '"Off"', center: true}]
+  ]),
+  qco37: createActionBubbles([
+    "Check Temp Control dial in AUTO. (AUTO is a range from approximately the eight o'clock (COLD) through the four o'clock (HOT) position.)",
+    [{bold: true, text: '"Auto"', center: true}]
+  ]),
+  
+  // 2. ENGINE START (AUTO)
+  qestart1: createActionBubbles([
+    [{text:'a. Front cockpit crew member will check that both left and right canopy rail are clear of items (checklists, kneeboards, etc.) and that the canopy handle is in the open position then RESPOND…. Rear cockpit crew member will check both rails clear, then RESPOND….'},
+    {text: 'b. Pull canopy lock release handle and hold, then pull canopy over center and release canopy lock release handle.'},
+    {text: 'c. Ensure internal canopy handle is rotated to the full OPEN (aft) position and slowly lower canopy rail to canopy sill.'},
+    {text: 'd. Rotate internal canopy handle forward with a slow steady motion until resistance is felt in lock mechanism (approximately ¾ ways forward).'},
+    {text: 'e. Reverse direction just until pressure is relieved (approximately ½ ways back), then continue to rotate internal canopy handle forward to the LATCHED position.'},
+    {text: 'f. Check proper engagement of canopy hooks by lifting lock release lever.'},
+    {text: 'g. Ensure canopy light and Master Warning illuminate and internal canopy handle does not independently rotate aft.'},
+    {text: 'h. Release lock release lever and extinguish Master Warning. Make sure canopy light extinguishes.'},
+    {text: 'i. Check canopy lock by gently attempting to rotate internal canopy handle aft. When properly locked, internal canopy handle cannot be rotated aft without raising lock release lever. Verify mechanical green indicators visible.'},
+    {text: 'j. Ensure minimum adequate canopy/helmet clearance by placing a closed fist on top of your helmet when adjusting seat height. Excessive seat height (helmet above canopy breakers) can result in fatal injury upon ejection.'}],
+    [{bold: true, text: '"Rail clear"', center: true}, {highlight: true, text: '"Rail clear"', center: true}]
+  ],'9px'),
+  qestart2: createActionBubbles([
+    "Turn navigation and anti-collision lights ON (anti-collision lights remain off at night until execution of the lineup checklist).",
+    [{bold: true, text: '"On"'}]
+  ]),
+  qestart3: createActionBubbles([
+    "Check PMU fail warning and status caution messages are extinguished. If not, reset PMU by turning PMU to OFF then back to NORM.",
+    [{bold: true, text: '"Extinguished"'}]
+  ]),
+  qestart4: createActionBubbles([
+    [{text:'a. Smoothly advance to Start Ready position and ensure the ST READY advisory message remains illuminated for three seconds. If message goes out, do not start. Pull PCL back to cutoff and repeat step.'},
+    {text:'b. Once ST READY advisory message illuminates, hover hand above PCL (prevents inadvertent movement, but in position to abort start if required).'}]
+    [{bold: true, text: '"Advance to start position"'}]
+  ]),
+  qestart5: createActionBubbles([
+    "Clear the area left, right, and forward of the propeller and then signal the lineman with the start signal. The lineman will act as fire watch.",
+    [{bold: true, text: '"Clear"'}]
+  ]),
+  qestart6: createActionBubbles([
+    "Move starter switch to the AUTO/RESET position and release.",
+    [{bold: true, text: '"Auto / Reset"'}]
+  ]),
+  qestart7: createActionBubbles([
+    [{text:'Monitor engine instruments for normal indications and the lineman during the start. Hydraulic pressure must climb to the normal range followed by N1 rotation. Indication of Fuel Flow must follow, with light-off occurring shortly thereafter. Call out \"Light-off\" with initial rise of ITT. ITT must rise steadily, peaking twice. Oil pressure will rise as well and N1 will accelerate to 60-61%. Call out \"N1 60%\" as appropriate. Ensure ST READY advisory message remains illuminated throughout.'},
+    {italic: true, text: 'Note: ST READY message will change position on the EICAS during start.'}],
+    [{bold: true, text: '"Light-off..."'}, {space: true}, {bold: true, text: '"ITT; N1; ST READY; Lineman"'}, {text:'(Repeat until N1 60%)'}, {space: true}, {bold: true, text: '"N1 60%"'}]
+  ]),
+  qestart8: createActionBubbles([
+    [{text:'Upon N1 reaching 60%, advance PCL forward past idle stop (verify travel past idle by hearing two audible clicks) and retard PCL to idle stop.'},
+    {italic: true, text: '(Note: Simulator only has one click passing idle gate).'}], 
+    [{bold: true, text: '"Two clicks, Idle, Max ITT ______"'}]
+  ]),
+  qestart9: createActionBubbles([
+    "If used, signal lineman to disconnect external power. The voltage will drop when the external power unit is turned off. External power is not disconnected until the plane captain has disconnected the external power cord and has pulled it clear of the aircraft. Keep hands above canopy rail and eyes on the lineman (use mirror as necessary) until clear.",
+    [{bold: true, text: '"Disconnected"'}]
+  ]),
+
+  // 4. Before Taxi
+  qas1: createActionBubbles([
+    "Turn Generator switch ON and check GEN warning message is extinguished, 27 volts or greater and positive amps. Aft cockpit switch remains OFF.",
+    [{bold: true, text: '"On"'}]
+  ]),
+  qas2: createActionBubbles([
+    "Set Aux Battery switch to ON.",
+    [{bold: true, text: '"On"'}]
+  ]),
+  qas3: createActionBubbles([
+    "Set Bleed Air Inflow switch to NORM.",
+    [{bold: true, text: '"Norm"'}]
+  ]),
+  qas4: createActionBubbles([
+    "Set Evaporator Blower rheostat to desired flow setting.",
+    [{bold: true, text: '"On" or "Off"'}, {text:'(As required)'}]
+  ]),
+  qas5: createActionBubbles([
+    "Set AIR COND switch to desired position and then select desired Temp Control setting.",
+    [{bold: true, text: '"On" or "Off"'}, {text:'(As required)'}]
+  ]),
+  qas6: createActionBubbles([
+    "Wait approximately 10 seconds after GEN switch ON before turning the Avionics Master switch ON. This will allow battery amperage to stabilize. Turn Avionics Master switch ON.",
+    [{bold: true, text: '"On"'}]
+  ]),
+  qas7: createActionBubbles([
+    "Turn Green Supply Lever to the ON position.",
+    [{bold: true, text: '"On"'}]
+  ]),
+  qas8: createActionBubbles([
+    "Don oxygen mask on and adjust as necessary",
+    [{bold: true, text: '"On and secure"'}, {bold: true, text: '"On and secure"'}]
+  ]),
+  qas9: createActionBubbles([
+    [{text:'Turn white Concentration Lever to MAX (check for green light on) and then back to NORMAL. Set red lever to EMERGENCY and check for continuous positive pressure. Set lever back to NORMAL. Check for good blinker operation while taking several breaths with the pressure lever in the Normal position (when you take a breath, the white blinker will appear).'},
+    {italic: true, text: '(Note: Blinker does not operate in the UTD/OFT).'}],
+    [{bold: true, text: '"Normal, Normal, Good Blinker"'},   {space: true},   {bold: true, text: '"On, Normal, Normal, Good Blinker"'}]
+  ]),
+  qas10: createActionBubbles([
+    [{text: 'Depress the Anti G-Test switch and verify inflation of the G-Suit. The G-Suit must deflate when the test switch is released.'},
+    {italic: true, text: '(Note: the G-Suit will not inflate in the simulator).'}], 
+    [  {bold: true, text: '"Checked"'}, {bold: true, text: '"Checked"'}]
+  ]),
+  qas11: createActionBubbles([
+    [{text: 'Activate the lamp test in the front cockpit. Check for FDR lights [front cockpit only], red gear handle, red and green gear position lights, gear door lights, MASTER WARN and MASTER CAUT (cancel master warning and caution indications), Fire lights, COM1 and COM2 transmit illuminate, and LAMP TEST on EICAS then report…. Rear cockpit will perform test and report…. Conduct Low test (10.5 +/- 0.4 units). Conduct High test (18.0 +/- 0.4 units).'},
+    {italic: true, text: 'Note: Pull the control stick slightly aft (off the forward stop) to prevent stick shaker stress on the control stick push pull rod.'}], 
+    [{bold: true, text: '"Checked"'}, {bold: true, text: '"Checked"'}, {space: true}, {bold: true, text:'"Amber Donut, ___ units"'}, {bold: true, text:'"Green Chevron, Stick Shaker, ___ units"'}]
+  ]),
+  qas12: createActionBubbles([
+    "Give Lineman the speed brake signal, indicating that the speed brake is being extended. Extend Speed Brake; check for advisory message on EICAS and thumbs up from Lineman.",
+    [{bold: true, text: '"Light On"'}, {bold: true, text: '"Light On"'}]
+  ]),
+  qas13: createActionBubbles([
+    "Give Lineman the Flaps signal. Select flaps to LDG. Check the Flap Indicator for proper indication, thumbs up from the Lineman, and Speed Brake advisory message has extinguished. Signal lineman for Takeoff Flaps (Flaps signal followed by making a \"T\" with both hands). Position Flaps to T/O and check flap indicator for proper indication as well as a thumbs up signal from the lineman. Attempt to extend the Speed Brake with the Flaps at T/O position. The Speed Brake must remain up. Leave Flaps in the T/O position. Rear Cockpit follows along with checks conducted and reports….",
+    [{bold: true, text: '"Landing, Speed Brake Light Out"'}, {space: true}, {bold: true, text: '"Takeoff"'}, {space: true}, {bold: true, text: '"Speed Brake does not extend"'}, {space: true}, {bold: true, text: '"Checked"'}]
+  ]),
+  qas14: createActionBubbles([
+    "Turn the TAD ON. The Rudder Trim indicators must move into the green position. The Aileron and Elevator Trim indicators must remain in the green position. The TAD OFF advisory message must extinguish.",
+    [{bold: true, text: '"On"'}]
+  ]),
+  qas15: createActionBubbles([
+    "Select Nose Wheel Steering and confirm NWS ON advisory message illuminates on EICAS display.", 
+    [{bold: true, text: '"On"'}]
+  ]),
+  qas16: createActionBubbles([
+    "Rotate handle 90º counterclockwise and EASE handle in.",
+    [{bold: true, text: '"Released"'}]
+  ]),
+  qas17: createActionBubbles([
+    "F/C will conduct the first brake check then pass controls to the R/C for the second brake check. Visually clear the area left, right, and forward of the aircraft then give the lineman the brake release signal. On the lineman's signal, release brakes and advance the PCL slightly (if required) to roll forward. Reapply brakes on the lineman's signal. Set the parking brake whenever the aircraft is at a complete stop with the engine running.",
+    [{bold: true, text: '"Clear Left, Right and Forward"'}, {text:'F/C conducts check and reports:'}, {bold: true, text: '"Checked"'}, {text:'Perform three way change of controls'}, {space: true}, {bold: true, text: '"Clear, Left, Right and Forward"'}, {text:'R/C conducts check and reports:'}, 
+    {bold: true, text: '"Checked"'}, {text:'Perform three way change of controls'}, {text:'(Salute and dismiss Lineman)'}]
+  ]),
+  qas18: createActionBubbles([
+    "From the NAV page, select the TCAS UFCP via left MFD LSK (R2). After the UFCP TCAS page comes up, turn on TCAS by pushing UFCP button (W1); TCAS will toggle from STBY to ON and report… Select NAV display to 10nm range by pressing LSK (R4) for better visual of traffic symbols during test. Press and hold Left MFD LSK (R2) for 1 second and release. Verify TCAS symbols appear on NAV display and aural test 'TAS SYSTEM TEST OK' and report…",
+    [{bold: true, text: '"On"'}, {space: true}, {bold: true, text: '"Tested"'}]
+  ]),
+  qas19: createActionBubbles([
+    "Center MFD set to PFD display mode. Right MFD set to EICAS display mode. On left MFD, select menu, select INIT REF LSK (R6), select IDENT LSK (L1) and confirm FMS database date is current. Select POS IDENT LSK (R6). Page 1 is used to cross check FMS GEO position with airfield GEO position. Ensure proper airfield is used as reference. Page 3 is used to confirm INS GEO position is aligned with FMS GEO position. Select SETUP and disable SUA. Acknowledge and clear all messages in the NAV page and FMS scratchpad.",
+    [{bold: true, text: '"Checked"'}]
+  ]),
+
+  // 5. TAXI
+  qtaxi1: createActionBubbles([
+    "At KNGP, verify Transponder is STBY. Set as required at other airfields.",
+    [{bold: true, text: '"Standby"'}]
+  ]),
+  qtaxi2: createActionBubbles([
+    "Once clear of the line area and other aircraft, verify heading on the HSI and BFI, and confirm that the Side Slip, and Rate of Turn Indicators track appropriately during turns. Attempt to use expected turns in the taxi route to accomplish this check.",
+    [{bold: true, text: '"Checked"'}]
+  ]),
+
+  // 6. OVERSPEED GOVERNOR CHECK
+  qogc1: createActionBubbles([
+    "Ensure that you have firm brake pressure prior to the run-up. (Set the parking brake, pump the brakes until firm, but also continue to hold firm brake pressure to ensure the aircraft does not roll forward once the PCL is advanced).",
+    [{bold: true, text: '"Hold"'}]
+  ]),
+  qogc2: createActionBubbles([
+    "Verify PCL is at IDLE and N1 is between 60-61%.",
+    [{bold: true, text: '"Idle"'}]
+  ]),
+  qogc3: createActionBubbles([
+    "Place the PMU switch to OFF. Verify idle N1 stabilizes at or above 60%. The PMU FAIL and PMU STATUS messages will appear upon turning the PMU Off. Cancel the Master Warning and Caution Lights.",
+    [{bold: true, text: '"Off"'}, {italic: true, text: 'Note: It is acceptable for N1 to make little or no change when turning off the PMU as long as it is within limits.'}]
+  ]),
+  qogc4: createActionBubbles([
+    "Slowly advance PCL to 100 +/- 2% NP and allow the engine to stabilize. Verify that the propeller remains in the governed range with the PMU Off and 100 +/- 2%.",
+    [{bold: true, text: 'WARNING: Advancing the PCL prior to engine stabilization with the PMU OFF or advancing too rapidly may cause high ITT and engine over temperature.'},
+    {italic: true, text: 'NOTE: At higher DA, less torque may be required to achieve 100%NP.'}, {bold: true, text: '"100% NP"'}]
+  ]),
+  qogc5: createActionBubbles([
+    "Advance PCL at least an additional 5% Torque and verify NP remains 100 +/- 2%.",
+    [{bold: true, text: '"Within Limits"'}]
+  ]),
+  qogc6: createActionBubbles([
+    "Reduce PCL to Idle. Verify idle N1 stabilizes at 60% or above.",
+    [{bold: true, text: '"Idle"'}]
+  ]),
+  qogc7: createActionBubbles([
+    "Place the PMU switch to NORM. Verify PMU FAIL and PMU STATUS messages extinguish, NP returns to 46–50%, N1 returns to 60-61%.",
+    [{bold: true, text: '"Norm"'}]
+  ]),
+
+  // 7. BEFORE TAKEOFF
+  qbto1: createActionBubbles([
+    "Compute minimum power for takeoff (Torque) using the appropriate chart in the PCL or Quad-Fold checklist.",
+    [{bold: true, text: '"100%"'}, {text:'(Or whatever the chart indicates for the present IOAT reading and pressure altitude)'}]
+  ]),
+  qbto2: createActionBubbles([
+    "Ensure Speed Brake is retracted.",
+    [{bold: true, text: '"Retracted"'}]
+  ]),
+  qbto3: createActionBubbles([
+    "Ensure Flaps are set to Takeoff.",
+    [{bold: true, text: '"Takeoff"'}]
+  ]),
+  qbto4: createActionBubbles([
+    "Ensure Trim Indicators are all showing in their respective green ranges.",
+    [{bold: true, text: '"Set for Takeoff"'}]
+  ]),
+  qbto5: createActionBubbles([
+    "Check Fuel Quantity Totalizer. Verify fuel load is balanced and no FUEL BAL message is present on EICAS.",
+    [{bold: true, text: '"___ lbs, balanced"'}]
+  ]),
+  qbto6: createActionBubbles([
+    "Check all engine instruments on the EICAS Display are within normal operating limits.",
+    [{bold: true, text: '"Checked"'}]
+  ]),
+  qbto7: createActionBubbles([
+    "Not used at this time.",
+    [{bold: true, text: '"Not Required"'}]
+  ]),
+  qbto8: createActionBubbles([
+    "Verify 27 volts or greater and +50 amps or less.",
+    [{bold: true, text: '"____Volts, ___ Amps"'}]
+  ]),
+  qbto9: createActionBubbles([
+    "Check Defog Switch off.",
+    [{bold: true, text: '"Off"'}]
+  ]),
+  qbto10: createActionBubbles([
+    "Prior to pulling the Ejection Seat Safety Pin, verify that upper Koch fittings, lower Koch fittings and leg restraint garters are attached correctly. Ensure the pin safety streamer is free and clear of the ejection seat handle. With the \"two-hand method\" (one hand on the streamer and one on the pin) remove the Seat Safety Pin and stow in the canopy locking handle. If a Seat Safety Pin is dropped, refer to the IFG.",
+    [{bold: true, text: '"Attached six points, removed and stowed"'}, {space: true}, {bold: true, text: '"Attached six points, removed and stowed"'}]
+  ]),
+  qbto11: createActionBubbles([
+    "Verify ISS Mode Selector lever is locked in the desired detent. (Rear cockpit will position ISS to desired detent and report.)",
+    [{bold: true, text: '"Solo" or "Both"'}, {text:'(As required)'}, {space: true}, {bold: true, text: '"Roger Solo" or "Roger Both"'}, {text:'(As required)'}]
+  ]),
+
+  // 8. LINEUP CHECK
+  qlc1: createActionBubbles([
+    "Ensure both Landing and Taxi Lights are ON. Turn ON anti-collision lights if they were off (night ops).",
+    [{bold: true, text: '"On"'}]
+  ]),
+  qlc2: createActionBubbles([
+    "Select (W4) key on the UFCP. Use (W1) key to toggle from XPDRSBY (STANDBY) to XPDRACT (ACTIVE). Check W3 line to ensure ALT ON mode is engaged.",
+    [{bold: true, text: '"Active"'}]
+  ]),
+  qlc3: createActionBubbles([
+    [{text:"Turn ON Probes Anti-Ice switch. Check EICAS Display, ensure ANTI-ICE advisory light illuminates and the L PHT and R PHT messages extinguish."},
+    {bold: true, text: 'CAUTION: Prolonged use of pitot and AOA heat while on the ground will damage the pitot and AOA heating elements.'}],
+    [{bold: true, text: '"On"'}]
+  ]),
+  qlc4: createActionBubbles([
+    "Once aligned with runway centerline, roll slightly forward to ensure Nose Wheel is straight, come to a stop using even braking and hold the brakes. Deactivate Nose Wheel Steering. Verify NWS ON status message on EICAS extinguishes.",
+    [{bold: true, text: '"Off"'}]
+  ]),
+  qlc5: createActionBubbles([
+    "Check EICAS Display. Verbalize any EICAS WARNING, CAUTION or ADVISORY messages.",
+    [{bold: true, text: '"(Report what is displayed), Checked"'},   {space: true},   {bold: true, text: '"(Report what is displayed), Checked"'}]
+  ]),
+
+  // 9. AFTER TAKEOFF
+  qat1: createActionBubbles([
+    "Check for two positive rates of climb indicated on the Altimeter, the VSI or visually.",
+    [{bold: true, text: '"Two positive rates, Gear"'}]
+  ]),
+  qat2: createActionBubbles([
+    "Verify airspeed is above 110 KIAS and raise the flaps and then report… Verify gear position lights and gear handle light have extinguished and the flap indicator indicates up prior to 150 KIAS; then report… Rear cockpit verifies proper indications and reports…. Once safely airborne with the gear and flaps up, comply with local departure procedures.",
+    [{bold: true, text: '"above 110, Flaps"'}, {space: true}, {bold: true, text: '"Gear up, Flaps up, at ____knots"'}, {space: true}, {bold: true, text: '"Gear up, flaps up"'}]
+  ]),
+
+  // 10. CLIMB (PASSING 10,000 FEET)
+  qclimb1: createActionBubbles([
+    "Set Concentration Lever to MAX. Check flow indicator for normal operation",
+    [{bold: true, text: '"MAX, Good Blinker"'}, {bold: true, text: '"MAX, Good Blinker"'}]
+  ]),
+  qclimb2: createActionBubbles([
+    "Set as required. (Normally Off)",
+    [{bold: true, text: '"On" or "Off" (As required)'}]
+  ]),
+  qclimb3: createActionBubbles([
+    "Set as required.",
+    [{bold: true, text: '"Canopy" or "Foot" (As required)'}]
+  ]),
+  qclimb4: createActionBubbles([
+    "Check cockpit altitude and pressure differential. Cockpit must be pressurized to ~8k'.",
+    [{bold: true, text: '"Cockpit Altitude_____, Delta (Δ) P____"'}]
+  ]),
+
+  // 11. OPERATIONS CHECK
+  qoc1: createActionBubbles([
+    "Check hydraulic pressure within limits of 3000 +/- 120 PSI.",
+    [{bold: true, text: '"_______ PSI"'}]
+  ]),
+  qoc2: createActionBubbles([
+    "Check volts between 28.0 – 28.5, Check amps between -2 – +50",
+    [{bold: true, text: '"____Volts, ____Amps"'}]
+  ]),
+  qoc3: createActionBubbles([
+    "Check fuel quantity total and fuel load is balanced.",
+    [{bold: true, text: '"____lbs, balanced"'}]
+  ]),
+  qoc4: createActionBubbles([
+    "Check flow indicator for normal operation.",
+    [{bold: true, text: '"Good Blinker"'}, {bold: true, text: '"Good Blinker"'}]
+  ]),
+  qoc5: createActionBubbles([
+    "Check engine instruments on the EICAS Display for normal operating limits.",
+    [{bold: true, text: '"Checked"'}]
+  ]),
+  qoc6: createActionBubbles([
+    "Check cockpit altitude and pressure.",
+    [{bold: true, text: '"Cockpit Altitude ____, Delta (Δ) P____"'}]
+  ]),
+
+  // 12. PRE-STALL, SPIN, AND AEROBATIC CHECKS
+  qpssa1: createActionBubbles([
+    "Ensure all publications and checklists are secured. Check seat straps secure and tightened.",
+    [{bold: true, text: '"Stowed"'}, {bold: true, text: '"Stowed"'}]
+  ]),
+  qpssa2: createActionBubbles([
+    "Check engine instruments on the EICAS Display for normal operating limits and no warning/caution messages illuminated on CAS Display.",
+    [{bold: true, text: '"Checked"'}]
+  ]),
+  qpssa3: createActionBubbles([
+    "Compare fuel tank levels to ensure you have less than a 50 lbs. imbalance.",
+    [{bold: true, text: '"Balanced, within 50 Pounds"'}]
+  ]),
+
+  // 13. DESCENT
+  qdesc1: createActionBubbles([
+    "Check that the PFD and BFI displays match and there are no red X's indicating a fault. Ensure artificial horizon has not tumbled. Re-cage the BFI as required.",
+    [{bold: true, text: '"Checked"'}, {bold: true, text: '"Checked"'}]
+  ]),
+  qdesc2: createActionBubbles([
+    "Set local altimeter in the PFD and BFI.",
+    [{bold: true, text: '"____, set twice"'}, {bold: true, text: '"____, set twice"'}]
+  ]),
+  qdesc3: createActionBubbles([
+    "Check in safe position.",
+    [{bold: true, text: '"Safe"'}]
+  ]),
+  qdesc4: createActionBubbles([
+    "Set as required. (Normally Off)",
+    [{bold: true, text: '"On" or "Off"'}]
+  ]),
+  qdesc5: createActionBubbles([
+    "Set as required.",
+    [{bold: true, text: '"Canopy" or "Foot"'}, {text:'(As required)'}]
+  ]),
+
+  // 14. BEFORE LANDING
+  qbl1: createActionBubbles([
+    "Ensure the Defog is Off. (Engine performance decreases with defog on)",
+    [{bold: true, text: '"Off"'}]
+  ]),
+  qbl2: createActionBubbles([
+    "Check engine instruments on the EICAS Display for normal operating limits",
+    [{bold: true, text: '"Checked"'}]
+  ]),
+  qbl3: createActionBubbles([
+    "Confirm that only three green annunciators are illuminated on the landing gear control panel.",
+    [{bold: true, text: '"Down"'}, {bold: true, text: '"Down"'}]
+  ]),
+  qbl4: createActionBubbles([
+    "Verify positive pressure by actuating toe brakes.",
+    [{bold: true, text: '"Checked"'}]
+  ]),
+  qbl5: createActionBubbles([
+    "Verify Flap Indicator corresponds to the position of the Flap Handle.",
+    [{bold: true, text: '"Up/Takeoff/Landing"'}, {bold: true, text: '"Up/Takeoff/Landing"'}]
+  ]),
+  qbl6: createActionBubbles([
+    "Check EICAS display to ensure the Speed Brake Light is extinguished.",
+    [{bold: true, text: '"Retracted"'}]
+  ]),
+
+  // 16. AFTER LANDING
+  qal1: createActionBubbles([
+    "Verify ISS Mode Selector lever is locked in the desired detent. (Rear cockpit will position ISS to desired detent and report.)",
+    [{bold: true, text: '"Solo"'}, {bold: true, text: '"Roger Solo"'}]
+  ]
+)};

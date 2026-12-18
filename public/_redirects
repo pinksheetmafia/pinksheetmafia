@@ -1,0 +1,30 @@
+# The discussion items as plain text for AI agents and crawlers, written to the discuss mirror
+# on every publish (lambda/discussApi/agentText.mjs) and served here under the site's name.
+/llms.txt      https://pinksheetmafia-discuss.s3.us-east-2.amazonaws.com/llms.txt      200
+/sitemap.xml   https://pinksheetmafia-discuss.s3.us-east-2.amazonaws.com/sitemap.xml   200
+/md/*          https://pinksheetmafia-discuss.s3.us-east-2.amazonaws.com/md/:splat     200
+# A code file that no longer exists (asked for by a copy of the site from before a deploy) is
+# not found, not the app: the app in its place counts as a page view and can't run as code.
+/static/*  /404.html  404
+# Addresses that moved, answered here so a search engine sees a real redirect. App.js has the
+# same ones for links followed inside the app.
+/tw4                /primary/about          301
+/tw4/*              /primary/:splat         301
+/nife/flight/told   /nife/briefs/told       301
+/nife/flight        /nife/eps-limits        301
+/nife/flight/*      /nife/eps-limits/:splat 301
+/nife               /nife/about             301
+/primary            /primary/about          301
+/t44c               /t44c/about             301
+/t54a               /t54a/about             301
+/th73a              /th73a/about            301
+/t45c               /t45c/about             301
+# The programs (programs.js). A new one needs a row here, or its pages answer 404.
+/nife/*      /index.html   200
+/primary/*   /index.html   200
+/t44c/*      /index.html   200
+/t54a/*      /index.html   200
+/th73a/*     /index.html   200
+/t45c/*      /index.html   200
+# Anything else is not a page. It still gets the app, with a status that says so.
+/*           /index.html   404
