@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Records the T-44C Voice Checklists lines with Amazon Polly (the user, 2026-11-12), so every
+// Records the T-44C Voice Checklists lines with Amazon Polly, so every
 // phone hears the same natural voice instead of whatever its browser offers.
 //
 //   node tools/t44c-voice-record.js            what would be recorded, and what it would cost

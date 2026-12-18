@@ -40,12 +40,12 @@ function loadSettings() {
     // The first version stored wind as off/light/strong.
     if (!['off', 'set', 'random'].includes(saved.wind)) delete saved.wind;
     if (!SPEEDS.includes(saved.speed)) delete saved.speed;
-    // 2026-12-17 (the user): the defaults became 2x and 200 knots, for every browser once.
+    // 2026-12-17: the defaults became 2x and 200 knots, for every browser once.
     if (!(saved.v >= 2)) {
       delete saved.speed;
       delete saved.tas;
     }
-    // 2026-12-17 (the user): true north up became the default, for every browser once.
+    // 2026-12-17: true north up became the default, for every browser once.
     if (!(saved.v >= 3)) delete saved.north;
     saved.v = DEFAULTS.v;
     if (!saved.mix || !KINDS.some((k) => saved.mix[k])) delete saved.mix;
@@ -63,7 +63,7 @@ const KEY_WAYS = {
   arrowup: ['speed', 1], w: ['speed', 1], arrowdown: ['speed', -1], s: ['speed', -1],
 };
 
-// One line, left to right (the user, 2026-12-17): standard rate, half, straight, half, standard.
+// One line, left to right: standard rate, half, straight, half, standard.
 // Short in the side column; in one column, with the page's width, the longer `wide` labels.
 const TURNS = [
   { rate: -SRT, label: 'L', wide: 'L SRT', name: 'Left standard rate turn' },
@@ -352,7 +352,7 @@ export default function InstrumentNav() {
         return;
       }
       // Left and right (A and D) step through the turns; up and down (W and S) the clock's
-      // speed, not the TAS (the user, 2026-12-17).
+      // speed, not the TAS.
       const way = KEY_WAYS[e.key.toLowerCase()];
       if (!way) return;
       e.preventDefault();

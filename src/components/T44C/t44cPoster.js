@@ -132,7 +132,7 @@ export const T44C_POSTER = {
         // Its own check, and the spin recovery's two Rudder steps as a second control: the first
         // names this needle ("opposite direction of turn needle"), and in IMC the needle is also
         // what says rotation has stopped, so the second is read here too. The Rudder Pedals button
-        // answers both as well, as what you move (the user, 2026-10-13).
+        // answers both as well, as what you move.
         { box: [0.492, 0.294, 0.054, 0.117], label: 'Turn needle',
           action: 'Turn Indicator', actions: ['Turn Indicator', 'Rudder'],
           values: {
@@ -150,7 +150,7 @@ export const T44C_POSTER = {
         // lights. Rough, 2026-10-27: tune with ?spots.
         { id: 'emer-121', box: [0.630, 0.615, 0.014, 0.029], label: 'EMER FREQ 121.5 button',
           action: 'EMER 121.5' },
-        // The rest of that dark reversionary panel (the user, 2026-11-14), measured off the sheet
+        // The rest of that dark reversionary panel, measured off the sheet
         // at 400 dpi: TUNE and RMT TUNE beside the 121.5 button, and the row under them, DG FREE
         // and SLEW for each pilot either side of XPDR (the Transponder spot), ADC and AHRS. No
         // step names them, so they are `free`: named on hover, never marked wrong. NATOPS
@@ -287,7 +287,7 @@ export const T44C_POSTER = {
         { box: [0.512, 0.859, 0.04, 0.086], label: 'Cabin altitude and differential',
           action: 'Pressurization/Oxygen', actions: ['Pressurization/Oxygen', 'Cabin Altitude'], fills: { 'Pressurization/Oxygen': 'Pressurization/' }, values: ['CHECKED'] },
         // The flight guidance panel (FGP), a target per control a checklist names, replacing one
-        // box over the whole panel (the user, 2026-10-30): Before Takeoff 1 engages the autopilot
+        // box over the whole panel: Before Takeoff 1 engages the autopilot
         // on AP, disconnects it with the control wheel's button and then the YD/AP DISC bar, and
         // presses each FD; Before Takeoff 13 sets SPEED, HDG and ALT. 2026-10-30, drawn and
         // checked by eye.
@@ -313,16 +313,16 @@ export const T44C_POSTER = {
         { id: 'pfd-ap-annunciation', box: [0.161, 0.264, 0.066, 0.026], label: 'PFD autopilot annunciation',
           action: 'PFD AP Annunciation' },
         // The lower half of the pilot's PFD, the HSI and its data. One target for the display
-        // (the user, 2026-10-30): the radar test, the altimeter check and the flight instrument
+        //: the radar test, the altimeter check and the flight instrument
         // check each look at it.
         { id: 'pfd-lower', box: [0.134, 0.432, 0.12, 0.166], label: 'PFD (lower display)',
           action: 'PFD Display', actions: ['PFD Display', 'PFD', 'Flight Instruments', 'PFDs/FGP/ESIS', 'Instruments/Nacelles'] },
         // The engine gauges, one target per row: each row is the pair, left engine and right, so
         // one box per instrument rather than one per dial. A step that names a gauge needs THAT
-        // gauge; "Engine Instruments" is any of them, oil and fuel flow included (the user's
-        // ruling, 2026-10-12). "ITT and N1" needs both: each supplies its half of the step and
+        // gauge; "Engine Instruments" is any of them, oil and fuel flow included.
+        // "ITT and N1" needs both: each supplies its half of the step and
         // the line stays yellow until the other arrives. N1 is the gauge the sheet labels NG.
-        // The four boxes split the one the user tuned for the whole column, 2026-10-12.
+        // The four boxes split the one tuned for the whole column.
         { id: 'gauge-itt', box: [0.319, 0.234, 0.086, 0.091], label: 'ITT',
           action: 'ITT', also: ['Right Engine'],
           actions: ['ITT', 'ITT and N1', 'Engine Instruments', 'Instruments/Nacelles'],
@@ -353,7 +353,7 @@ export const T44C_POSTER = {
         // The pilot's display control panel (DCP), the strip between the PFD and the engine
         // gauges. NATOPS §20.3: the altimeter is set on its BARO knob, and minimums by pushing
         // REFS and turning the MENU knob. REFS and the MENU ADV knob are separate targets since
-        // 2026-10-30 (the user): the radar test turns the knob and not REFS. Rough, 2026-10-12:
+        // 2026-10-30: the radar test turns the knob and not REFS. Rough, 2026-10-12:
         // tune with ?spots.
         { id: 'dcp-baro', box: [0.295, 0.299, 0.013, 0.029], label: 'DCP BARO knob',
           action: 'Altimeters', values: ['CHECKED/SET', 'SET', '___.___ SET', '____.____ SET'] },
@@ -366,7 +366,7 @@ export const T44C_POSTER = {
         { box: [0.417, 0.442, 0.133, 0.177], label: 'MFD',
           action: 'MFD', values: ['CHECKED/SET'] },
         // The V/UHF radio above and the radio tuning unit (RTU) below it, two targets since
-        // 2026-10-30 (the user): Before Takeoff 13 sets each.
+        // 2026-10-30: Before Takeoff 13 sets each.
         { id: 'vuhf', box: [0.552, 0.263, 0.127, 0.143], label: 'V/UHF radio',
           action: 'Radios/NAVAIDs', actions: ['Radios/NAVAIDs', 'V/UHF Radio'], values: ['SET'] },
         { id: 'rtu', box: [0.564, 0.423, 0.11, 0.165], label: 'Radio tuning unit',
@@ -382,7 +382,7 @@ export const T44C_POSTER = {
           values: { 'Fuel Flow': ['Note'], 'Engine Instruments': ['CHECKED'] } },
         // NATOPS §2.10.5: each shows its generator's load, and bus voltage while its pushbutton is
         // pressed. The PRESS FOR VOLTS pushbuttons are the two black buttons below and left of
-        // each meter (the user, 2026-11-04); a press shows that meter's volts in the engine model
+        // each meter; a press shows that meter's volts in the engine model
         // whatever step is open, as the real button does (`engineInput`).
         { box: [0.099, 0.693, 0.09, 0.066], label: 'Generator volt-loadmeters',
           action: 'Generator Load', also: ['Operating generator', 'Recheck loadmeters.'], values: ['CHECKED', 'Ensure load below 1.0'] },
@@ -393,7 +393,7 @@ export const T44C_POSTER = {
         // Gauges and lights the normal checklists read and nothing names as a control. Rough,
         // 2026-10-16: tune with ?spots.
         // The BATT gauge reads volts on its left scale and amps on its right, so it is both the
-        // battery ammeter and the battery voltage Start step 3 checks (the user, 2026-10-30).
+        // battery ammeter and the battery voltage Start step 3 checks.
         { id: 'batt-ammeter', box: [0.057, 0.696, 0.038, 0.082], label: 'Battery volt-ammeter',
           action: 'Battery Ammeter', actions: ['Battery Ammeter', 'Battery Voltage', 'Current limiter (battery ammeter)'], also: ['Battery/ammeter'],
           values: { 'Current limiter (battery ammeter)': ['Check for indication of discharging battery'] } },
@@ -628,7 +628,7 @@ export const T44C_POSTER = {
         // NATOPS §2.18.11.1's cabin pressure control switch (TEST / PRESS / DUMP). It shares the
         // control word with the cabin pressure controller below, and the two divide the
         // Pressurization steps by setting (controlMatch.js `settingOk`): DUMP is this switch
-        // alone, SET and CHECKED the controller alone. The user's ruling, 2026-10-13.
+        // alone, SET and CHECKED the controller alone.
         // Loss of Pressurization's press dump test switch (NATOPS §15.18) is this switch too.
         { box: [0.36, 0.902, 0.048, 0.037], label: 'Cabin pressure control switch',
           action: 'Pressurization', actions: ['Pressurization', 'Press dump test switch'],
@@ -656,7 +656,7 @@ export const T44C_POSTER = {
         { box: [0.477, 0.01, 0.494, 0.403], label: 'FMS',
           action: 'FMS', values: ['CHECKED/SET', 'SET'] },
         // The L and R FUEL PANEL breakers (20 A) under the TACAN, one box over both: Before
-        // Start 8's fuel panel circuit breakers (the user, 2026-11-19). Placed by eye.
+        // Start 8's fuel panel circuit breakers. Placed by eye.
         { id: 'fuel-panel-cbs', box: [0.251, 0.742, 0.045, 0.107], label: 'Fuel panel circuit breakers',
           action: 'Fuel Panel Circuit Breakers', actions: ['Fuel Panel Circuit Breakers', 'Fuel Panel'] },
         { id: 'tacan', box: [0, 0.53, 0.486, 0.121], label: 'TACAN',
@@ -688,7 +688,7 @@ export const T44C_POSTER = {
   //   Rudder - Neutralize…                parking brake is a different control. NATOPS §2.12.2
   //                                       calls them rudder pedals ("adjustable rudder/brake
   //                                       pedals", §2.12), so one Rudder Pedals button takes
-  //                                       every rudder and brake input (the user, 2026-10-13).
+  //                                       every rudder and brake input.
   //                                       The spin recovery's two are also on the turn needle.
   //   Evacuate Aircraft                   no door or exit on the sheet.
   //   Land as soon as possible.           a decision, not a control.
@@ -722,11 +722,10 @@ export const T44C_POSTER = {
     // Everything done on or to the control wheel, which the sheet does not draw: flying it (the
     // spin recovery), checking it (Controls), the AP/YD/trim disconnect switch on its grip
     // (NATOPS §2.12.1) and the control lock pinned through its column. One button for the wheel,
-    // the user's ruling 2026-10-12, rather than one per thing on it. "Wings - Level" is a second
-    // control on the same button (the user, 2026-10-13): you level them with the wheel and read
+    // rather than one per thing on it. "Wings - Level" is a second
+    // control on the same button: you level them with the wheel and read
     // them off the attitude indicator, so both answer it. "Yaw damp - Off" too (the pre-stall
-    // checks), by the AP/YD disconnect on its grip, as well as the FGP's YD button (the user,
-    // 2026-11-19).
+    // checks), by the AP/YD disconnect on its grip, as well as the FGP's YD button.
     { label: 'Control Wheel', action: 'Control Wheel',
       actions: ['Control Wheel', 'Wings', 'Yaw damp'],
       also: ['Controls', 'A/P/Trim Disconnect (control wheel)', 'Control Lock'],

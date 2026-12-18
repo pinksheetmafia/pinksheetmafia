@@ -97,7 +97,7 @@ LONG_EDGE = 1800
 
 # Except these, served bigger. The T-44C main panel is cut 5200 px wide at 200 dpi, so at 1800 it
 # kept a third of its detail where the side panels keep three quarters, and its small print (the
-# reversionary panel's switch labels) went soft on a phone (the user, 2026-11-14). At 3600 it
+# reversionary panel's switch labels) went soft on a phone. At 3600 it
 # keeps 70 percent.
 LONG_EDGES = {"t44c-main.webp": 3600,
               # Primary's consoles are served about 530 x 3170; the T-45C's keep that detail.

@@ -5,9 +5,9 @@ import { VMO, issOf } from './biModel';
 // a screen a little wider than tall, its bottom corners cut (the right one deeply, by the knob), black
 // tapes, airspeed left and the wider altitude right, their readout boxes reaching into the attitude,
 // the heading tape under it, the NAV source in green top left, the altimeter setting in cyan top
-// right with the vertical speed in the box under it, read straight off the climb (the user). The
+// right with the vertical speed in the box under it, read straight off the climb. The
 // pitch ladder marks every 2.5 degrees to 10, labelled at 10, and only every 5 past it, unlabelled
-// (the user). The tape's red airspeed warning (§20.6.3.2) runs up to the PFD's impending stall speed and down to Vmo.
+//. The tape's red airspeed warning (§20.6.3.2) runs up to the PFD's impending stall speed and down to Vmo.
 // In DG mode, as the BI flies it. An instrument face, so it is dark in both themes.
 
 const SKY = '#4a7fc4';

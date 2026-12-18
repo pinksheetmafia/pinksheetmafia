@@ -8776,7 +8776,7 @@ textarea.incorrect-answer {
 }
 
 /* Skipped: filled, not yet checked. Marked as the right, partial and wrong answers are, a tint
-   and a 1px border of one colour, in the site's teal (the user, 2026-11-08). */
+   and a 1px border of one colour, in the site's teal. */
 .epl-read--done {
   background-color: var(--skipped-bg);
   border-color: #26a69a;
@@ -11869,7 +11869,7 @@ button.epl-modal-close:hover {
   border: 1px solid var(--btn);
 }
 
-/* Paused, the big button restarts the checklist (the user, 2026-11-14). */
+/* Paused, the big button restarts the checklist. */
 .t44c-voice-main.is-restart {
   background-color: #6b2b2b;
   border-color: #6b2b2b;
@@ -13012,7 +13012,7 @@ button.epl-modal-close:hover {
   display: none;
 }
 
-/* Five on one line in the column's width (the user): no more room is taken. Two classes, to
+/* Five on one line in the column's width: no more room is taken. Two classes, to
    win over .inav-btn's padding, which comes later. */
 .inav-btn.inav-btn--turn {
   flex: 1 1 0;
@@ -14847,7 +14847,7 @@ text.bi-grid,
 }
 
 /* "no limits": the Instrument Sim's easter egg beside the right torquemeter, all but the colour of
-   the page behind it in either theme (the user). */
+   the page behind it in either theme. */
 .bi-trqs {
   position: relative;
 }
@@ -14889,7 +14889,7 @@ text.bi-grid,
   cursor: grabbing;
 }
 
-/* Which keys work, on the Primary trainer (the user, 2026-12-17): as small as the T-44C page's
+/* Which keys work, on the Primary trainer: as small as the T-44C page's
    key captions, and gone on a touch screen. */
 .inav-keys {
   display: block;

@@ -34,7 +34,7 @@ const OUT = {
 
 // Where the landing rolls out and leaves the runway, and the way to the line from there.
 const IN = {
-  // Off the 13s at Echo, short of Yankee (the user's correction, 2026-10-25): Yankee isn't
+  // Off the 13s at Echo, short of Yankee: Yankee isn't
   // reached from 13L's rollout.
   '13L': { exit: 'Echo', route: ['Echo', 'Yankee', 'Bravo'] },
   '13R': { exit: 'Echo', route: ['Echo', { cross: ['18', '13L'] }, 'Yankee', 'Bravo'] },

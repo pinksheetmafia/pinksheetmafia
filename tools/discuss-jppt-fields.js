@@ -167,7 +167,7 @@ function apply(doc, parsed, log) {
 const post = (op, body) => apiPost(API, op, body);
 
 async function main() {
-  if (WRITE && !AUTHOR) throw new Error('--author= is required with --write (the user\'s name, never Claude\'s)');
+  if (WRITE && !AUTHOR) throw new Error('--author= is required with --write (the publisher\'s name)');
   const list = ONLY ? SYLLABI.filter((s) => s.id === ONLY) : SYLLABI;
   if (!list.length) throw new Error(`${ONLY}: not one of ${SYLLABI.map((s) => s.id).join(', ')}`);
   for (const s of list) {

@@ -12,7 +12,7 @@ const RAD = Math.PI / 180;
 const FPM_PER_DEG = 250;
 // Knots a second for each fpm of climb the torque could buy and the nose does not take. About
 // 1.6 times the physics (g / V), so power takes effect halfway to what a sim printout of the
-// Charlie suggests (the user, 2026-12-09): 1000 ft-lbs from 150 level makes 170 in 21 s.
+// Charlie suggests: 1000 ft-lbs from 150 level makes 170 in 21 s.
 const ACCEL = 0.00166;
 // How fast the aircraft goes to what is set.
 const ROLL = 10; // degrees a second
@@ -27,7 +27,7 @@ const CONFIG = 0.125; // of the flaps and gear a second
 const FLAPS = 0.1; // of the flaps' travel, up to full, a second
 const GEAR = 1 / 6; // NATOPS: 10 seconds at most
 
-// Where every pattern starts (the user). TAS is set so that 25 degrees at 150 KIAS is a standard
+// Where every pattern starts. TAS is set so that 25 degrees at 150 KIAS is a standard
 // rate turn here, as the gouge has it.
 export const BASE_ALT = 5000;
 export const LIMITS = { torque: [0, 1520], bank: [-60, 60], nose: [-15, 20], alt: [0, 15000] };
@@ -65,14 +65,14 @@ export function levelTorque({ ias, bank, config = 0, flaps = 0, gear = 0 }, sing
     return 460 * u ** 3 + (440 * n2) / u + 500 * config;
   }
   const v = ias / 150;
-  // Gear down with approach flaps holds 120 KIAS level on 650 ft-lbs (the user, 2026-12-09).
+  // Gear down with approach flaps holds 120 KIAS level on 650 ft-lbs.
   return 420 * v ** 3 + (230 * n2) / v + (240 * flaps + 110 * gear) * v ** 2;
 }
 
 // Stalls (NATOPS Fig. 11.7-1, at 9,000 lb, idle: 82.9 knots flaps up, 78.5 approach, 76.3 full;
 // the bank adds as the figure's columns do, and full power takes off 11 knots clean and 14 with
 // flaps). The horn and the STALL light come on 7 knots above (4 to 10, §11.8.1), the buffet 4
-// above clean (the user's; NATOPS says 5 to 10) and with the stall itself with full flaps (§10.9 check flight).
+// above clean (NATOPS says 5 to 10) and with the stall itself with full flaps (§10.9 check flight).
 export const MAX_CONT = 1520; // ft-lbs at 1900 rpm
 export function stallSpeed(s) {
   const f = flapsOf(s);
@@ -104,7 +104,7 @@ const climbFor = (extra, single) => {
 
 // The impending stall speed the PFD's low speed cue runs up to (NATOPS §20.3, Fig. 20.3-4 item 8):
 // the wings-level stall speed at idle plus 8 knots, the middle of the stall horn's 4 to 10, which
-// puts it where the user's sim draws it, about 91 clean. It adjusts for weight, flaps and gear only
+// puts it where the sim draws it, about 91 clean. It adjusts for weight, flaps and gear only
 // (§4.2), so not for bank or power.
 export const issOf = (s) => stallSpeed({ ...s, bank: 0, torque: 0 }) + 8;
 
@@ -186,7 +186,7 @@ export function step(s, set, dt, single, wind, free = false) {
   return a;
 }
 
-// ---- The helpers on the navigation tasks and approaches (the user, 2026-12-12: the aircraft's ALT
+// ---- The helpers on the navigation tasks and approaches (the aircraft's ALT
 // and HDG modes, so a long arc or hold is not all nose trimming). Off unless chosen. ALT takes the
 // nose to capture the altitude bug and hold it, at most 500 fpm on the way; HDG takes the bank to
 // turn to the heading bug, at most a standard rate turn's bank and at most 25 degrees (the caps are
@@ -210,7 +210,7 @@ export function hdgHold(s, hdg) {
 export const DRIFT = {
   // miss + per x the change, up to most: how far a press misses. on: how near a step counts as on it,
   // which is more than one press misses by. max, wait and last: the disturbances, the bank's and
-  // nose's twice as often as the torque's, half as long and (the user) half as big as they were.
+  // nose's twice as often as the torque's, half as long and half as big as they were.
   torque: { step: 50, miss: 8, per: 0.07, most: 40, on: 0.25, max: 50, wait: 10, last: 12 },
   bank: { step: 5, miss: 0.25, per: 0.11, most: 3, on: 0.17, max: 1.25, wait: 5, last: 6 },
   nose: { step: 0.5, miss: 0.04, per: 0.2, most: 0.7, on: 0.3, max: 0.4, wait: 5, last: 6 },
@@ -335,7 +335,7 @@ const FIXED = {
   // Flown at 120 KIAS throughout until the wave-off (`ias`), level at or 500 fpm down to its leg's
   // altitude (`to`, feet from the start: 5,000, then 3,500, then 3,000), its turns standard rate (a 180
   // in 60 s, a 45 in 15): the line holds the airspeed, the profile and the rate, and the gouge's
-  // torque, nose and 21 degrees are only where they start (the user, 2026-12-10: power serves
+  // torque, nose and 21 degrees are only where they start (power serves
   // airspeed).
   yankee: [
     ...[
@@ -346,7 +346,7 @@ const FIXED = {
       st(10, 900, 2, { config: true, to: -1500 }), st(60, 1000, 0, { config: true, to: -2000 }),
     ].map((leg) => ({ ...leg, ias: 120 })),
     // The wave-off: straight ahead, then right to base heading, at max power climbing at 110 KIAS
-    // (`climb`: the nose holds the airspeed; the user, 2026-12-10).
+    // (`climb`: the nose holds the airspeed).
     ...[st(20, 1500, 7), tn(45, 21, 1500, 7), st(30, 1500, 7)].map((leg) => ({ ...leg, climb: 110 })),
   ],
 };
@@ -431,7 +431,7 @@ const headingsOf = (legs) => {
 const LEVEL_OFFS = {
   oscar: [[1, 180, 1000], [3, 360, 0]],
   charlie: [[1, 150, 1000], [7, 420, 0], [8, 540, 1000], [10, 750, 2000], [11, 900, 0]],
-  // 3,000 at i, the bottom of the dirty descent, is next from g on (the user, 2026-12-10).
+  // 3,000 at i, the bottom of the dirty descent, is next from g on.
   yankee: [[2, 300, -1500], [8, 420, -2000]],
 };
 const levelOffs = (id) => [[0, 0, 0], ...(LEVEL_OFFS[id] || [])];

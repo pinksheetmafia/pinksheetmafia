@@ -32,7 +32,7 @@ export const distance = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
 // The station: Corpus Christi VORTAC. Its radials are set to the 9° E variation of 1965, which
 // is how the sectional prints its compass rose.
 export const VOR = { ident: 'CRP', name: 'Corpus Christi', freq: '115.5', lat: 27.903766, lon: -97.444881, declination: 9 };
-// The stations the trainer can be flown round (the user, 2026-12-17: Crestview for TW-5). CEW
+// The stations the trainer can be flown round (Crestview for TW-5). CEW
 // from the FAA CIFP (2612): 115.9, N30°49'34.23" W086°40'44.92", declination 3° E.
 export const STATIONS = {
   CRP: VOR,
@@ -214,7 +214,7 @@ const intBetween = (lo, hi, random) => Math.floor(between(lo, hi + 1, random));
 
 export const KINDS = ['intercepts', 'point', 'arcing', 'holding'];
 
-// Named fixes a point to point or a hold may go to (the user, 2026-12-17), each as the station's
+// Named fixes a point to point or a hold may go to, each as the station's
 // radial and DME, worked from its position in the FAA CIFP (cycle 2612, enroute waypoints) and
 // the station's declination. A fix is offered only when its DME is within the start distances.
 export const NAMED_FIXES = {
@@ -227,7 +227,7 @@ export const NAMED_FIXES = {
     { ident: 'SOLON', radial: 169.2, dme: 28.1 },
     { ident: 'BRASY', radial: 57.0, dme: 39.0 },
   ],
-  // Off CEW (the user, 2026-12-17): the V198 and V241 fixes within 20 NM, and those the FWOP
+  // Off CEW: the V198 and V241 fixes within 20 NM, and those the FWOP
   // names. Of them the TW-5 In-Flight Guide names HACKK, MERTY, ROMEK, VARRE, PENSI and CDUBB.
   CEW: [
     { ident: 'BAKOS', radial: 263.5, dme: 7.0 },
@@ -246,7 +246,7 @@ export const NAMED_FIXES = {
 };
 const NAMED_SHARE = 0.5; // of the tasks that have a named fix to offer
 
-// Holds printed on the FAA IFR enroute low chart (the user, 2026-12-17), each read off the chart:
+// Holds printed on the FAA IFR enroute low chart, each read off the chart:
 // a named fix's is on it above (`hold`), the stations' here. CRP's is on the 012 radial; COPAN's
 // is also the Aransas County VOR-A missed approach hold in the CIFP. Half the holds at one of
 // these are cleared as published.
@@ -494,7 +494,7 @@ const REARM = 1; // NM from the fix before another pass over it can count
 // - an intercept, within 2 radials and tracking the right way (within 30°);
 // - a point to point, within 0.5 NM of the fix;
 // - an arc, within 0.5 NM of it over 10 radials in the direction cleared;
-// - a hold, counted in passes over the fix (the user, 2026-12-17): the first reaches it and
+// - a hold, counted in passes over the fix: the first reaches it and
 //   begins the entry; a parallel or teardrop entry is flown until back over the fix inbound;
 //   then the hold itself until over the fix inbound once more. A direct entry is flown at the
 //   first pass, so it is one circuit. A pass is within 0.5 NM, and counts again only once the

@@ -39,7 +39,7 @@ import EPsLimitsShell from './epsLimits/EPsLimitsShell';
 // `nwc` is what gives this page its NWC buttons and its Auto NWC toggle, the way Primary has
 // them. A school with no NWC data passes nothing and simply has neither.
 
-// Each set of procedures is a tab of its own (the user, 2026-12-04), EP recognition as
+// Each set of procedures is a tab of its own, EP recognition as
 // Interactive EPs. The four share one drill (`T44CEPs`), so the engine model carries across.
 const SET_TABS = ['eps', 'hollywood', 'cases', 'interactive'];
 const TABS = [
@@ -47,9 +47,9 @@ const TABS = [
   { id: 'limits', label: 'Limits' },
   { id: 'hollywood', label: 'Hollywood' },
   { id: 'cases', label: 'SSE Cases' },
-  // Reached only by its address, /t44c/eps-limits/interactive, for now (the user, 2026-12-04).
+  // Reached only by its address, /t44c/eps-limits/interactive, for now.
   { id: 'interactive', label: 'Interactive EPs', hidden: true },
-  // Reached only by its address, /t44c/eps-limits/voice (the user, 2026-11-12).
+  // Reached only by its address, /t44c/eps-limits/voice.
   { id: 'voice', label: 'Voice Checklists', hidden: true },
 ];
 
@@ -96,15 +96,15 @@ function Console(api) {
 // The start procedures' own controls, while the engine model runs (T44C/t44cEngine.js), right
 // above the checklist card: which start to practise, Random start (a scenario drawn afresh for
 // each start, and not shown until the start is aborted or done). There is no button for the
-// Abnormal Start EP (removed, the user, 2026-11-04): a second press of the condition lever
+// Abnormal Start EP (removed): a second press of the condition lever
 // during a start opens it (EPDrill `abortedBy`), from the Hollywood checklists too.
 // Under them, what the gauges said when a step went in too early, and once the start is over,
 // which start it was. Text goes here, over the card, never in the side columns, which hold
-// only controls (the user, 2026-11-04). The slot keeps its height on every card, so the card
+// only controls. The slot keeps its height on every card, so the card
 // never moves.
 // Chaos, on every card the model runs (2026-11-04): the slider sets the odds that a step goes
 // wrong (T44C/t44cFaults.js), and Discrepancy is how the student says it has.
-// What the (i) beside Chaos says, in plain sentences (the user, 2026-11-11).
+// What the (i) beside Chaos says, in plain sentences.
 const CHAOS_INFO = [
   'Chaos sets the chance that each check on the checklist goes wrong.',
   'A light may stay dark or a gauge may read out of limits.',
@@ -122,8 +122,7 @@ function StartControls({ engine, reset, epId, engineNote, discrepancy }) {
     <div className="t44c-start">
       <div className="t44c-start-row">
         {/* Laid out on every card the model runs and hidden off the starts, so the row wraps
-            the same way everywhere and the buttons under the card never move (the user,
-            2026-11-09). */}
+            the same way everywhere and the buttons under the card never move. */}
         {snap.active && (
         <span className={`t44c-start-pick${starting ? '' : ' t44c-start-pick--off'}`} aria-hidden={!starting}>
           <label>
@@ -167,7 +166,7 @@ function StartControls({ engine, reset, epId, engineNote, discrepancy }) {
 // changed. Right, Reveal or All Answers opens the card and shows NATOPS's systems sentence for it.
 const FAILURE_LIST = Object.entries(FAILURES).map(([id, f]) => ({ id, label: f.label }));
 
-// Reveal and Play (the user, 2026-12-04: seeing what an EP looks like matters more than
+// Reveal and Play (seeing what an EP looks like matters more than
 // clicking it): Reveal fills the picks with the answer and opens the card; Play does that and
 // then runs the EP on the poster (EPDrill `play`), with Pause, Resume and Restart.
 function PlayControls({ playing, play, pause, resume }) {
@@ -184,10 +183,10 @@ function PlayControls({ playing, play, pause, resume }) {
 
 const pickFrom = (list) => list[Math.floor(Math.random() * list.length)];
 
-// The picks, laid out as the user drew them (2026-12-04): Random EP and Choose EP; Stage and
+// The picks, laid out: Random EP and Choose EP; Stage and
 // Failure?; EP? and Side?; then Check, Reveal and Play. Stage shows the card's stage (Random EP fills it);
-// choosing one opens this failure at it, else another failure there. Choose EP (the user,
-// 2026-12-04: a way to pick the EP to watch) opens that failure named, at this stage if it has
+// choosing one opens this failure at it, else another failure there. Choose EP (a way
+// to pick the EP to watch) opens that failure named, at this stage if it has
 // it, else its first, ready for Play; it always reads "Choose EP", so it never gives the card
 // away. What a step finds that the panel does not draw (a visual check) shows under the stage.
 const NO_ENGINE = { subscribe: () => () => {}, getSnapshot: () => null };

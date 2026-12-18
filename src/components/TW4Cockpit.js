@@ -84,11 +84,11 @@ function TW4Cockpit({ isGameActive = false, onGameComplete }) {
   const prevCheckResultsRef = useRef({});
   const cockpitRef = useRef(null);
   const scrollToHintRef = useRef(false);
-  // Wrong clicks in a row on one step; the second rings the control as Hint does (every school,
-  // the user, 2026-11-19). A click that is taken, or a different step, starts the count again.
+  // Wrong clicks in a row on one step; the second rings the control as Hint does (every school).
+  // A click that is taken, or a different step, starts the count again.
   const missRef = useRef({ field: null, n: 0 });
   // Steps left yellow: a click for the step after a yellow one leaves it so and goes on (every
-  // cockpit, the user, 2026-11-19). The open step no longer comes back to them.
+  // cockpit). The open step no longer comes back to them.
   const leftRef = useRef(new Set());
   // Steps holding only some of their controls. A wrong click marks one red, but it is still the
   // open step until the rest are in.
@@ -1655,7 +1655,7 @@ function TW4Cockpit({ isGameActive = false, onGameComplete }) {
                   <button onClick={() => {
                     setCurrentIndex(currentIndex-1);
                     setCheckResults(emptyResults());
-                    // A Quadfold checklist starts clean each time it is opened (the user, 2026-10-30).
+                    // A Quadfold checklist starts clean each time it is opened.
                     if (currentDivKey === 'quadDivs') { setInputData({}); setCheckResults({}); }
                     setActiveHints({});
                     setAutoExpanded(false);
@@ -1726,7 +1726,7 @@ function TW4Cockpit({ isGameActive = false, onGameComplete }) {
                               setCurrentIndexArray(sequentialArray);
                               setCurrentIndex(idx);
                               setCheckResults(emptyResults());
-                              // A Quadfold checklist starts clean each time it is opened (the user, 2026-10-30).
+                              // A Quadfold checklist starts clean each time it is opened.
                               if (currentDivKey === 'quadDivs') { setInputData({}); setCheckResults({}); }
                               setActiveHints({});
                               setAutoExpanded(false);
@@ -1743,7 +1743,7 @@ function TW4Cockpit({ isGameActive = false, onGameComplete }) {
                   <button onClick={() => {
                     setCurrentIndex(currentIndex+1);
                     setCheckResults(emptyResults());
-                    // A Quadfold checklist starts clean each time it is opened (the user, 2026-10-30).
+                    // A Quadfold checklist starts clean each time it is opened.
                     if (currentDivKey === 'quadDivs') { setInputData({}); setCheckResults({}); }
                     setActiveHints({});
                     setAutoExpanded(false);

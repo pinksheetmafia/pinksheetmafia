@@ -63,7 +63,7 @@ const FLAPS = [[0, 'Flaps up'], [0.5, 'Approach'], [1, 'Down']];
 const COVERED = 3000;
 const HANDED = 1500;
 
-// The sub-nav's tabs (the user, 2026-12-13), `id` the address's; the dropdown lists the open one's.
+// The sub-nav's tabs, `id` the address's; the dropdown lists the open one's.
 const TABS = [
   { id: 'patterns', label: 'BI Patterns', items: PATTERNS.filter((p) => !p.free) },
   { id: 'maneuvers', label: 'BI Maneuvers', items: PATTERNS.filter((p) => p.free) },
@@ -75,7 +75,7 @@ const holds = (tab, pattern) => itemsOf(tab).some((i) => i.id === pattern);
 export default function BiPatterns() {
   const [saved, setOpt] = useState(load);
   // The address's tab, else the one last used, which on a first visit is Radio Navigation (DEFAULT's
-  // pattern; the user, 2026-12-13). A tab opens on what was last flown
+  // pattern). A tab opens on what was last flown
   // in it (`last`), else its first.
   const { tab: at } = useParams();
   const tab = TABS.find((t) => t.id === at) || TABS.find((t) => holds(t, saved.pattern));
@@ -112,13 +112,13 @@ function PatternTrainer({ opt, setOpt, menu }) {
   const esis = opt.esis && ESIS_OK.includes(opt.pattern);
   const stallId = esis && opt.stall === 'turn' ? 'clean' : opt.stall;
   // On the ESIS the stopwatch is shown whatever the saved setting (the ESIS has no ET), and hiding it
-  // there lasts only until the PFD is back, which brings back the saved setting (the user, 2026-12-10).
+  // there lasts only until the PFD is back, which brings back the saved setting.
   const [esisClock, setEsisClock] = useState(true);
   useEffect(() => { if (esis) setEsisClock(true); }, [esis]);
   const showClock = esis ? esisClock : opt.showClock;
   const toggleClock = () => (esis ? setEsisClock(!esisClock) : setOpt({ ...opt, showClock: !opt.showClock }));
 
-  // On whenever the page opens (the user), so never saved.
+  // On whenever the page opens, so never saved.
   const [limits, setLimits] = useState(true);
   const { live, s, set, aim, playing, setPlaying, press, nudge, put, change } = useBiControls({
     limits,
@@ -343,7 +343,7 @@ function PatternTrainer({ opt, setOpt, menu }) {
           <div className="bi-trqs">
             <Torquemeter value={torqueOf('left')} label="Left" />
             <Torquemeter value={torqueOf('right')} label="Right" />
-            {/* The user's easter egg: all but invisible on purpose. */}
+            {/* An easter egg: all but invisible on purpose. */}
             <label className="bi-egg">
               <input type="checkbox" checked={!limits} onChange={(e) => setLimits(!e.target.checked)} />
               no limits

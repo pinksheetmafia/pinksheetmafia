@@ -159,7 +159,7 @@ function EngineLayer({ engine, region, alias, view }) {
   const snap = useEngine(engine);
   if (!snap || !snap.active) return null;
   // During the lamp test a light already lit (GEN OUT, a CABIN DOOR left on) is drawn once, by
-  // its cell, so it is no brighter than the rest (the user, 2026-11-11).
+  // its cell, so it is no brighter than the rest.
   const cells = region.lampTest && snap.lampTest ? region.lampTest : [];
   const inCell = ([l, t, w, h]) => cells.some(([cl, ct, cw, ch]) => {
     const x = l + w / 2;

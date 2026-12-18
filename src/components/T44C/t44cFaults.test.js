@@ -190,7 +190,7 @@ describe('the engine runup', () => {
   });
 
   it('stops short of HIGH IDLE with the pneumatic pressure low', () => {
-    // Not at LOW IDLE, before the condition levers go up (the user, 2026-11-10).
+    // Not at LOW IDLE, before the condition levers go up.
     expect(step(withFault(base, 'er-short-idle'), 25).faults[0].seen).toBe(false);
     const s = step(er(withFault(base, 'er-short-idle'), 'er5#1'), 25);
     expect(s.engines.L.n1).toBeLessThan(66);
@@ -204,7 +204,7 @@ describe('the engine runup', () => {
     s = er(s, 'er6#3');
     let peak = 0;
     for (let i = 0; i < 400 && s.script; i += 1) { s = step(s, 0.1); peak = Math.max(peak, s.engines.L.np); }
-    expect(peak).toBeGreaterThan(2320); // toward 2350, as the sim showed (the user, 2026-11-08)
+    expect(peak).toBeGreaterThan(2320); // toward 2350, as the sim showed
     expect(peak).toBeLessThan(2360);
     expect(s.faults[0].seen).toBe(true);
   });
@@ -365,7 +365,7 @@ describe('the store', () => {
     engine.dispose();
   });
 
-  it('leaves CABIN DOOR OPEN lit while a later fault is drawn and found (the user, 2026-11-08)', () => {
+  it('leaves CABIN DOOR OPEN lit while a later fault is drawn and found', () => {
     const engine = createT44CEngine();
     engine.setChaos(1);
     engine.open('before-start');

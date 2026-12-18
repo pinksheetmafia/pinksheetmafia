@@ -191,7 +191,7 @@ const terminate = (s, phase) => call(s, phase, CALLS.approachTerminate, { replie
 const terminateDeparture = (s, phase) => call(s, phase, CALLS.departureTerminate, { replies: [reply(s, GENERATED.departureTermReply), reply(s, GENERATED.freqRead)] });
 
 // The Descent Checklist is run from a block above 10,000 feet, upon initial descent from it (FTI
-// App. F, p. F-22). The Cruise Checklist is left out (the user's ruling, 2026-11-14).
+// App. F, p. F-22). The Cruise Checklist is left out.
 const high = (s) => s.block.top > 10000;
 const descent = (s, P) => (high(s) ? [checklist(P, CHECKLISTS.descent)] : []);
 
@@ -315,7 +315,7 @@ const STAGES = {
     }
     const cab = s.dest === 'KNGW';
     // FTI §105's mnemonics, shown above each of their own steps: A-C-A-S-A to Cabaniss,
-    // A-B-C to Navy Corpus (the user's ruling: A-B-C from every area; briefed before the
+    // A-B-C to Navy Corpus (A-B-C from every area; briefed before the
     // Approach Checklist, whose crew brief step is then just "briefed").
     const acasa = a.family === 'seagull' && cab;
     const letter = (step, letters, at) => ({ ...step, mnemonic: { letters, at } });
@@ -339,7 +339,7 @@ const STAGES = {
     if (a.family === 'seagull') {
       steps.push(rule(s, P, 'Seagull exit', EXIT.common));
       // The descent radial is drawn on the map from the check-out with Seagull; its page follows
-      // the call to Approach (the user's ruling).
+      // the call to Approach.
       const radial = s.area === 'seagull-s'
         ? rule(s, P, 'South Seagull exit', cab ? EXIT.southCabaniss : EXIT.southHome)
         : rule(s, P, 'North and Central Seagull exit', EXIT.northCentral);

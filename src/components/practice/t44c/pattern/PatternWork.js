@@ -11,8 +11,8 @@ import { ABEAM, CALL_SIGN, DEFAULT_RUNWAY, FIELDS, GEOMETRY, RUNWAY, RUNWAYS, RU
 const SPEEDS = [1, 2, 4];
 const { GROOVE_X, R } = GEOMETRY;
 
-// ---- The T-44C from above, in feet, nose to the right, after the Navy trainer's paint (the
-// user's pictures, 2026-11-19, the last a satellite photo from straight above): white, the
+// ---- The T-44C from above, in feet, nose to the right, after the Navy trainer's paint (from
+// photographs, the last a satellite photo from straight above): white, the
 // orange of each outer wing beginning at the trailing edge behind the nacelle and slanting out
 // to the leading edge near the tip, the star on the left wing, black de-ice boots on the
 // leading edges, orange nose and stabilizer, long nacelles reaching well behind the wing.
@@ -198,7 +198,7 @@ function labelAt(m) {
   return [200, 90, 'start'];
 }
 
-// The notes from the user's pattern sketch, where the sketch puts them (its bank angles left
+// The notes from the pattern sketch, where the sketch puts them (its bank angles left
 // off while they are in dispute).
 const NOTE_LINE = 300;
 const NOTES = [
@@ -243,7 +243,7 @@ function Notes({ notes, torques, noflap, fr }) {
   );
 }
 
-// The torque the user sets at those marks: two engines, approach flaps only.
+// The torque set at those marks: two engines, approach flaps only.
 const TORQUE = { crosswind: '1000 ft-lbs', downwind: '600 ft-lbs' };
 
 // Under each mark's name, a line further from the track: the speed to be on there (lit where

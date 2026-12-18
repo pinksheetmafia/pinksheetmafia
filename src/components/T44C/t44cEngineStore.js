@@ -14,7 +14,7 @@ import { drawFault, faultById, faultsFor, faultText } from './t44cFaults';
 
 const KEY = 't44cStartScenario';
 // Chaos: the odds, 0 to 1, that a step with faults draws one as it comes up (t44cFaults.js).
-// Every visit starts at 0 and the slider is not remembered (the user, 2026-11-19); the key it
+// Every visit starts at 0 and the slider is not remembered; the key it
 // was saved under is cleared so an old setting cannot linger.
 try { window.localStorage.removeItem('t44cChaos'); } catch { /* private window */ }
 // The step an event key belongs to: `er6#4` and `er8:Power Lever` are Engine Runup 6 and 8's.
@@ -68,7 +68,7 @@ export function createT44CEngine() {
     snapshot = state && procedure
       ? { active: true, procedure, scenario, chaos, outcome: outcome(state), readouts: readouts(state), lights: lights(state), blinking: blinking(state), lampTest: lampTest(state), drives: MODEL_LIGHTS,
         highlight: state.highlight ?? null, annLevel: annLevel(state),
-        // The stopwatch only on the starts, which time their starters (the user, 2026-11-04).
+        // The stopwatch only on the starts, which time their starters.
         stopwatch: TIMED.has(procedure) ? stopwatch(state) : null, starterLimit: STARTER_LIMIT }
       : { active: false, scenario, chaos };
     listeners.forEach((l) => l());
@@ -199,10 +199,9 @@ export function createT44CEngine() {
     // not secure, the loads split or high) is drawn as the card opens instead, so it is there
     // before its step as it would be in the aeroplane. Faults do not wait on each other: a
     // standing one left showing never stops the steps after it drawing theirs, so at 100
-    // percent every step that can go wrong does (the user, 2026-11-08). At 100 percent a step
-    // draws every one of its faults, not one: every single thing that can go wrong does (the
-    // user, 2026-11-11), but only one of a `single` group (the fire detector test's three; the
-    // user, 2026-11-14).
+    // percent every step that can go wrong does. At 100 percent a step
+    // draws every one of its faults, not one: every single thing that can go wrong does,
+    // but only one of a `single` group (the fire detector test's three).
     arm(stepId, stepIds) {
       if (!state || !procedure || !stepId) return;
       if (stepIds) order = stepIds;
@@ -233,13 +232,13 @@ export function createT44CEngine() {
     // was and what could cause it are the answer (a list). Those of the open step and the steps
     // before it are taken first, so a standing fault shown early (CABIN DOOR OPEN from the
     // battery on) stays lit while an earlier step's goes; it is found by itself when nothing else
-    // is showing (the user, 2026-11-08). Null when nothing is wrong yet.
+    // is showing. Null when nothing is wrong yet.
     discrepancy() {
       if (!state) return null;
       state = faultSeen(state);
       const seen = faults().filter((f) => f.seen);
       // The start with the fuel flow gauge failed at 0 (`ffGauge`): with fuel in, the gauge is
-      // the malfunction. It is not put right, and the start goes on (the user, 2026-12-04).
+      // the malfunction. It is not put right, and the start goes on.
       const e = state.starting && state.engines[state.starting];
       if (!seen.length && e && e.scenario === 'ffGauge' && e.cond !== 'cutoff' && e.starter !== 'off') {
         return { note: e.lit
@@ -272,7 +271,7 @@ export function createT44CEngine() {
       if (!state || !procedure) return;
       // A control of another step, with a fault in sight: the student has gone past it. Not one
       // of the faulted step's own clicks, so the click that shows a fault (RH GEN OUT staying lit
-      // as the right generator goes on) is never itself the miss (the user, 2026-11-05).
+      // as the right generator goes on) is never itself the miss.
       state = faultSeen(state);
       missed(faults().filter((f) => f.seen && later(stepOfKey(stepId), faultById(f.id).step)));
       // A fault's own control: it shows from here, or with a `when`, is watched from here.

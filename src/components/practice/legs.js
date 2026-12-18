@@ -18,7 +18,7 @@ export const isPattern = (id) => id.startsWith('Routes-Traffic Patterns-');
 // there and it is no plan.
 const NOT_FLOWN = new Set(['Working Areas-Mustang Maintenance-196']);
 // Practice-only links, made up so a MUSTANG flight can do its low work first at its usual
-// field (the user's ruling, 2026-10-25); the Course Rules Manual has no paragraph for either.
+// field; the Course Rules Manual has no paragraph for either.
 // MUSTANG North's is Aransas County: the Foxtrot/North Mustang Transition straight into the
 // KRKP arrivals (whose rule has a North MUSTANG part), and on by KRKP's own departures, which
 // already lead to the areas. MUSTANG South's is Waldron: out by its East Departures, Approach

@@ -27,7 +27,7 @@ export function useSize(first) {
 
 // The letters, each clear of the ones before it: one that would sit on another is slid on along
 // `path` (the line drawn, in screen points), so it stays on the line the letters come in order on
-// (the user), however far that is from its own place.
+//, however far that is from its own place.
 export function Marks({ at, path, onJump }) {
   const placed = [];
   const clash = (p) => placed.some((q) => Math.hypot(q.cx - p.cx, q.cy - p.cy) < 2 * DOT);

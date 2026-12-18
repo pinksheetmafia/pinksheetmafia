@@ -22,7 +22,7 @@ import useBiControls from './useBiControls';
 import { ZoomButtons, useMapZoom } from '../inav/MapZoom';
 
 // The approaches on the BI page (/t44c/bi): each a published procedure, flown from its plate
-// (bi/plates.js; the user, 2026-12-12: never an approach that does not exist). The aircraft starts
+// (bi/plates.js; never an approach that does not exist). The aircraft starts
 // over an IAF the plate names, at its altitude, cleared for the approach. Inside the FAF it breaks
 // out or it does not, by the weather chosen; with no runway at the DA (or the MAP) the plate's
 // missed approach is flown to its holding fix. Nothing is graded.
@@ -39,7 +39,7 @@ const loadSettings = () => {
     if (!['off', 'set', 'random'].includes(v.wind)) v.wind = 'off';
     if (!['random', 'out', 'missed'].includes(v.weather)) v.weather = 'random';
     if (!SPEEDS.includes(v.speed)) v.speed = 1;
-    // 2026-12-17 (the user): IFR low and true north up became the defaults, for every browser once.
+    // 2026-12-17: IFR low and true north up became the defaults, for every browser once.
     if (!(v.v >= 2)) { v.chart = DEFAULTS.chart; v.north = DEFAULTS.north; v.v = 2; }
     return v;
   } catch (e) {
@@ -55,7 +55,7 @@ const sv = (p) => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`;
 // What the plan view's lines are drawn as.
 const LINE_KIND = { feeder: 'plate', final: 'plate', 'hold-feeder': 'plate', runway: 'runway', missed: 'missed', hold: 'missed' };
 
-// The hints (the user, 2026-12-12): the approach (its routes, the final and their fixes) and the
+// The hints: the approach (its routes, the final and their fixes) and the
 // missed approach (to its holding fix and the hold), each shown only when ticked. The runway is
 // always drawn.
 const MISSED_LINES = ['missed', 'hold'];
@@ -131,7 +131,7 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
   const [optsOpen, setOptsOpen] = useState(false);
 
   // The flight guidance (fgs.js): the FGP's modes, the flight director and the autopilot, which
-  // flies the bank and nose in place of the buttons (the user, 2026-12-12).
+  // flies the bank and nose in place of the buttons.
   const [fgs, setFgs] = useState(fgsInit);
   const fgsLive = useRef(fgs);
   const bugsLive = useRef(null);
@@ -156,13 +156,13 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
     }
     return n.ap ? n.cmd : null;
   };
-  // On whenever the page opens (the user), so never saved.
+  // On whenever the page opens, so never saved.
   const [limits, setLimits] = useState(true);
   const mapZoom = useMapZoom();
   const { live, s, setS, set, aim, playing, setPlaying, nudge, put, change } = useBiControls({
     limits,
     start: run.s0, single: false, drift: opt.drift, tune: opt.tune, speed: cfg.speed, wind, guide, locked: fgs.ap,
-    // Under AP, A and D turn the heading bug a degree, W and S the pitch wheel a click (the user).
+    // Under AP, A and D turn the heading bug a degree, W and S the pitch wheel a click.
     onLocked: (key, way) => (key === 'bank' ? setHdgBug((h) => heading360(h + way)) : live.current.fgsDo('WHEEL', way)),
   });
   const fgsDo = (id, by) => {
@@ -380,7 +380,7 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
           <div className="bi-trqs">
             <Torquemeter value={s.torque} label="Left" />
             <Torquemeter value={s.torque} label="Right" />
-            {/* The user's easter egg: all but invisible on purpose. */}
+            {/* An easter egg: all but invisible on purpose. */}
             <label className="bi-egg">
               <input type="checkbox" checked={!limits} onChange={(e) => setLimits(!e.target.checked)} />
               no limits

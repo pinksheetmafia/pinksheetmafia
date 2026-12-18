@@ -11,7 +11,7 @@ import SECTIONAL_IMAGE from './sectionalImage';
 
 const ASPECT = 1.8;
 const SERVICES = 'https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services';
-// The charts under the map (the user, 2026-12-17: IFR low by default). `levels` are the zooms
+// The charts under the map (IFR low by default). `levels` are the zooms
 // the FAA's service draws: the sectional's 9 to 12, the IFR enroute low's 8 to 11 (its level 12
 // tiles are blank). Only the sectional has the site's own seamless image round CRP.
 export const CHARTS = {
@@ -95,7 +95,7 @@ function Chart({ E, turn, st, kind }) {
 // The dashed lines' dashes, screen pixels at the map's own scales. Under a zoom they grow and
 // shrink with the map, so they stay where they are on the line, and come back to these lengths
 // only at each √2 step (`dashScale`): dashes of a fixed length crawled along the lines as the
-// map zoomed (the user, 2026-12-17). An attribute on the line, so the halo under it stays solid.
+// map zoomed. An attribute on the line, so the halo under it stays solid.
 const DASHES = { task: [10, 6], entry: [5, 4], missed: [2, 4] };
 export const DashScale = createContext(1);
 export const dashScale = (zoom) => zoom / Math.SQRT2 ** Math.round(Math.log(zoom) / Math.log(Math.SQRT2));

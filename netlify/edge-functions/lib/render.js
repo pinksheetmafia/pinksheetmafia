@@ -8,7 +8,7 @@
 
 import { titledPath } from './pageTitles.js';
 
-// "QOD" (question of the day) is never listed (the user, 2026-12-15); a syllabus published with
+// "QOD" (question of the day) is never listed; a syllabus published with
 // it still has the rows, so they are dropped here as in discuss/qod.js.
 const QOD = /^(?:QOD|question of the day)$/i;
 const listed = (e) => ((e && e.items) || []).filter((r) => !QOD.test(String((r && r.label) || '').trim()));

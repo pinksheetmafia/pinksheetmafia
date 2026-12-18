@@ -153,7 +153,7 @@ const NEAR_STALL = 5;
 const VLETTER = { VT: 'T', V2: '2', VR: 'R', V1: '1' };
 // White flags at the flap limits (drawn as the cockpit poster's APP: a white pointer at the scale,
 // then the word): APP at the approach flap limit, DN at the full flap limit (NATOPS §4.4.1.7, as
-// T44C/t44cData.js keeps them: 174 and 140 KIAS). The gear's 155 has no flag (the user).
+// T44C/t44cData.js keeps them: 174 and 140 KIAS). The gear's 155 has no flag.
 const SPEED_FLAGS = [{ label: 'APP', v: 174 }, { label: 'DN', v: 140 }];
 function Airspeed({ ias, accel, bug, iss, vspeeds }) {
   const PXK = 3.4;
@@ -225,7 +225,7 @@ const feet = (f) => (
 
 // The altitude tape (NATOPS Figure 20.3-5): a mark and a number every 100 feet and nothing between,
 // the readout's last two digits on a drum, the preselect bug right of the numbers. At the minimums
-// (`alert`) the bug and the preselect readout over the tape turn yellow and blink (the user).
+// (`alert`) the bug and the preselect readout over the tape turn yellow and blink.
 function Altitude({ alt, bug, alert }) {
   const bugColor = alert ? YELLOW : CYAN;
   const blink = alert ? 'bi-pfd-flash' : undefined;
@@ -472,7 +472,7 @@ const ICON_2 = 'M5 0V-14M11 0V-14M1 -9L8 -16L15 -9';
 
 // A REFS value (Figs. 20.3-4 and 20.3-5): its name by its key, the value under it, white OFF and
 // cyan ON, boxed where MENU ADV is or while it is being set. While MENU ADV sets it the value
-// flashes cyan, the box steady (the user, 2026-12-12).
+// flashes cyan, the box steady.
 function RefLine({ r }) {
   const left = r.key[0] === 'L';
   const y = KEY_ROWS[Number(r.key[1]) - 1];
@@ -545,7 +545,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
   }, [canSlew]);
   // A heading bug just set reads HDG and the figure in cyan at the top of the HSI's black, centred
   // over the card's 10:30 mark, for
-  // HDG_SHOWN ms after it last moved (the user). Not when the PFD first draws it.
+  // HDG_SHOWN ms after it last moved. Not when the PFD first draws it.
   const [hdgShown, setHdgShown] = useState(false);
   const lastBug = useRef(hdgBug);
   useEffect(() => {

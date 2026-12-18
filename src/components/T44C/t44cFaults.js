@@ -1,5 +1,5 @@
 // Chaos: the things a T-44C normal checklist step is checked for, made to go wrong at random
-// (the user, 2026-11-04). With the chaos slider above zero, each step listed here may draw one of
+//. With the chaos slider above zero, each step listed here may draw one of
 // its faults as it comes up; the student presses Discrepancy on seeing it, which puts it right
 // (t44cEngineStore.js `discrepancy`) and says what could have caused it. Carrying on past it
 // marks the step wrong and says the same.
@@ -24,10 +24,10 @@
 //   causes(params)    what could cause it, from the publications (cited in the comments; the
 //                     few the publications do not give are marked as the site's)
 //
-// The faults left out on purpose (the user, 2026-11-04): Before Start 9's FAULT WARNING not
+// The faults left out on purpose: Before Start 9's FAULT WARNING not
 // cancelling, every After Start 3 fault, Engine Runup 5's N1 out of rig, and the Engine Runup 8
 // faults no publication gives a cause for. Engine Runup 4's two came back once the sim showed
-// them (the user's notes, 2026-11-08).
+// them.
 
 const side = (rand) => (rand() < 0.5 ? 'L' : 'R');
 const name = (s) => (s === 'L' ? 'left' : 'right');
@@ -37,7 +37,7 @@ const between = (rand, lo, hi) => lo + rand() * (hi - lo);
 
 // Every cell of the annunciator panel as the poster draws it, left to right, top row then bottom
 // (t44cPoster.js `lampTest`): all 30 light in the lamp test, the blank ones and those the model
-// never lights included (the user, 2026-11-05). Null is a blank cell; its place says which.
+// never lights included. Null is a blank cell; its place says which.
 export const LAMP_CELLS = [
   'LH GEN OUT', 'LH FUEL PRESSURE', 'LH NO FUEL TRANSFER', null, null, null, 'PROP SYNC ON',
   'CABIN DOOR OPEN', 'FUEL CROSSFEED', 'BAGGAGE DOOR OPEN', null, null, 'RH NO FUEL TRANSFER',
@@ -72,8 +72,7 @@ export const FAULTS = [
     what: () => 'FUEL CROSSFEED stayed lit with the crossfeed CLOSED.',
     causes: () => [`A crossfeed valve malfunction with the light held on: ${CROSSFEED_CIRCUIT}.`] },
   { id: 'bs-boost-nodraw', procedure: 'before-start', step: 'bs8', pick: (r) => ({ side: side(r) }),
-    // Seen with its switch on, battery or not: the ammeter is on the hot battery bus (the user,
-    // 2026-11-10).
+    // Seen with its switch on, battery or not: the ammeter is on the hot battery bus.
     when: (s, p) => s.fuelSys.boost[p.side],
     what: (p) => `The ${name(p.side)} boost pump drew nothing on the battery ammeter.`,
     causes: () => ['A failed boost pump.', 'Its BOOST PUMP circuit breaker on the fuel panel, or its fuse on the hot battery bus.'] },
@@ -87,13 +86,13 @@ export const FAULTS = [
     what: (p) => `${cellName(p.cell)} did not light in the lamp test.`,
     causes: () => ['A burned-out bulb.'] },
   // Before Start 10, drawn as one turn of the switch, since the poster's knob cannot be turned
-  // through its zones (the user, 2026-11-05). Three cases, each with its own causes (the user,
-  // 2026-11-11), all from NATOPS §2.5 and §2.5.1 (p. 2.5-1): one side dark (each position checks
+  // through its zones. Three cases, each with its own causes,
+  // all from NATOPS §2.5 and §2.5.1 (p. 2.5-1): one side dark (each position checks
   // a detector and its circuits, a control amplifier and three detectors a nacelle); both dark
   // (the one FIRE DETR circuit breaker protects the system, and must be closed for the test); a
   // FIRE light on when it should not be (on the ground a cowling not closed properly, or the
   // aircraft headed toward a strong external light, gives an erroneous indication).
-  // `single`: one fault of the group at a time, even at 100 percent (the user, 2026-11-14).
+  // `single`: one fault of the group at a time, even at 100 percent.
   { id: 'bs-fire-zone', procedure: 'before-start', step: 'bs10', single: 'fire', pick: (r) => ({ side: side(r) }),
     // Not seen under bs-fire-all, which darkens both sides.
     when: (s) => !!s.fireZone && !(s.faults || []).some((f) => f.id === 'bs-fire-all'),
@@ -114,14 +113,14 @@ export const FAULTS = [
 
   // Left start 14. NATOPS Figure 4-1 notes 6 and 7; ME FTI Start 14.
   // A little rise is normal (about 45 °C at a load of 1.00, 9715; the model's normal start peaks
-  // near 624); the fault is a spike past 850 (the user, 2026-11-08), a discrepancy from 640 on
-  // (the user, 2026-11-10).
+  // near 624); the fault is a spike past 850, a discrepancy from 640 on
+  //.
   { id: 'sl-itt-rise', procedure: 'start-left', step: 'sl14', when: (s) => s.engines.R.itt > 640,
     what: () => 'The right ITT rose past 640 °C with the right generator carrying the left start.',
     causes: () => [LOAD_AT_LOW_N1] },
   // Left start 21. NATOPS §2.10 and Start step 21's note. The current limiters are taken as good
   // before either start, so the gauge goes to zero only once the right generator is off after the
-  // left start, which is what step 21 checks for (the user, 2026-11-08).
+  // left start, which is what step 21 checks for.
   { id: 'sl-fuel-zero', procedure: 'start-left', step: 'sl21', pick: (r) => ({ side: side(r) }),
     when: (s) => !s.engines.R.gen && s.engines.L.lit && s.engines.L.starter === 'off',
     what: (p) => `The ${name(p.side)} fuel quantity gauge read zero.`,
@@ -196,7 +195,7 @@ export const FAULTS = [
     // The site's: NATOPS's own cause (above 3,500 feet pressure altitude) does not apply at
     // Corpus; its Runup 8 caution speaks of a worn low idle stop.
     causes: () => ['A worn or misrigged low idle stop.'] },
-  // Engine Runup 4, as the sim showed them (the user's notes, 2026-11-08). The causes are the
+  // Engine Runup 4, as the sim showed them. The causes are the
   // site's: NATOPS's Runup 4 note speaks only of the idle rpm afterwards.
   // The props are at FEATHER only 3 s (t44cEngine.js MANUAL_FEATHER), Np down to about 670, so
   // both faults are read against the other prop, not a fixed rpm.
@@ -242,7 +241,7 @@ export const FAULTS = [
     causes: () => ['The power levers too far back: advance them slightly.'] },
   // Each is seen the moment the light changes outside its tolerance, or, a switch that is late,
   // once torque is below the tolerance's bottom (360, 160) with the light unchanged: the student
-  // has to wait that long before saying so, and the test is stopped there (the user, 2026-11-08).
+  // has to wait that long before saying so, and the test is stopped there.
   { id: 'er-swap', procedure: 'engine-runup', step: 'er8', late: true, reset: [{ stopTest: true }],
     pick: (r) => ({ side: side(r), arm: Math.round(r() < 0.5 ? between(r, 300, 340) : between(r, 470, 500)) }),
     when: (s, p) => s.afTest && !!s.script && s.engines[p.side].trq < Math.max(p.arm, AF_LOW.arm),

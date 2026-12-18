@@ -1,11 +1,11 @@
-// EP recognition, the T-44C (the user, 2026-12-04): the poster shows the gauges and lights of a
+// EP recognition, the T-44C: the poster shows the gauges and lights of a
 // failure, the student says what failed and which EP it is, then does the EP on the poster.
 // Pure data, no JSX; the poster draws it through t44cRecognitionStore.js.
 //
-// Scope, the user's rulings: the memory EPs and the EPs on the back of the NATOPS Checklist
+// Scope: the memory EPs and the EPs on the back of the NATOPS Checklist
 // (01-T44AAC-1C), plus the NATOPS Ch. 15 procedures the look-alikes need (Boost Pump Failure,
 // Transfer Pump Failure, Prop Linkage Failure), the FAM21 EPs a student finds only after
-// working a control or finishing another EP (the user, 2026-12-04: prop fails to feather,
+// working a control or finishing another EP (prop fails to feather,
 // starter-assisted airstart, loadmeter over 1.0, landing gear, prop deice), and loss of
 // pressurization. EPs not shown by gauges or annunciators (smoke, fumes, trim, terrain, spin,
 // windshear, ditching) are left out.
@@ -17,14 +17,14 @@ import { controlOf, matches } from '../epsLimits/controlMatch';
 import { T44C_EPS } from './t44cData';
 import { T44C_ALIASES, T44C_POSTER } from './t44cPoster';
 
-// Normal flight, the user's figures (2026-12-04) off the limits sheet: at or a little below
+// Normal flight, figures off the limits sheet: at or a little below
 // maximum continuous at 1900 rpm (1520 ft-lbs), ITT and N1 near the top of maximum continuous
 // (790 °C, 101.5 percent), fuel flow near the 400 pph of maximum continuous, oil temperature in
 // the middle of 10 to 99 °C, oil pressure 99 psi, fuel 2000 lb (1000 a side). The electrics,
 // bleed-air gauges and oxygen are the engine model's running figures (t44cEngine.js: 0.23 a
 // generator with both on, 28.2 V and 0 A charged, 5.9 in. Hg and 18.0 psi, 1550 psi).
 //
-// The pressurization gauges (the user, 2026-12-04): aircraft altitude on the pilot's PFD, cabin
+// The pressurization gauges: aircraft altitude on the pilot's PFD, cabin
 // altitude, differential and cabin rate of climb. The site's figures: cruise at 20,000 ft with
 // 4.6 psi, under the 4.7 psid the outflow valve holds (NATOPS §2.18.11.3); cabin altitude is
 // worked from those two by the standard atmosphere (`cabinOf`).
@@ -41,17 +41,17 @@ const LOW = (alt) => ({ A: { alt }, C: { diff: 0 } });
 // Max power on the takeoff roll and climb: props at 2200, 1315 ft-lbs (maximum continuous at
 // 2200 on the limits sheet).
 const TAKEOFF = { ...ENGINE, trq: 1315, np: 2200, ff: 400 };
-// On deck, everything at idle (the user, 2026-12-04): the engine model's Engine Runup as it
+// On deck, everything at idle: the engine model's Engine Runup as it
 // opens, settled at LOW IDLE (t44cEngine.js initial('runup')): oil temperature and pressure the
 // middle of its two engines' 51 and 59 °C and 96 and 94 psi; suction and pneumatic pressure at
 // that N1.
 const DECK = { ...ENGINE, trq: 108, np: 973, itt: 640, n1: 52.0, ff: 106, oilT: 55, oilP: 95 };
 const DECK_SYSTEM = { S: { suction: 4.3, pneumatic: 6.2 }, ...LOW(20) };
-// The approach before the landing gear goes down, at 1,500 ft: 600 ft-lbs, the user's downwind
+// The approach before the landing gear goes down, at 1,500 ft: 600 ft-lbs, the downwind
 // torque (T-44C Pattern Work). ESTIMATE: ITT, N1 and fuel flow at that torque.
 const APPROACH = { ...ENGINE, trq: 600, itt: 600, n1: 85, ff: 230 };
 
-// Single-engine cruise (the user, 2026-12-04: a stage to test the current limiters from): one
+// Single-engine cruise (a stage to test the current limiters from): one
 // engine secured by the Emergency Shutdown Checklist, its GEN OUT lit, the other at the cruise
 // figures carrying both generators' load (the store adds a generator's share to the other's while
 // it is off line, `GEN_SHARE`). Which engine is secured is `secured` on the scenario. ESTIMATE:
@@ -95,20 +95,20 @@ export const cabinOf = (alt, diff) => altitudeAt(pressureAt(alt) + Math.max(0, d
 export const RED_LIGHT = /(WHEELS UP|GEN OUT|FUEL PRESSURE|NO FUEL TRANSFER|CABIN DOOR OPEN|BAGGAGE DOOR OPEN| FIRE$|CHIP DETECT|STALL WARNING)/;
 
 // A generator drops off line, its GEN OUT lit and its load 0, once its engine's N1 is below
-// this (the user, 2026-12-04; NATOPS §2.10.4 gives the reverse-current and undervoltage trips,
+// this (NATOPS §2.10.4 gives the reverse-current and undervoltage trips,
 // no N1).
 export const GEN_OFF_N1 = 40;
 
 // A flamed-out engine's gauges fall to these (NATOPS §15.1: "a drop in ITT, torque, and turbine
-// rpm"). No publication gives the windmilling figures; these are placeholders until the user's
+// rpm"). No publication gives the windmilling figures; these are placeholders until real
 // sim numbers: oil pressure is the engine model's at that N1 (t44cEngine.js OIL).
 export const FLAMEOUT = { trq: 0, np: 1200, itt: 250, n1: 12, ff: 0, oilP: 13, gen: 0 };
 
-// Play (the user, 2026-12-04: "press play on an EP and see what happens"): the gauges read
+// Play (to see what an EP looks like): the gauges read
 // normal for ONSET seconds, then the failure begins; the first step comes `lead` ms after Play,
 // its control ringed for `ring` ms before it is filled, a step every `gap` ms.
 export const ONSET = 3;
-// Twice the first pace (the user, 2026-12-04); the lead keeps the ONSET's normal gauges and
+// Twice the first pace; the lead keeps the ONSET's normal gauges and
 // halves only the failure's time before the first step.
 export const PLAY = { lead: 5500, ring: 600, gap: 1300 };
 
@@ -122,7 +122,7 @@ export const PLAY = { lead: 5500, ring: 600, gap: 1300 };
 // `tau`); `screen` and `unscreen` put out and light the painted gear lights, `delay` seconds on.
 // `when(scenario)` says whether it happens on that scenario at all, `variant(scenario)` what it
 // does there (null: nothing). 'base' is the stage's own figure. ESTIMATE marks a figure no
-// publication or clip gives, for the user to correct.
+// publication or clip gives, to be corrected.
 export const EFFECTS = [
   {
     // N1 71.5 percent is the engine model's HIGH IDLE (t44cEngine.js IDLE). ESTIMATE: torque,
@@ -180,7 +180,7 @@ export const EFFECTS = [
     id: 'unfeather', match: /^Prop - Unfeather$/i, up: true, tau: 3, set: { np: 1500, trq: 150 },
   },
   {
-    // After a relight, the engine back to the phase's figures (the user's baseline).
+    // After a relight, the engine back to the phase's figures (the baseline).
     id: 'power', match: /^Power - As Required$/i, requires: 'lowidle', tau: 3, set: 'baseline',
   },
   // The generator switch off, and back on line: a generator that has dropped off line stays off
@@ -230,7 +230,7 @@ export const effectsFor = (text) => {
 // Which engines a step moves: both for plural levers, else the failed one(s).
 export const sidesFor = (text, failed) => (/\bLevers\b/i.test(text || '') ? ['L', 'R'] : failed);
 
-// The gauges that wander a little in normal flight ("hover", the user), and by how much.
+// The gauges that wander a little in normal flight ("hover"), and by how much.
 export const HOVER = { trq: 8, itt: 3, n1: 0.2, ff: 3 };
 
 // Gauge digits as the engine model writes them; altitudes to the nearest 10 ft and the cabin's
@@ -300,7 +300,7 @@ export const FAILURES = {
   },
 };
 
-// The two current limiter cases are two failures to choose between (the user, 2026-12-04),
+// The two current limiter cases are two failures to choose between,
 // named as NATOPS Figure 15.13-1 names them; the side is the failed limiter's.
 FAILURES.limiterSame = {
   label: 'Current limiter (same side)',
@@ -739,7 +739,7 @@ export const SCENARIOS = Object.keys(PHASES).flatMap((phase) => FAILURE_SCENARIO
   .filter((f) => f.stages[phase])
   .map(({ stages, ...f }) => ({ ...f, failure: f.id, id: `rec-${f.id}-${phase}`, phase, ...stages[phase] })));
 
-// A scenario's card: the whole EP, every branch (the user, 2026-12-04: show the whole EP, then
+// A scenario's card: the whole EP, every branch (show the whole EP, then
 // ask which way the tree goes). `fork` is the branch this failure takes; a branch's steps keep
 // `branch`, and the first decision or note of each branch is that way's answer (`opt`), or the
 // shutdown checklists' decision line carries both (`ask`). EPDrill asks once the steps before
@@ -761,7 +761,7 @@ export const cardOf = (scn) => {
       seen.add(row.branch);
       row.opt = row.branch;
     }
-    // A step that is not a memory item is shown, not typed (the user, 2026-12-04).
+    // A step that is not a memory item is shown, not typed.
     if (row.id) {
       const shown = !row.critical;
       row = {
@@ -785,7 +785,7 @@ export const cardOf = (scn) => {
 };
 
 // A printed step no target or button on the poster claims is clicked on the card itself (`tap`;
-// the user, 2026-12-04: make the step clickable rather than add a button for every step). A
+// make the step clickable rather than add a button for every step). A
 // claimed control missing the step's setting is left for tools/check-posters.js to report.
 const RECORDS = [...T44C_POSTER.regions.flatMap((r) => r.spots || []), ...T44C_POSTER.actions];
 function claimed(text) {

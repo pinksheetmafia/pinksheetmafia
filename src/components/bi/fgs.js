@@ -5,24 +5,24 @@ import { LIMITS, RATES, clamp, holdNose, stallOf, tasOf, vsNose } from './biMode
 // the aircraft and the bugs and gives the flight director's commands, { bank, nose }, which the
 // autopilot flies in place of the AOB and nose buttons. Torque stays the pilot's: the T-44C has no
 // autothrottle, so a level-off keeps the power it had and the airspeed goes where that power takes
-// it (the user, 2026-12-12).
+// it.
 //
 // What NATOPS gives: each button's mode, what arms and captures, and the annunciations. NAV and
-// APPR fly the active NAV source without the FMS (the user, 2026-12-12; §20.5.1.1.1 d and g,
+// APPR fly the active NAV source without the FMS (§20.5.1.1.1 d and g,
 // §20.5.1.3.9 and .10): pushed, they arm on it (white) while HDG or ROLL flies, capture it (green)
 // by an all-angle capture, then track the course; a front-course localizer under APPR then arms
 // the glideslope (GS white) and captures it (GS green). Changing the NAV source or its frequency
 // drops them. VNAV needs the FMS's flight plan, which the site does not have: pushed, it shows the
 // yellow lined VNAV NATOPS gives for VNAV not valid (§20.5.1.3.20 item 4). What NATOPS does not
-// give is how hard the modes fly; those figures are marked ESTIMATE. The bank limit is the user's:
+// give is how hard the modes fly; those figures are marked ESTIMATE. The bank limit is a choice:
 // 27°, half that with 1/2 BANK.
 
-export const BANK_LIMIT = 27; // the user's
+export const BANK_LIMIT = 27; // a choice, not NATOPS's
 const HDG_GAIN = 1.5; // ESTIMATE: degrees of bank a degree of heading to go
 const ROLL_LEVEL = 6; // ESTIMATE: ROLL mode holds the bank it found, or wings level under this
 const CAPTURE = 6; // ESTIMATE: fpm a foot from the preselected altitude, so 1,000 fpm starts at 167 ft
 // Within this of the preselected altitude a climb, descent or pitch hold captures it even if flying
-// away from it, and the ALT button goes to it rather than holding where it is (the user's 100 ft:
+// away from it, and the ALT button goes to it rather than holding where it is (100 ft:
 // ALT goes to the set altitude when close enough; PTCH turns into ALTS near it).
 const CAPTURE_NEAR = 100;
 const HOLD_RATE = 1000; // ESTIMATE: the most fpm ALT and ALTS use to hold
@@ -199,7 +199,7 @@ const toward = (v, to, by) => (Math.abs(to - v) <= by ? to : v + Math.sign(to - 
 
 // A step of `dt` seconds: the modes that capture, and the commands. `bugs` { hdg, alt, spd } (alt the
 // preselect). The bars (`bars`) follow the command at the pace the aircraft rolls and pitches,
-// never jumping (the user).
+// never jumping.
 // The course the NAV source gives: captured or not, and the heading it asks for.
 const usableNav = (nav) => nav && !nav.invalid && nav.dots != null;
 function navCaptures(nav, s, limit, drift) {

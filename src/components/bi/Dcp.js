@@ -84,7 +84,7 @@ function Turn({ label, children, onTurn }) {
   );
 }
 
-// SLEW (the user, 2026-12-13): pauses, and opens boxes for the aircraft's own altitude, airspeed and
+// SLEW: pauses, and opens boxes for the aircraft's own altitude, airspeed and
 // heading (the bugs are the side panel's); it closes when the flight goes on.
 const IAS = [75, 230]; // what the model flies
 function Slew({ s, playing, onPause, onSlew }) {

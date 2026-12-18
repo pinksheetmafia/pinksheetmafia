@@ -1,7 +1,7 @@
 // The T-44C VFR landing pattern, flown by a model on a 5,000 ft runway (Cabaniss 13, left
 // traffic, no wind), with the calls and the FTI's procedures at their places. Pure: no JSX.
 //
-// A racetrack (the user, 2026-11-19): two half circles a mile across (ME FTI §106 p. 1-31,
+// A racetrack: two half circles a mile across (ME FTI §106 p. 1-31,
 // "approximately one mile abeam"), joined by the downwind and the runway centerline. The
 // crosswind turn begins about 1,000 ft past the departure end at exactly 500 ft, levelling
 // there if the climb gets to 500 first (p. 1-36); it rolls out on downwind abeam the same
@@ -28,7 +28,7 @@ export const RUNWAY = { length: 5000, width: 150 };
 // pattern and break altitudes, AGL: 800 and 1,000 ft (ME FTI p. 1-29 and App. E: uncontrolled
 // fields entered at 1,000 ft, 800 after entering the downwind; McCampbell-Porter's 800/1,000 ft
 // MSL at 18 ft elevation, IFG p. 23). Victoria flies its turboprop pattern of 1,100 ft AGL (IFG
-// p. 26); there and at Corpus Christi Intl the break is at 1,500 ft AGL (the user), where the AIM
+// p. 26); there and at Corpus Christi Intl the break is at 1,500 ft AGL, where the AIM
 // enters turbine-powered aircraft into the pattern (§4-3-3: not less than 1,500 ft AGL).
 export const FIELDS = [
   { id: 'kngw', name: 'Cabaniss', ident: 'KNGW', tower: 'Cabaniss Tower', pa: 800, ba: 1000 },
@@ -98,8 +98,8 @@ export const CALL_SIGN = 'MNTNA 12';
 export const ABEAM = NM;
 const R = NM / 2; // both turns
 // At 1000 ft-lbs, 120 KIAS, gear down, approach flaps: the BI pattern model's figure (bi/biModel.js:
-// 650 holds it level, and each ft-lb a side over that climbs 1/0.457 ft/min), the user preferring it
-// to the 1400 first used (2026-12-09).
+// 650 holds it level, and each ft-lb a side over that climbs 1/0.457 ft/min), preferred
+// to the 1400 first used.
 const CLIMB_FPM = 770;
 const TOUCHDOWN_X = 500;
 const turnX = (length) => length + 1000; // the crosswind turn, 1,000 ft past the departure end
@@ -185,7 +185,7 @@ function legs(id, length, opts = {}, pa = 800) {
 
   if (from) {
     // A wave-off: the descent stopped, then climbing over the runway to 500 ft and level there to
-    // the crosswind turn at 120 KIAS. On one engine the climb is at 110 (the user: 102 and 110
+    // the crosswind turn at 120 KIAS. On one engine the climb is at 110 (102 and 110
     // are climb speeds; level is 120, power as required), on two at 120. Waved off in the
     // approach turn, it finishes the turn onto the runway heading as it climbs.
     const one = from.single;
@@ -216,7 +216,7 @@ function legs(id, length, opts = {}, pa = 800) {
     });
   } else {
     L({ id: 'roll', phase: 'Touch-and-go', line: 870, kias: [[0, 90], [0.35, 82], [1, 91]], alt: flat(0) });
-    // Rotate to 300 ft in 13 s, at 120 KIAS within a few seconds of rotating (the user: the
+    // Rotate to 300 ft in 13 s, at 120 KIAS within a few seconds of rotating (the
     // airplane gets there fast).
     L({ id: 'climb', phase: 'Upwind', line: 2480, kias: [[0, 91], [0.3, 120], [1, 120]], alt: [[0, 0], [0.08, 0], [1, 300]] });
     L({
@@ -258,8 +258,8 @@ function legs(id, length, opts = {}, pa = 800) {
   const toThreshold = (0 - GROOVE_X) / (TOUCHDOWN_X - GROOVE_X);
   // To the touchdown, a touch and go unless the student waves off; only the SSE full stop rolls
   // out (a Case's touch and go stands in for its full stop: the gouge's "simulated full stop").
-  // From the groove straight at the intended point of landing, 500 ft past the threshold (the
-  // user, 2026-11-24): about 8.4°, over the threshold at about 75 ft; the flare is in the pitch.
+  // From the groove straight at the intended point of landing, 500 ft past the threshold:
+  // about 8.4°, over the threshold at about 75 ft; the flare is in the pitch.
   L({ id: 'final', phase: 'Final', toX: TOUCHDOWN_X, kias: [[0, finalK], [toThreshold, crossK], [1, crossK - 5]], alt: [[0, 250], [1, 0]] });
   if (id === 'ssefs') L({ id: 'rollout', phase: 'SSE full stop', line: 2600, kias: [[0, 105], [1, 12]], alt: flat(0) });
   return out;
@@ -352,7 +352,7 @@ function fly(spec, x0, y0 = 0, psi0 = 0) {
 }
 
 // Pitch: the flight path angle plus an angle of attack. The attack angle is 2° at 150 KIAS
-// clean, from the user's BI pattern gouge (straight and level at 650 ft-lbs +2°, climbing 500
+// clean, from the BI pattern gouge (straight and level at 650 ft-lbs +2°, climbing 500
 // ft/min +3°, descending 800 ft/min -1°: each about 2° above the flight path), growing as the
 // square of the slowing and with bank. The flaps' share is an estimate (no source gives it):
 // 1° less with approach flaps, 2° with full. It puts the takeoff-power climb's 1400 ft/min at
@@ -360,7 +360,7 @@ function fly(spec, x0, y0 = 0, psi0 = 0) {
 const FLARE_PITCH = 7;
 const FLARE_FROM = 60;
 function pitchOf({ leg, f, alt, kias, vsi, aob, flaps }) {
-  // Touchdown in a takeoff attitude, 7° nose up (the user), then the nose lowered to the runway.
+  // Touchdown in a takeoff attitude, 7° nose up, then the nose lowered to the runway.
   if (leg === 'roll' || leg === 'rollout') return Math.max(0, 1 - f / 0.2) * FLARE_PITCH;
   if (leg === 'climb' && alt <= 0) return Math.min(1, f / 0.08) * 7; // rotating
   const v = kias * KT;
@@ -420,7 +420,7 @@ function stateFn(pts, duration, init, events, runway) {
 
 // The Landing Checklist as the crew says it (ME FTI App. F), with the gear lowered first when
 // it is still up. `called`: the PF has already called for it with the flaps (off a touch and go,
-// "Speed checks, flaps approach, Landing Checklist"; the user, 2026-11-20).
+// "Speed checks, flaps approach, Landing Checklist").
 function landingChecklist(flapsWord, gearDown, called = false) {
   return [
     ...(called ? [] : [['PF', gearDown ? 'Speed checks, landing gear down, Landing Checklist' : 'Landing Checklist']]),
@@ -448,8 +448,8 @@ export const drawCase = (rand = Math.random) => {
 export function buildPass(id, engine = 'left', runwayId = DEFAULT_RUNWAY, draw = PLAIN, from = null) {
   const p = buildOne(id, engine, runwayId, draw, from);
   // A prop that will not feather is worked with the Alternate Prop Feathering Checklist, unless
-  // that would hold the crosswind turn, delay the 180 or run the talk past the 90 (the user,
-  // 2026-11-20): then the instructor says it feathered, and the pass is flown as if it had.
+  // that would hold the crosswind turn, delay the 180 or run the talk past the 90:
+  // then the instructor says it feathered, and the pass is flown as if it had.
   if (draw.feather === false && /^case/.test(id) && !from) {
     const q = buildOne(id, engine, runwayId, { ...draw, feather: true }, from);
     const xw = (r) => r.marks.find((m) => m.key === 'crosswind').x;
@@ -500,8 +500,8 @@ function passCore(id, engine, runwayId, draw, opts) {
     return (ps.find((p) => (p.x - x) * dir >= 0) || ps[ps.length - 1]).t;
   };
 
-  // The user's torques are for the approach-flap pattern; with no flaps or full flaps the
-  // power is different, so those patterns show none (the user, 2026-11-19).
+  // The torques are for the approach-flap pattern; with no flaps or full flaps the
+  // power is different, so those patterns show none.
   const torques = !(id === 'noflap' || id === 'full');
   const tq = (v) => (torques ? v : 'As required');
   const back = torques ? 'power back to 600 ft-lbs for 120 KIAS' : 'power back for 120 KIAS';
@@ -521,7 +521,7 @@ function passCore(id, engine, runwayId, draw, opts) {
   // The 180 call and Tower's answer, kept clear of any checklist running past it.
   let quiet = null;
   // The Landing Checklist is never interrupted (ME FTI p. 1-40, Case 3 note 2: an interrupted
-  // one is started again from the beginning; the user, 2026-11-20): it runs whole before the 180
+  // one is started again from the beginning): it runs whole before the 180
   // call, or whole after Tower's answer, and if that leaves it short of done by the 90 the 180 is
   // delayed (`late`).
   const checklist = (t0, flapsWord, gearDown, called) => {
@@ -561,7 +561,7 @@ function passCore(id, engine, runwayId, draw, opts) {
     return t;
   };
   // The checklist past its first three items: the PF's questions and calls in the on-wing
-  // gouge's words (no tag: the user, 2026-11-19); the PM's answers, which no publication prints,
+  // gouge's words (no tag); the PM's answers, which no publication prints,
   // are generated. What is done, from the FTI and NATOPS. After "Declare an emergency" the PF
   // continues the checklist and the PM reads steps 7 to 18 (NATOPS §15.2; Figure F-1: "Continue
   // the checklist", PM continues as directed), held for the Landing Checklist when it needs the
@@ -664,7 +664,7 @@ function passCore(id, engine, runwayId, draw, opts) {
   };
 
   // ---- Off the runway, or off the last final: the wave-off's memory items (NATOPS §16.2 on
-  // one engine, §7.18 on two), each said aloud as it is done (the user, 2026-11-20): the power as
+  // one engine, §7.18 on two), each said aloud as it is done: the power as
   // set, never "as required" ("Power set" on two engines, R&I Whiskey), "Flaps are approach"
   // when they already are (R&I Whiskey: so the PM does not move the lever), the PM answering
   // the gear and the flaps, "Landing gear up" before the props come back (ME FTI p. 1-42). A
@@ -726,7 +726,7 @@ function passCore(id, engine, runwayId, draw, opts) {
       failure(t300);
       add(t300 + 0.8, 'PF', 'do', 'Power up, rudder up, clean up', { ref: APPF('Emergency Procedures', 'p. F-28'), set: { power: 'Max' } });
       // The memory items of Engine Failure After Takeoff (NATOPS §14.3), said as what is set, in
-      // the on-wing gouge's words (the user, 2026-11-19: NATOPS says what to do, not what to say).
+      // the on-wing gouge's words (NATOPS says what to do, not what to say).
       add(t300 + 1.0, 'PF', 'say', 'Power max allowable, landing gear up, airspeed 102.', {});
       add(t300 + 4.2, 'PM', 'say', 'Landing gear up', { ref: GEAR_UP, set: { gear: 'Up' } });
       add(t300 + 4.4, 'PF', 'do', 'At 102 KIAS raise the nose, accelerate to 110, 5° bank into the good engine', { ref: FTI('p. 1-38') });
@@ -837,7 +837,7 @@ function passCore(id, engine, runwayId, draw, opts) {
   if (sse || caseN === 1 || caseN === 2 || (caseN === 3 && !past)) {
     let briefEnd = 0;
     if (fullStop) {
-      // Gone from the screen at the next call (the user: the boxes have no room for both).
+      // Gone from the screen at the next call (the boxes have no room for both).
       const tb = Math.max(t180 - 38, busyUntil);
       add(tb, 'PF', 'say', `Once safely on the deck, I will bring both power levers over the detent, reversing with the ${good} engine, maintaining centerline with opposite rudder and aileron and forward yoke pressure. If rudder effectiveness is lost, I will bring both power levers toward flight idle.`, { ref: APPB('p. B-10'), hold: 13, yields: true });
       briefEnd = tb + 13;
@@ -847,7 +847,7 @@ function passCore(id, engine, runwayId, draw, opts) {
     add(tc + 1.4, 'PM', 'say', 'Speed checks, flaps approach', { ref: CONFIG, set: { flaps: 'Approach' } });
     // The Landing Checklist may run into the approach turn but is done by the 90 (ME FTI
     // p. 1-40); only when it cannot be is the 180 delayed (p. 1-36), the exception, since the
-    // pattern is shared with other traffic (the user, 2026-11-19).
+    // pattern is shared with other traffic.
     const done = checklist(tc + 3, 'Approach', true) - 1.7;
     if (done > atF('app', 0.5) - 2) late = true;
   }
@@ -859,7 +859,7 @@ function passCore(id, engine, runwayId, draw, opts) {
   mark(t180, 'The 180', 'the180');
   add(t180 - 0.4, 'PF', 'do', 'Three green lights', { ref: FTI('p. 1-31') });
   // Without a tower: self-announced on the CTAF at the two turns, as civilian traffic hears it
-  // (the user, 2026-11-20): crosswind as the crosswind turn starts (below) and base at the 180,
+  //: crosswind as the crosswind turn starts (below) and base at the 180,
   // where the approach turn starts; nothing on downwind, at the 90 or on final.
   const announce = (leg) => `${field.said} traffic, ${CALL_SIGN}, ${leg} runway ${field.number}, ${field.said}.`;
   if (ctaf) add(t180, 'PM', 'say', announce(`${side} base`), { radio: true, ref: SELF_ANNOUNCE });
@@ -927,7 +927,7 @@ function passCore(id, engine, runwayId, draw, opts) {
   }
   add(atX('final', 0), 'PF', 'do', `Cross the threshold at ${crossK} KIAS, slowly close the power levers, flare`, { ref: FTI(single ? 'p. 1-41' : 'p. 1-33'), set: { power: 'Closing to idle' } });
   const tTouch = atX('final', TOUCHDOWN_X);
-  // The wave-off opens at 375 ft in the approach turn (the user, 2026-11-20).
+  // The wave-off opens at 375 ft in the approach turn.
   const tOpen = seg.final0 && pts[seg.app.end].alt > WAVEOFF_OPEN ? atAlt('final0', WAVEOFF_OPEN) : atAlt('app', WAVEOFF_OPEN);
   if (fullStop) {
     const tr = start('rollout');
@@ -1035,7 +1035,7 @@ export function buildBreak(id = 'approach', engine = 'left', runwayId = DEFAULT_
     add(tn + 9.4, 'PF', 'say', `Cleared for the ${side} break.`, { generated: true, ref: CALLOUTS });
   } else {
     // No one to clear it: "numbers" at the approach end, then the break announced as it is
-    // flown, in civilian words, "overhead" ("break" is military; the user, 2026-11-20).
+    // flown, in civilian words, "overhead" ("break" is military).
     add(tn, 'PM', 'say', `${field.said} traffic, ${CALL_SIGN}, numbers runway ${field.number}.`, { radio: true, ref: SELF_ANNOUNCE });
     add(tb, 'PM', 'say', `${field.said} traffic, ${CALL_SIGN}, ${side} overhead runway ${field.number}.`, { radio: true, ref: SELF_ANNOUNCE });
   }

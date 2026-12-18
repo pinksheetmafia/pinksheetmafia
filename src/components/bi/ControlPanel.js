@@ -20,7 +20,7 @@ export function Choice({ label, value, options, onChange }) {
   );
 }
 
-// The course (or another heading): typed, no buttons (the user).
+// The course (or another heading): typed, no buttons.
 export function CourseBox({ value, onSet, label = 'Course' }) {
   const [text, setText] = useState(null);
   const commit = () => {

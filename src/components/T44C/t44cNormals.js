@@ -24,10 +24,10 @@
 //                      yellow until each of them is clicked too, in any order
 //                      (epsLimits/EPDrill.js `watchClick`). A switch the action turns on only at
 //                      night or in low visibility (NAV, ICE) is left to the action text, since
-//                      the card cannot say which it is (the user, again 2026-11-04).
+//                      the card cannot say which it is.
 //   shows              the gauges and lights a switch or lever the step moves makes react, which
-//                      the action says to check, note, observe, verify or monitor (the user's
-//                      rule, 2026-10-30: only a switch causes a reaction). They are never clicked: they light up with the Hint ring when the
+//                      the action says to check, note, observe, verify or monitor (only a
+//                      switch causes a reaction). They are never clicked: they light up with the Hint ring when the
 //                      control is clicked (a list), or when the wording keying them is (a map:
 //                      Before Start 8's crossfeed lights FUEL CROSSFEED, each boost pump the
 //                      battery ammeter). Only what the action names and the poster draws: never
@@ -39,15 +39,15 @@
 //   sequence           the pieces that must come in the action's order, the control as CONTROL,
 //                      a switch as often as the action moves it (After Start 7's crossfeed and
 //                      boost pumps), a list for pieces either way round. The engine model answers
-//                      the levers, so they go in the order the FTI moves them (the user,
-//                      2026-11-04). Pieces not in it (the gauges) come at any time.
+//                      the levers, so they go in the order the FTI moves them.
+//                      Pieces not in it (the gauges) come at any time.
 //   controlApart       the step's control is a click of its own even where a watched piece also
 //                      answers the step (Before Start 7: an anti-ice switch and both ice vanes).
 //   look               the step only looks at an instrument and moves nothing (N1, Fuel Flow, ITT
 //                      and N1, the fuel quantity checks). A click on a LATER step's control, with
 //                      nothing but such steps between, does those steps too: from Condition
 //                      Lever - LOW IDLE straight to Starter - OFF greens Fuel Flow and ITT and N1
-//                      (the user, 2026-11-03). Clicking the gauge still does the step on its own.
+//                     . Clicking the gauge still does the step on its own.
 //   glances            the watch pieces that are instruments, set from GAUGES at the end of the
 //                      file, never typed: with the control in, a step missing only these is
 //                      passed the same way.
@@ -66,8 +66,8 @@
 //   * the waveoff: NATOPS §7.18, every step asterisked, "shall be committed to memory";
 //   * the pre-stall checks: ME FTI §104.4a, p. 1-17, "from memory".
 //
-// Where they disagree, NATOPS rules the FTI and the FTI rules the checklist card (the user's
-// ruling, 2026-10-12). So a line takes the FTI's reply where the card prints only "AS REQUIRED"
+// Where they disagree, NATOPS rules the FTI and the FTI rules the checklist card.
+// So a line takes the FTI's reply where the card prints only "AS REQUIRED"
 // (Secure 18, Control Lock: "INSTALLED"), the FTI's crewmember (Engine Runup 5 and 7: LS, where
 // the card prints PF) and the FTI's pound sign (Descent 2); the full anti-ice/deice check is
 // NATOPS §19.1.4's, not the FTI's (N1 70 percent and IDLE, pitot ON). The card's blanks
@@ -84,7 +84,7 @@ const note = (text) => ({ note: text });
 const caution = (text) => ({ caution: text });
 const warning = (text) => ({ warning: text });
 
-// The three-way change of controls, said in full (the user, 2026-11-12): the PF giving them to
+// The three-way change of controls, said in full: the PF giving them to
 // the PM, and the PM giving them back.
 const TO_PM = [say('You have the controls', 'PF'), ip('I have the controls', 'PM'), say('You have the controls', 'PF')];
 const TO_PF = [ip('You have the controls', 'PM'), say('I have the controls', 'PF'), ip('You have the controls', 'PM')];
@@ -119,7 +119,7 @@ const BEFORE_START = {
       action: ['PF and PM ensure flap handle corresponds visually with flap position. Flap indicator will be inoperative with no power on the aircraft, and needle in the 10 O\'clock position when battery off.'],
       replies: [say('CORRESPOND', 'PF'), ip('CORRESPOND', 'PM')],
     }),
-    // Every lever the action sets, in any order (the user, 2026-11-02).
+    // Every lever the action sets, in any order.
     abbrev('bs5', 'Power Quadrant', 'SET', 'PF', {
       watch: ['Power Lever', 'Prop Lever', 'Condition Lever'],
       watchOnly: true,
@@ -150,9 +150,9 @@ const BEFORE_START = {
       watch: ['Fuel Circuit Breakers', 'Fuel Panel Circuit Breakers', 'Firewall Valve', 'Crossfeed', 'Left Boost Pump', 'Right Boost Pump', 'Battery'],
       watchOnly: true,
       // a. both sets of fuel panel breakers: the FUEL SYSTEM strip on the fuel panel and the
-      // L and R FUEL PANEL pair under the TACAN (the user, 2026-11-19). The breakers and the
+      // L and R FUEL PANEL pair under the TACAN. The breakers and the
       // firewall guards (a, b) are looks and come any time; in order only what the aeroplane
-      // needs (the user, 2026-11-19): c, the crossfeed open then closed, and d before e, the
+      // needs: c, the crossfeed open then closed, and d before e, the
       // pumps' draw read on the battery ammeter before the battery goes on.
       sequence: ['Crossfeed', 'Crossfeed', ['Left Boost Pump', 'Right Boost Pump'], 'Battery'],
       shows: {
@@ -186,8 +186,8 @@ const BEFORE_START = {
       controlApart: true,
       shows: ['FAULT WARNING', 'LH FIRE', 'RH FIRE', 'LH FIRE EXT', 'RH FIRE EXT'],
       action: ['Rotate the Fire Detector Test switch clockwise and ensure illumination of the FAULT WARN, LH and RH FIRE annunciator, and LH and RH FIRE EXT PUSH TO EXT lights. LS first reports "Three" and RS responds "Two" at each selector position. Wait 3 seconds after positioning the switch to each zone to confirm a proper check, then switch to the next zone. Do not cancel the Fault Warning until switch is rotated back to the off position and the FIRE and FIRE EXT lights extinguish.'],
-      // "Three" and "Two" at each of the three zones, 3 seconds a zone (the action's own words;
-      // the user, 2026-11-12).
+      // "Three" and "Two" at each of the three zones, 3 seconds a zone (the action's own
+      // words).
       replies: [
         say('Three', 'PF'), ip('Two', 'PM'),
         { ...say('Three', 'PF'), after: 3 }, ip('Two', 'PM'),
@@ -418,11 +418,11 @@ const AFTER_START = {
   rows: [
     item('as1', 'Environmental Controls', 'SET', 'RS', {
       action: ['RS sets environmental controls as desired.'],
-      // Answered at once (the user, 2026-11-12).
+      // Answered at once.
       replies: [ip('SET', 'RS', { after: 0 })],
     }),
     item('as2', 'Generator Voltages', 'CHECKED', 'LS', {
-      // Both PRESS FOR VOLTS buttons, in either order (the user, 2026-11-04).
+      // Both PRESS FOR VOLTS buttons, in either order.
       watch: ['Left Generator Voltage', 'Right Generator Voltage'],
       watchOnly: true,
       action: ['LS simultaneously presses both PRESS FOR VOLTS pushbuttons on DC BUS meters and checks voltages 27.45-29.05 Volts (28.25 ±0.8).'],
@@ -437,7 +437,7 @@ const AFTER_START = {
         'c. Once Avionics Master and AUX/BATT are on, PF, PM, OBS don headsets and perform ICS checks.',
       ],
       // The FTI's "Loud and clear, CHECKED/ON" said as two calls, the PM answering the second
-      // (the user, 2026-11-12).
+      //.
       replies: [
         say('ICS check', 'PF'), ip('Loud and clear, how me?', 'PM'), say('Loud and clear', 'PF'),
         say('CHECKED/ON', 'PF'), ip('CHECKED/ON', 'PM'),
@@ -445,7 +445,7 @@ const AFTER_START = {
     }),
     // Both seats' MIC switches: the action sets them on all audio control panels.
     item('as4', 'Oxygen Mask Mic', 'CHECKED/OPEN', 'PM, OBS', {
-      // The oxygen supply gauge read too (the user's sim notes, 2026-11-08).
+      // The oxygen supply gauge read too.
       watch: ["Pilot's MIC Switch", "Copilot's MIC Switch", 'Oxygen Supply Pressure'],
       watchOnly: true,
       action: [
@@ -479,7 +479,7 @@ const AFTER_START = {
     }),
     item('as7', 'Crossfeed', 'CHECKED/AUTO', 'LS', {
       watch: ['Left Boost Pump', 'Right Boost Pump'],
-      // a, b, d, e (CLOSED then AUTO, one click: the user, 2026-11-04), then f, the right.
+      // a, b, d, e (CLOSED then AUTO, one click), then f, the right.
       sequence: [CONTROL, 'Left Boost Pump', 'Left Boost Pump', CONTROL,
         'Right Boost Pump', 'Right Boost Pump', CONTROL],
       shows: {
@@ -525,7 +525,7 @@ const AFTER_START = {
       replies: [say('Switch Channel 1, copy ATIS.'), say('CHECKED/SET', 'PF')],
     }),
     // The FTI hangs the brake check and the taxi out of the line on this step.
-    // Taxi light on as the parking brake is released (the user's read-and-initial, 2026-11-17).
+    // Taxi light on as the parking brake is released.
     item('as10', 'Transponder', 'STANDBY', 'RS', {
       watch: ['Taxi Light'],
       action: [
@@ -543,7 +543,7 @@ const AFTER_START = {
       replies: [
         ip('STANDBY', 'RS', { after: 0 }), act('(as required)'),
         // After the hold: clearing, the needle, the brake check between two changes of
-        // controls, then taxi is requested (the user, 2026-11-12).
+        // controls, then taxi is requested.
         say('Hold the checklist. Keep me clear on the right during all taxi and ground ops. Let base know we are out of the chocks.', 'PF'),
         act('Parking brake released, taxi light – ON', 'LS'),
         say('Clear left', 'PF'), ip('Clear right', 'PM'), say('Right needle', 'PF'),
@@ -578,7 +578,7 @@ const ENGINE_RUNUP = {
   done: '"ENGINE RUNUP CHECKLIST COMPLETE." (PM)',
   rows: [
     // The taxi light goes off whenever the parking brake is set and on whenever it is released (a
-    // new read-and-initial; the user, 2026-11-17): a click of the taxi light, shown not spoken.
+    // new read-and-initial): a click of the taxi light, shown not spoken.
     item('er1', 'Parking Brake', 'SET', 'LS', {
       watch: ['Brakes', 'Taxi Light'],
       action: ['LS ensures brake handle pulled out fully and brakes pumped firm. PF will keep both feet on the brakes for the entire Runup Checklist. PM will notify the PF if movement is detected and will immediately depress the brakes if any movement is noted.'],
@@ -635,7 +635,7 @@ const ENGINE_RUNUP = {
       watch: ['Prop Lever', 'Power Lever'],
       // a, c (the test switch held), d (the power levers, up into the overspeed governor); b
       // needs no click, HIGH IDLE leaving the props under 1900 rpm, and e and f follow by
-      // themselves (the user, 2026-11-04 and 2026-11-08).
+      // themselves.
       sequence: ['Prop Lever', CONTROL, 'Power Lever'],
       shows: { 'Power Lever': ['Prop RPM'] },
       action: [
@@ -664,7 +664,7 @@ const ENGINE_RUNUP = {
       watch: ['Condition Lever', 'Autoignition', 'Power Lever', 'Generator Load'],
       // a, c, d, then e: the power levers run the test. Then h, the ENG AUTO IGN switches off,
       // and the generator load, once the test is over, for the note's N1 reset per NATOPS
-      // Figure 4.3-1 (the user, 2026-11-19 and 2026-11-30).
+      // Figure 4.3-1.
       sequence: ['Condition Lever', 'Autoignition', CONTROL, 'Power Lever', 'Autoignition', 'Generator Load'],
       shows: {
         Autoignition: ARMED_IGN,
@@ -684,8 +684,8 @@ const ENGINE_RUNUP = {
       ],
       // `after`: Voice Checklists pauses before each light as the power lever comes back, a
       // few seconds: the cockpit poster's pace (about 11, 14, 16, 9 and 15 s) was far too slow
-      // read aloud (the user, 2026-11-12). The torque calls are the FTI's bands, not one
-      // figure, so no reading is rehearsed as the answer (the user, 2026-11-12).
+      // read aloud. The torque calls are the FTI's bands, not one
+      // figure, so no reading is rehearsed as the answer.
       replies: [
         say('Call my lights.', 'PF'), ip('Four lights', 'PM'),
         ip('Swap', 'PM', { after: 3 }), say('410 ±50', 'PF'), act('(call out torque values for each checkpoint)', 'PF'),
@@ -758,7 +758,7 @@ const BEFORE_TAKEOFF = {
       ],
       replies: [
         // Voice Checklists says one or the other, as its Settings pick, and the full check runs
-        // the Full Anti-Ice/Deice Check right here (the user, 2026-11-12).
+        // the Full Anti-Ice/Deice Check right here.
         act('For pitot only check:', undefined, { branch: 'pitot', header: true }),
         { ...say('Pitot Heat CHECKED', 'PF'), branch: 'pitot' }, ip('CHECKED', 'PM', { branch: 'pitot' }),
         act('For full check respond:', undefined, { branch: 'full', header: true, insert: 'anti-ice-check' }),
@@ -779,7 +779,7 @@ const BEFORE_TAKEOFF = {
     }),
     item('bt8', 'Bleed Air Valves', 'OPEN or CLOSED', 'RS', {
       action: ['RS sets bleed air valves as required.'],
-      // CLOSED, as they typically are, and answered at once (the user, 2026-11-12); the card
+      // CLOSED, as they typically are, and answered at once; the card
       // still reads OPEN or CLOSED.
       replies: [ip('CLOSED', 'RS', { after: 0 }), act('(as required)')],
     }),
@@ -814,7 +814,7 @@ const BEFORE_TAKEOFF = {
         'd. Set and select V SPEEDS (VT-102, VR-91, VREF-110. Select VT, VR, and VREF for display.)',
         'A typical response would be: (PF) "PFD set 30.12 reading 30 feet, ESIS set 30.12 reading 30 feet. RADALT checks." (PM) "Set 30.12, reading 30 feet, RADALT checks" and reports any discrepancies.',
       ],
-      // The PM's settings follow the PF's, then each CHECKED/SET (the user, 2026-11-12).
+      // The PM's settings follow the PF's, then each CHECKED/SET.
       replies: [
         say('PFD set 30.12 reading 30 feet, ESIS set 30.12 reading 30 feet. RADALT checks.', 'PF'),
         ip('Set 30.12, reading 30 feet, RADALT checks', 'PM'),
@@ -835,7 +835,7 @@ const BEFORE_TAKEOFF = {
         'Refer to current CNAF M-3710.7 for predictive RAIM check requirements.',
       ],
       // No clearance or route line, the change of controls said in full, the PF verifying and
-      // the PM executing (the user, 2026-11-12).
+      // the PM executing.
       replies: [
         say('Hold the checklist. You have the controls. I will be heads down.', 'PF'),
         ip('I have the controls', 'PM'), say('You have the controls', 'PF'),
@@ -869,8 +869,7 @@ const BEFORE_TAKEOFF = {
       replies: [say('__lbs, __lbs required', 'PF')],
     }),
     // The FTI hangs the crew brief and the taxi to the hold short on this step.
-    // Taxi light on as the parking brake is released for the hold short (the user's
-    // read-and-initial, 2026-11-17).
+    // Taxi light on as the parking brake is released for the hold short.
     abbrev('bt15', 'Crew', 'BRIEFED', 'PF', {
       watch: ['Taxi Light'],
       action: [
@@ -939,8 +938,7 @@ const BEFORE_TAKEOFF = {
         'PF places both condition levers full forward and verifies 70-73% N1 with power levers at idle.',
         'When lined up and ready for takeoff: Check left wing/nacelle for fuel caps in place, panels secure, and no fluid leaks. Check PFD and ESIS headings aligned with the runway, no abnormal flags, and engine instruments/props stabilized. Confirm there are no malfunctions and ready for takeoff, report "checked left." The RS will do the same for the right wing/instruments and report "checked right." Release the brakes and place both feet on the lower portion of the rudder pedals. Commence takeoff roll per NATOPS.',
       ],
-      // The checklist's own closing call is `done`; no checked left or right here (the user,
-      // 2026-11-12).
+      // The checklist's own closing call is `done`; no checked left or right here.
       replies: [say('HIGH IDLE', 'PF')],
     }),
   ],
@@ -966,8 +964,7 @@ const ANTI_ICE_CHECK = {
   title: 'Full Anti-Ice/Deice Check',
   normal: true,
   rows: [
-    // `quietChallenge`: the PF's call is the reply alone, "Give 30 second intervals" (the user,
-    // 2026-11-12).
+    // `quietChallenge`: the PF's call is the reply alone, "Give 30 second intervals".
     memory('ai1', 'Propeller deicer', 'ON', undefined, {
       quietChallenge: true,
       shows: ['Prop Amps'],
@@ -996,7 +993,7 @@ const ANTI_ICE_CHECK = {
       num: 4, watch: ['Condition Lever'], watchOnly: true, shows: { 'Condition Lever': ['N1'] },
     }),
     // The PF calls the switch position, SINGLE then MANUAL, each its own call, and the FTI's
-    // calls are said through again for MANUAL (the user, 2026-11-13).
+    // calls are said through again for MANUAL.
     memory('ai5', 'DE-ICE CYCLE', 'SINGLE, Then MANUAL', undefined, {
       quietChallenge: true,
       shows: ['Pneumatic Pressure', 'Gyro Suction'],
@@ -1014,7 +1011,7 @@ const ANTI_ICE_CHECK = {
     }),
     { note: 'Boots inflate, then deflate in 7 to 8 seconds in SINGLE. Pneumatic pressure 12 to 20 psi.' },
     memory('ai6', 'Propeller deice', 'OFF (if not previously secured)', undefined, { num: 6 }),
-    // `unsaid`: Voice Checklists leaves the step out (the user, 2026-11-13).
+    // `unsaid`: Voice Checklists leaves the step out.
     memory('ai7', 'N1', 'IDLE (both engines)', undefined, {
       unsaid: true,
       num: 7, watch: ['Condition Lever'], watchOnly: true, shows: { 'Condition Lever': ['N1'] },
@@ -1053,7 +1050,7 @@ const CLIMB = {
       replies: [say('CHECKED', 'PF'), ip('CHECKED', 'PM')],
     }),
     abbrev('cl4', 'Lights', 'SET', 'LS', {
-      // Done by clicking both landing lights and the taxi light (the user, 2026-11-14); ICE is
+      // Done by clicking both landing lights and the taxi light; ICE is
       // on only at night, so it is not required.
       watch: ['Left Landing Light', 'Right Landing Light', 'Taxi Light'],
       watchOnly: true,
@@ -1176,7 +1173,7 @@ const APPROACH = {
         warning('Overriding the landing gear warning horn in the traffic pattern or during final segment of an instrument approach could result in a landing gear-up landing.'),
         note('Cancellation of the wheels warning horn shall be at the direction of the Pilot flying; however, shall not be overridden in the traffic pattern or during the final segment of an instrument approach.'),
       ],
-      // The touch and go brief (the user, 2026-11-12), then the action's questions and reply.
+      // The touch and go brief, then the action's questions and reply.
       replies: [
         { ...say('Once safely on the runway, I\'ll call Reset Flaps, Trim and advance the power levers to 12 o\'clock. You reset flaps and trim. Call Go with engines spooled up. Call Rotate at VR with takeoff power set.', 'PF'), brief: true },
         say('Any questions?', 'PF'), ip('No', 'PM'), say('BRIEFED', 'PF'),
@@ -1290,7 +1287,7 @@ const SECURE = {
       ],
       replies: [ip('OFF', 'PM'), say('Hold the checklist.', 'PF'), say('Continue the checklist.', 'PF')],
     }),
-    // Taxi light off with the parking brake set (the user's read-and-initial, 2026-11-17).
+    // Taxi light off with the parking brake set.
     abbrev('se7', 'Parking Brake', 'SET', 'LS', { watch: ['Brakes', 'Taxi Light'], action: ['LS pulls brake handle and pumps brake pedals until firm.'], replies: [say('SET', 'LS'), act('Taxi light – OFF', 'LS')] }),
     item('se8', 'AUX BATT/Avionics Master', 'OFF', 'PF', {
       action: ['PF selects AUX BATT and AVIONICS MASTER switches to OFF.'],
@@ -1381,7 +1378,7 @@ const PRE_STALL = {
 // step's are copied to its `glances`: once the step's own control is in, the step is done as
 // far as the hand goes, so a click on a later step's control may pass it like a look step
 // (EPDrill `lookAhead`): Condition Lever - LOW IDLE with the 18-volt battery check not clicked,
-// then the starter (the user, 2026-11-03). The elapsed time clock is not one: it is operated.
+// then the starter. The elapsed time clock is not one: it is operated.
 const GAUGES = new Set([
   'Battery Voltage', 'Generator Load', 'Left Fuel Quantity', 'Right Fuel Quantity',
   'Engine Instruments', 'ITT', 'Torque', 'Prop RPM', 'N1', 'Fuel Flow', 'Oil Pressure',

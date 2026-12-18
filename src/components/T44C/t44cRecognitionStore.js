@@ -8,8 +8,8 @@ import {
 // (t44cEngineStore.js) so CockpitPoster draws them as it draws the engine model: `subscribe`,
 // `getSnapshot` → { active, readouts, lights, drives, screens }.
 //
-// Opened or played, the gauges read normal for ONSET seconds and then ease into the failure (the
-// user, 2026-12-04: a prop failure starts normal and moves to its odd settings). A card with a
+// Opened or played, the gauges read normal for ONSET seconds and then ease into the failure (a
+// prop failure starts normal and moves to its odd settings). A card with a
 // `lead` waits for its control instead: the failure starts when the student works it (`press`),
 // or at ONSET on Play. Each step the drill fills (`skip`, `fire`, and Play's steps) moves the
 // gauges as EFFECTS says. A click before the EP is named goes to `inspect`: the boost pump's
@@ -244,7 +244,7 @@ export function createRecognitionStore(rand = Math.random) {
     said = '';
     tripAt = {};
     // A red light lit as the card opens (a secured engine's GEN OUT) flashes FAULT WARNING too
-    // (the user, 2026-12-04).
+    //.
     faultWarn = false;
     redBefore = new Set();
     if (scn) start(); else stop();

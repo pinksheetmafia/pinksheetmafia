@@ -1,6 +1,6 @@
 // The approaches on the BI page: each one a published procedure, from its FAA plate (d-TPP),
-// never made up (the user, 2026-12-12: every approach needs a plate). Navaid approaches only, no
-// RNAV, RNP or GPS (the user). The routes are the FAA's coded data (navdata.js, from the CIFP,
+// never made up (every approach needs a plate). Navaid approaches only, no
+// RNAV, RNP or GPS. The routes are the FAA's coded data (navdata.js, from the CIFP,
 // tools/cifp-extract.py), named here by procedure (`proc: 'KCRP I13'`); where the CIFP codes none
 // (NAS Corpus Christi, a military field, and the few civil ones it leaves out) they are typed
 // from the plate in the same legs (`proc: { transitions, final, missed }`; ARINC 424 path

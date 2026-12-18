@@ -37,7 +37,7 @@ const P = {
 };
 
 // Straight legs joined by a short turn at each corner: the corner is cut `nm` back along both legs
-// (or half the shorter leg) and joined by a curve. The user's rule: lines stay straight, curves only
+// (or half the shorter leg) and joined by a curve. The rule: lines stay straight, curves only
 // join them, and only an arc the course rules define (the Wagon Wheel) is drawn round (`round`).
 const COS = Math.cos((27.7 * Math.PI) / 180);
 function fillet(pts, nm = 0.4) {

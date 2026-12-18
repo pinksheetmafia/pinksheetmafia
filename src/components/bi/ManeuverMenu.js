@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 // The maneuver picker: a button naming the one being flown, opening the sub-nav tab's own list
 // (`group`): its `items`, or its `folders` (Approaches: an airport each), every folder closed each
-// time it opens (the user). Picking one closes the list; so does Escape or a click outside it.
+// time it opens. Picking one closes the list; so does Escape or a click outside it.
 export const itemsOf = (g) => (g.folders ? g.folders.flatMap(itemsOf) : g.items);
 export default function ManeuverMenu({ value, onChange, group }) {
   const [open, setOpen] = useState(false);

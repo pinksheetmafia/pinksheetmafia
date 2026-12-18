@@ -18,7 +18,7 @@ const KEYS = {
 // A key held down: after a tap's worth of time the setting runs on at these rates,
 // and on release it goes on to the next increment.
 const HOLD_AFTER = 250; // ms
-const HOLD_RATE = { torque: 600, bank: 25, nose: 4 }; // a second (the user's)
+const HOLD_RATE = { torque: 600, bank: 25, nose: 4 }; // a second
 
 // What the buttons are set to at the start.
 export const startSet = (s) => ({ torque: s.torque, bank: s.bank, nose: s.nose, config: false, flaps: 0, gear: false });
@@ -69,7 +69,7 @@ export default function useBiControls({ start, single, drift, limits = true, tun
         setAim((old) => ({ ...old, bank: v.set.bank, nose: v.set.nose }));
       }
       v.flying = !!ap;
-      // The autopilot flies out the random drift at once (the user: that is what it is for); only
+      // The autopilot flies out the random drift at once (that is what it is for); only
       // the torque, which stays the pilot's, still drifts.
       if (ap) {
         v.drift = calm(calm(v.drift, 'bank', v.tune), 'nose', v.tune);

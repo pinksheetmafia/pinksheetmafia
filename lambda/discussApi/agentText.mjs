@@ -14,12 +14,12 @@
 //
 // Everything reachable by link goes in, unlisted programs included; hidden pages and syllabi do
 // not, since the site does not serve them either. A school marked `hidden` (the T-45C while it is
-// built, the user 2026-12-15) is kept out of all of it: no markdown, no llms.txt line, no sitemap
+// built) is kept out of all of it: no markdown, no llms.txt line, no sitemap
 // row; the edge function tells search engines not to index it. Pure: no AWS here.
 
 import { schoolNs } from './namespace.mjs';
 
-// "QOD" (question of the day) is never listed (the user, 2026-12-15); a syllabus published with
+// "QOD" (question of the day) is never listed; a syllabus published with
 // it still has the rows, so they are dropped here as in discuss/qod.js.
 const QOD = /^(?:QOD|question of the day)$/i;
 const listed = (e) => ((e && e.items) || []).filter((r) => !QOD.test(String((r && r.label) || '').trim()));

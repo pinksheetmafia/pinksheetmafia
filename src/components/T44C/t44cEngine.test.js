@@ -188,7 +188,7 @@ describe('the needle gauges and the stopwatch', () => {
     const at = (t) => readouts(run(base, ev, t, 'L').s);
     near(Number(at(45.6).R.gen), 0.75, 0.03); // the right alone, as it comes on
     // Split evenly the moment the left joins (9716 read 0.38 each; the payback since then is
-    // the user's 20 s figure, which 9716 doesn't show).
+    // a 20 s figure from the sim, which 9716 doesn't show).
     expect(Number(at(55).R.gen)).toBe(Number(at(55).L.gen));
     expect(Number(at(55).R.gen)).toBeLessThan(Number(at(53.1).R.gen) + 0.001);
     // Paid back minutes on: the bus's own load through a start, 0.18 each.
@@ -202,7 +202,7 @@ describe('the needle gauges and the stopwatch', () => {
     expect(readouts(r).R.gen).toBe('1.00');
   });
 
-  it('pays a lone generator back to below .5 about 20 s after it comes on (the user, 2026-11-05)', () => {
+  it('pays a lone generator back to below .5 about 20 s after it comes on', () => {
     // 9716's 25.5 s of starter.
     const ev = [[0, { side: 'R', starter: 'on' }], [8, { side: 'R', cond: 'low' }],
       [25.5, { side: 'R', starter: 'off' }], [40, { side: 'R', gen: true }]];
@@ -285,7 +285,7 @@ describe('the engine runup (IMG_9718, 9737)', () => {
   });
 
   it('feathers both props by hand and brings them back to 900 to 1100 rpm (Runup 4)', () => {
-    // Np falls for 3 s, then turns and climbs (the user, 2026-11-30).
+    // Np falls for 3 s, then turns and climbs.
     let s = runFor(fireAll(idle, 'er4'), 3);
     const low = s.engines.L.np;
     expect(low).toBeLessThan(800);
@@ -342,7 +342,7 @@ describe('the engine runup (IMG_9718, 9737)', () => {
     // From the power set for 1900 rpm at HIGH IDLE, as Runup 7 leaves it.
     let s = runFor(input(fireAll(idle, 'er5:Condition Lever'), { side: 'both', pwr: 85.3 }), 20);
     // a. Condition levers to LOW IDLE: N1 comes down a little with the power levers where they
-    // are, about 524 lb-ft, still above the 460 the test needs (the user, 2026-11-04).
+    // are, about 524 lb-ft, still above the 460 the test needs.
     s = runFor(fireAll(s, 'er8:Condition Lever'), 8);
     near(s.engines.L.n1, 83.3, 0.6);
     near(s.engines.L.trq, 524, 20);
@@ -368,7 +368,7 @@ describe('the engine runup (IMG_9718, 9737)', () => {
     expect(seen).toEqual({ swap: true, flash: true, four: true });
     expect(lowest).toBeLessThan(800);
     expect(s.script).toBeNull();
-    // Half the 84 s it took at 9718's pace (the user, 2026-11-30).
+    // Half the 84 s it took at 9718's pace.
     expect(s.t - t0).toBeLessThan(45);
     // Both at idle and the test switch released; the ENG AUTO IGN switches are still on until
     // the student's click (h), and then there are no lights.
@@ -406,7 +406,7 @@ describe("After Start (the FTI's action; no clip shows these lights)", () => {
     s = step(s, 1);
     expect(lights(s)).not.toContain('L FUEL PRESSURE');
     expect(lights(s)).toContain('FUEL CROSSFEED');
-    // The boost pump back on closes the valve (the user, 2026-11-04).
+    // The boost pump back on closes the valve.
     s = step(ev(s, 'as7#3'), 1);
     expect(lights(s)).toEqual([]);
     s = step(ev(ev(s, 'as7#4'), 'as7#5'), 1);
@@ -543,7 +543,7 @@ describe('the sim notes of 2026-11-08', () => {
   it('keeps the gauges dark until the battery is on', () => {
     const s = initial('beforeStart');
     expect(readouts(s).L.itt).toBeUndefined();
-    // The battery voltmeter is on the hot battery bus (the user, 2026-11-10).
+    // The battery voltmeter is on the hot battery bus.
     expect(readouts(s).B.volts).toBe('23.7');
     expect(readouts(input(s, { battery: true })).L.itt).toBe('30');
   });

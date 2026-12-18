@@ -3,8 +3,8 @@ import React, { useState } from 'react';
 // The flight guidance panel (NATOPS §20.5.1.1.1), drawn from the cockpit poster's
 // (public/images/t44c-main.webp): every button, knob and label where the poster has it, the panel
 // squeezed across, over the PFD as on the glareshield. The pilot's FD button is there without its
-// CRS knob (the copilot's, which works a director not drawn here, is left out), and the SPEED knob is left out; HDG and ALT are push buttons only (the user). Its buttons work
-// the flight guidance (fgs.js; the user, 2026-12-12).
+// CRS knob (the copilot's, which works a director not drawn here, is left out), and the SPEED knob is left out; HDG and ALT are push buttons only. Its buttons work
+// the flight guidance (fgs.js).
 // Hardware, so its colours are its own in both themes.
 
 const W = 420;
@@ -80,7 +80,7 @@ function Wheel({ x, turn, onRoll }) {
   );
 }
 
-// The HDG and ALT knobs, as push buttons only (the user: the knobs are not turned here). HDG's
+// The HDG and ALT knobs, as push buttons only (the knobs are not turned here). HDG's
 // PUSH SYNC sets the heading bug to the heading (`onPush`); ALT's PUSH CANCEL cancels the altitude
 // alert's aural and visual warnings (NATOPS §20.5.1.1.1 item 10), and the site has no alert.
 function Knob({ x, label, push, onPush }) {
@@ -132,7 +132,7 @@ export default function Fgp({ st, onPress, onHdgSync }) {
       {/* The YD/AP DISC bar: a click drops it, disengaging the autopilot and yaw damper, and another
           raises it (item 8). */}
       <text x={bar} y={MID} className="bi-fgp-text" textAnchor="middle">YD/AP DISC ▼</text>
-      {/* Behind it a red and white striped flag, shown once the bar is down (the user, from the
+      {/* Behind it a red and white striped flag, shown once the bar is down (as in the
           sim). */}
       <defs>
         <pattern id="bi-fgp-stripes" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

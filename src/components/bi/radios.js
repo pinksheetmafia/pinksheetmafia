@@ -59,7 +59,7 @@ export function tuneTacan(chan) {
   return ids.length ? { kind: 'TACAN', ids } : null;
 }
 
-// The stations offered to preselect: VORs and TACANs only (the user, 2026-12-12: no approaches),
+// The stations offered to preselect: VORs and TACANs only (no approaches),
 // nearest the airport first when one is given.
 const near = (list, at) => (at ? [...list].sort((a, b) => dist2(a, at) - dist2(b, at)) : [...list].sort((a, b) => a.ident.localeCompare(b.ident)));
 const dist2 = (n, at) => ((n.lat - at.lat) ** 2) + (((n.lon - at.lon) * Math.cos(at.lat * Math.PI / 180)) ** 2);

@@ -576,9 +576,9 @@ add('knfj', ['(KNFJ) NOLF Choctaw'], 'KNFJ', point(KNFJ));
 // are right traffic to 07 and 01, left to 25 and 19 (§14.12), so south of 7/25 and east of 1/19,
 // drawn on the south runway, 7R/25L. The FWOP gives no pattern size. The FAM FTI (§602, p. 6-6)
 // flies the downwind 3/4 to 1 wingtip distance out, set so the turn to final takes about 25-30°
-// of bank: at 120 KIAS and 30° that is a 0.33 NM radius; the user set 0.7 NM abeam. The
+// of bank: at 120 KIAS and 30° that is a 0.33 NM radius; the downwind is set 0.7 NM abeam. The
 // crosswind turn starts 1,350 ft past the departure end and the approach turn rolls out 1,350 ft
-// before the threshold (the user's, 2026-12-15).
+// before the threshold.
 
 function patternLoop(T, U, side, abeam = 0.7, past = 1350 / 6076.12) {
   const h = bearing(T, U);

@@ -25,8 +25,8 @@ const NORTH = 9;
 
 // The navigation tasks on the BI page (/t44c/bi): radial intercepts, point to point, arcing and
 // holding round CRP, as the Primary trainer sets them (inav/inavModel.js), flown on the T-44C's
-// torque, AOB and nose with its PFD. ALT and HDG take the nose and the bank when chosen (the
-// user, 2026-12-12). The site sets the task and says when it is done; nothing is graded.
+// torque, AOB and nose with its PFD. ALT and HDG take the nose and the bank when chosen.
+// The site sets the task and says when it is done; nothing is graded.
 
 const SPEEDS = [1, 2, 5, 10];
 const STORE = 'biNavSettings';
@@ -39,7 +39,7 @@ const loadNav = () => {
     const out = { ...DEFAULTS, ...v };
     if (!['off', 'set', 'random'].includes(out.wind)) out.wind = 'off';
     if (!SPEEDS.includes(out.speed)) out.speed = 1;
-    // 2026-12-17 (the user): IFR low and true north up became the defaults, for every browser once.
+    // 2026-12-17: IFR low and true north up became the defaults, for every browser once.
     if (!(out.v >= 2)) { out.chart = DEFAULTS.chart; out.north = DEFAULTS.north; out.v = 2; }
     return out;
   } catch (e) {
@@ -90,7 +90,7 @@ export default function BiNav({ pattern, menu, opt, setOpt }) {
   const [avState, avDispatch] = useAvionics();
 
   // The flight guidance (fgs.js): the FGP's modes, the flight director and the autopilot, which
-  // flies the bank and nose in place of the buttons (the user, 2026-12-12).
+  // flies the bank and nose in place of the buttons.
   const [fgs, setFgs] = useState(fgsInit);
   const fgsLive = useRef(fgs);
   const bugsLive = useRef(null);
@@ -115,7 +115,7 @@ export default function BiNav({ pattern, menu, opt, setOpt }) {
     }
     return n.ap ? n.cmd : null;
   };
-  // On whenever the page opens (the user), so never saved.
+  // On whenever the page opens, so never saved.
   const [limits, setLimits] = useState(true);
   const mapZoom = useMapZoom();
   // A new task, chained or asked for, puts the zoomed map back on the aircraft.
@@ -124,7 +124,7 @@ export default function BiNav({ pattern, menu, opt, setOpt }) {
   const { live, s, setS, aim, playing, setPlaying, nudge, put } = useBiControls({
     limits,
     start: navStart(task), single: false, drift: opt.drift, tune: opt.tune, speed: nav.speed, wind, guide, locked: fgs.ap,
-    // Under AP, A and D turn the heading bug a degree, W and S the pitch wheel a click (the user).
+    // Under AP, A and D turn the heading bug a degree, W and S the pitch wheel a click.
     onLocked: (key, way) => (key === 'bank' ? setHdgBug((h) => heading360(h + way)) : live.current.fgsDo('WHEEL', way)),
   });
   const fgsDo = (id, by) => {
@@ -366,7 +366,7 @@ export default function BiNav({ pattern, menu, opt, setOpt }) {
           <div className="bi-trqs">
             <Torquemeter value={s.torque} label="Left" />
             <Torquemeter value={s.torque} label="Right" />
-            {/* The user's easter egg: all but invisible on purpose. */}
+            {/* An easter egg: all but invisible on purpose. */}
             <label className="bi-egg">
               <input type="checkbox" checked={!limits} onChange={(e) => setLimits(!e.target.checked)} />
               no limits

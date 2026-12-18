@@ -9,16 +9,16 @@
 // What each maneuver gains or loses is the FTI's figure where it gives one:
 // - Power-on stall: "An entry speed of 150 KIAS results in about 1500-2000 feet altitude gain"
 //   (§518, p. 5-25).
-// - ELP stall: 500-1500 feet in all (the user's figure, 2026-10-24; the FTI's "at least 800
+// - ELP stall: 500-1500 feet in all (the FTI's "at least 800
 //   feet during the recovery", §519, p. 5-28, is for the recovery alone).
 // - Spin: 700-800 feet gained slowing to the stall before the spin begins, then, from there,
 //   "approximately 2-3 seconds per turn with altitude loss of 400-500 feet per turn" (§522,
-//   p. 5-33), 2000-3000 feet with the recovery (the user's figures, 2026-10-23 and -24). The
+//   p. 5-33), 2000-3000 feet with the recovery (instructor figures). The
 //   altitude the spin begins at is the one held to the 13,500 feet entry minimum.
 // - G-Warm: the nose is let "drop slightly below the horizon (no more than 10 degrees)" for
 //   4-5 breathing cycles (§905, p. 9-5); 0-500 feet is this page's estimate.
-// - Landing pattern stall: "recover with minimal altitude loss" (§520); 200-700 feet (the
-//   user's figure, 2026-10-24).
+// - Landing pattern stall: "recover with minimal altitude loss" (§520); 200-700 feet (an
+//   instructor figure).
 // - Contact unusual attitudes: taken as neutral.
 // The spin is entered no lower than 13,500 feet and recovered before 10,000 feet (§522: "below
 // 22,000 feet pressure altitude, and recovered before 10,000 feet pressure altitude. Minimum
@@ -67,7 +67,7 @@ export function blockFor(group, which, { fromGoliad } = {}) {
   if (/^FOXTROT/i.test(group || '')) {
     // "Middle Block (Hellcat Primary) 7,000' - 11,999' MSL" (2-21), arriving at the transition's
     // 5,500 ("climb to 5500' MSL", 2-4). The block tops out below the spin's 13,500 feet entry
-    // minimum, so there is no spin (the user's, 2026-11-08).
+    // minimum, so there is no spin.
     return { name: 'Middle block', bottom: 7000, top: 11999, arrive: 5500, order: ORDERS.high.filter((m) => m !== 'spin') };
   }
   if (/^MUSTANG|^Mustang/.test(group || '')) {

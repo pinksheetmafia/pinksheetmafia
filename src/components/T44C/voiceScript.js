@@ -9,10 +9,10 @@
 //   * each reply's `who` names its seat (LS counts as PF and RS as PM, the crew boxes' pairing);
 //     a reply with none is the student's (bold in the FTI, the PF) or, if `ip`, the PM's;
 //   * `act` lines and decision rows are shown and not spoken; notes are left out;
-//   * radio calls to ATC or base are shown and not spoken (no comms here, the user, 2026-11-12);
-//   * the PF opens every checklist by its title ("After Start Checklist", the user, 2026-11-12);
+//   * radio calls to ATC or base are shown and not spoken (no comms here);
+//   * the PF opens every checklist by its title ("After Start Checklist");
 //   * the PM answering its own challenge waits PM_ACTION seconds first, the time to do the
-//     action (the user, 2026-11-12); a reply's own `after` (Runup 8's lights) overrides it.
+//     action; a reply's own `after` (Runup 8's lights) overrides it.
 //
 // A line: { proc, step, seat: 'PF'|'PM'|'OBS', kind: 'say'|'act', text, say, last, after }.
 // `text` is the card's wording, `say` what the speech engine is given, `last` the word that
@@ -28,7 +28,7 @@ export const seatOf = (who, fallback) => {
 const RADIO = /^(Navy |\(Squadron\)|.*\(call-sign\),)/;
 export const PM_ACTION = 2;
 // A crew brief is long and paused in: the voice page waits at least this long after the
-// student stops talking before moving on, whatever the Wait setting (the user, 2026-11-12).
+// student stops talking before moving on, whatever the Wait setting.
 export const BRIEF_WAIT = 1.2;
 
 // Words the speech engine should read as letters. Everything else in capitals is said as a word.
@@ -47,8 +47,7 @@ export function spoken(text) {
     .replace(/_+(\.?_+)*/g, ' ')
     .replace(/\blbs\b\.?/gi, 'pounds')
     .replace(/\bN1\b/g, 'N one')
-    // AUX is said "ox": the recorded voice read "aux" as the French word, "oh" (the user,
-    // 2026-11-14).
+    // AUX is said "ox": the recorded voice read "aux" as the French word, "oh".
     .replace(/\bAUX\b/gi, 'ox')
     .replace(/\bNp\b/g, 'N P')
     .replace(/(^|[^\d])\.(\d)/g, '$1point $2')
@@ -82,7 +81,7 @@ export function doneCall(done) {
 
 // `opts.antiIce`: which Before Takeoff anti-ice check is said, 'pitot' (the default) or 'full',
 // whose replies carry `branch`; the full check says the procedure named by `insert` in place of
-// its own lines, found with `opts.find(id)` (the user, 2026-11-12).
+// its own lines, found with `opts.find(id)`.
 export function scriptFor(proc, opts = {}) {
   const antiIce = opts.antiIce || 'pitot';
   // A procedure said inside another (`insert`) has no title call of its own.

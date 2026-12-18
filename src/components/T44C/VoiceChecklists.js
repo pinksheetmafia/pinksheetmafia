@@ -3,13 +3,13 @@ import { T44C_HOLLYWOOD } from './t44cNormals';
 import { scriptFor, isMine, commandOf, endsLine } from './voiceScript';
 import CLIPS from './voiceClips.json';
 
-// Every Hollywood checklist but the two start procedures (the user, 2026-11-12).
+// Every Hollywood checklist but the two start procedures.
 // The Full Anti-Ice/Deice Check is not one of them: it is said inside Before Takeoff when the
-// full check is picked (the user, 2026-11-12).
+// full check is picked.
 const CHECKLISTS = T44C_HOLLYWOOD.filter((p) => !p.id.startsWith('start-') && p.id !== 'anti-ice-check');
 const findProc = (id) => T44C_HOLLYWOOD.find((p) => p.id === id);
 
-// Voice Checklists (the user, 2026-11-12): the Hollywood checklists read aloud for one student,
+// Voice Checklists: the Hollywood checklists read aloud for one student,
 // to repeat them in the static trainer or a maintenance aircraft. The student takes a seat; the
 // computer says every line of the other seat (and the observer's) and listens for the student's,
 // moving on when they stop talking or say the line's last word. No comms, no engine model.
@@ -25,8 +25,8 @@ const findProc = (id) => T44C_HOLLYWOOD.find((p) => p.id === id);
 //   * stop talking (the default): the microphone is opened once for the run, as a call opens
 //     it, and its level is watched, moving on once the student has spoken and then been quiet
 //     for the wait. No words are recognised. It works through Bluetooth earbuds, where an
-//     iPhone's recogniser, starting and stopping, dings and hears nothing (the user's
-//     Powerbeats Pro, 2026-11-12; the user wears them for their mic).
+//     iPhone's recogniser, starting and stopping, dings and hears nothing
+//     through Bluetooth earbuds worn for their microphone.
 //   * say my call: the browser's speech recogniser, which also hears "say again", "back" and
 //     "skip" and moves on at the line's last word.
 //   * press my earbud: the page plays a loop of silence, which gives it the earbud's presses
@@ -66,14 +66,13 @@ const OFFERED = ADVANCE.filter(([k]) => (k !== 'voice' || canMic) && (k !== 'wor
 // The voice level watch: what counts as speech is a level well over the room's (tracked while
 // quiet), held for STEADY ms. When it starts hearing the student is the "Start hearing me"
 // setting, seconds from the end of the computer's line (LISTEN_FROM): a reply that comes fast
-// was being lost in the 0.3 s once ignored after every line (the user, 2026-11-13). Before the
+// was being lost in the 0.3 s once ignored after every line. Before the
 // end works only with the recorded voice, whose clip says how much is left; on a phone speaker
 // the microphone hears the computer, so there it wants a little after.
 const TICK = 30;
 // The level meter's full scale (an RMS level), and the student's "Voice level needed", a percent
-// of it: louder than this, and well over the room's own level, counts as talking (the user,
-// 2026-11-12). The scale was doubled and the slider let run to the top the same day (the user
-// wanted it higher); a setting saved on the old scale (`level`) is halved into the new
+// of it: louder than this, and well over the room's own level, counts as talking. The scale was doubled and the slider let run to the top
+// to allow a higher setting; a setting saved on the old scale (`level`) is halved into the new
 // (`voiceLevel`), so it keeps its loudness. The default, 4, is the 0.006 used before the slider.
 const METER_FULL = 0.16;
 const LEVELS = [1, 100];
@@ -105,7 +104,7 @@ const save = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catc
 const WAITS = [0.5, 1, 1.5, 2, 2.5, 3];
 const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
 // Settings saved before a default changed take the new one once; `v` is the version saved. 2: PF,
-// the full anti-ice check, 1.5x, 0.5 s; 3: on to the next checklist (the user, 2026-11-14).
+// the full anti-ice check, 1.5x, 0.5 s; 3: on to the next checklist.
 const SETTINGS_V = 3;
 const SEAT_NAME = { PF: 'PF', PM: 'PM', OBS: 'OBS' };
 
@@ -118,7 +117,7 @@ const RANK = [/natural|neural/i, /premium/i, /enhanced/i, /siri/i, /^google us e
   /samantha|ava|allison|susan|aria|jenny|guy|tom|evan|zoe|nathan|joelle/i];
 // The macOS and iOS novelty voices, by name, and the Eloquence voices (Rocko, Grandma) by
 // family. Not the com.apple.speech.synthesis family as a whole: real voices are filed there
-// too, and cutting it hid them (Tom, the user, 2026-11-12). "Show every voice" shows the lot.
+// too, and cutting it hid them (Tom, for one). "Show every voice" shows the lot.
 const GAG_FAMILY = /eloquence/i;
 const NOVELTY = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|pipe organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|deranged|hysterical|princess)\b/i;
 const idOf = (v) => v.voiceURI || v.name;
@@ -693,7 +692,7 @@ export default function VoiceChecklists() {
     : !hears ? 'Press Next after your call'
       : mic === 'on' ? 'Listening' : mic === 'tap' || mic === 'blocked' ? '' : 'Mic starting';
   // The big button: Next while running; paused, Restart (in red), since Resume is the small
-  // button that paused it (the user, 2026-11-14).
+  // button that paused it.
   const restart = () => { reset(view.proc); start(); };
   const primary = busy ? { label: 'Next', onClick: tap }
     : status === 'paused' ? { label: 'Restart', onClick: restart, cls: ' is-restart' }

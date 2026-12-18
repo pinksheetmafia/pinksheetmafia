@@ -38,7 +38,7 @@ export const TH73A_POSTER = {
   // `?spots=<region>` and `?boxes` work on the live site for this poster while its boxes are
   // first-pass: a tester with the link tunes them and pastes the data file back. Delete this
   // once the boxes are settled.
-  // FLAGGED 2026-12-15: still on after the TH-73A was listed, by the user's choice. Revisit:
+  // FLAGGED 2026-12-15: still on after the TH-73A was listed, by choice. Revisit:
   // anyone who adds ?spots to the address on the live page can open the box editor.
   publicSpots: true,
   regions: [

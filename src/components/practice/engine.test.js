@@ -333,7 +333,7 @@ test('no call is one the quad-fold checklists already make', () => {
   const quad = squash(Object.values(QUAD_ACTIONS).map(textOf).join(' | '));
   Object.entries(CALLS).forEach(([group, calls]) => calls.forEach((c) => {
     // After Takeoff is the exception: it is said step by step, never called for by name.
-    // ATIS and the clearance too, at the user's call: they are what the Before Taxi radios get.
+    // ATIS and the clearance too, by choice: they are what the Before Taxi radios get.
     if (c.who !== 'you' || ['afterTakeoff', 'atis', 'clearanceDelivery', 'channel3'].includes(group)) return;
     const words = squash(c.text.replace(/\([^)]*\)/g, ' '));
     // Two-word replies ("Roger, Solo") are said all over; it's the calls themselves that count.

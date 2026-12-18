@@ -4,8 +4,7 @@
 
 The BI page's approaches (bi/plates.js) and radios (bi/radios.js) read it: the airports, their
 runways and localizers, the VHF navaids within reach, the fixes the procedures use, and every
-approach procedure of the airports below whose final is flown on a navaid (no RNAV, RNP or GPS;
-the user, 2026-12-12). It is generated: rerun it on a new cycle, never edit the output.
+approach procedure of the airports below whose final is flown on a navaid (no RNAV, RNP or GPS). It is generated: rerun it on a new cycle, never edit the output.
 
 Columns are the record's own (1-based in the comments, 0-based in the slices).
 """

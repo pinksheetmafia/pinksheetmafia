@@ -60,7 +60,7 @@ export const EP_STEPS = (() => {
 const COURSE_RULES = (id) => ({ work: 'Course Rules Manual', loc: labelOf(id) });
 
 const GOLIAD = 'Point-default-38';
-// Each plan's usual outlying field (the user's, 2026-10-25), where a skipped flight does its
+// Each plan's usual outlying field, where a skipped flight does its
 // low work; FOXTROT and Mustang Central have none.
 const PLAN_FIELD = { 'KINGS 4': GOLIAD, 'MUSTANG South': 'Point-default-50', 'MUSTANG North': 'Point-default-21' };
 const TO_FIELD = Object.fromEntries(Object.values(PLAN_FIELD).map((f) => [f, distancesTo(f)]));
@@ -640,7 +640,7 @@ function withAtis(steps, seg, s) {
   return [...steps.slice(0, put), ...callSteps(CALLS.atis, seg, s, undefined, 'atis', { rwy: s.card.rwy }), ...steps.slice(put)];
 }
 
-// A spin's way round (briefed) and its callouts (the user's, 2026-10-25): the altitude on the
+// A spin's way round (briefed) and its callouts: the altitude on the
 // altimeter as it starts, the setup plus the 700-800 feet gained slowing to it, and the
 // airspeed, all different each spin.
 function spinOf(s) {
@@ -723,8 +723,7 @@ function aransasIn(s, leg, mode, found) {
   const announce = find(/10 miles/);
   const lead = !fromMustang ? find(/^Corpus Approach, .*Over Woodsboro/) : null;
   let text = announce ? announce.text : 'Aransas County Traffic, (Call Sign), 10 miles to the west, at 2500, inbound for a left overhead (RWY #), Aransas County.';
-  // From MUSTANG North 2 and 6, from the south; 1 and 5 (and the Goliad way in), the west (the
-  // user's, 2026-10-25).
+  // From MUSTANG North 2 and 6, from the south; 1 and 5 (and the Goliad way in), the west.
   const area = [...s.route].reverse().find(isArea);
   const num = area ? (/(\d+)\s*$/.exec(nameOf(area)) || [])[1] : null;
   if (['2', '6'].includes(num)) text = text.replace(/to the west/, 'to the south');
@@ -746,7 +745,7 @@ function aransasIn(s, leg, mode, found) {
   return { ...found, opening, before, ruleFirst: true };
 }
 
-// Into Waldron by the break (the user's, 2026-10-27, around the Course Rules Manual's calls,
+// Into Waldron by the break (around the Course Rules Manual's calls,
 // 2-40 to 2-45): terminated, Approach approves the frequency change and gives Tower's button,
 // read back; the check-in carries the ATIS letter, so Tower needn't give the weather; the
 // initial and the numbers; Tower clears the break; at the 180 the gear call, and Tower clears
@@ -1205,7 +1204,7 @@ function fly(s, id) {
   const flags = { ...s.flags };
   if (isAirfield(s.node) && !isPattern(id)) flags.offField = false;
   // Out of an outlying field, wherever bound: an Operations Check once on the way, after the
-  // leg's rule and calls (the user's, 2026-10-30). Its runway and weather stay behind.
+  // leg's rule and calls. Its runway and weather stay behind.
   const leavingField = isAirfield(s.node) && s.node !== HOME && !isPattern(id);
   if (leavingField) s = { ...s, olfRwy: null, weatherFor: null, left: { ...s.left, [s.node]: ((s.left && s.left[s.node]) || 0) + 1 } };
   if (id === s.nextLeg) s = { ...s, nextLeg: null };
@@ -1457,7 +1456,7 @@ function landing(s, phase, leg, calls, keywords, procs = {}, fly = {}) {
     ...BEFORE_LANDING.map((b, i) => ({ ...b, phase, ...(i || !fly.downwind ? {} : { fly: fly.downwind }) })),
     ...said(procs.downwind),
     { ...air, callList: calls.after },
-    // Four landings in ten are waved off (the user's figure, 2026-10-25).
+    // Four landings in ten are waved off.
     { ...air, waveOffRoll: (s.entries || 0) * 100 + (s.laps || 0) },
     { ...air, choose: 'field' },
   ];
@@ -1538,8 +1537,8 @@ function lap(s, pattern, mode) {
   const lapped = lapCalls(s.legs, pattern, mode);
   const side = sideOf(s.legs, s.node, s.rwy);
   let calls = Object.fromEntries(Object.entries(lapped).map(([k, v]) => [k, Array.isArray(v) ? onSide(onChannels(v, radios), side) : v]));
-  // Round Waldron with closed traffic approved, the 180 gear call is the only call (the user's,
-  // 2026-10-27); Tower's answer made up for practice.
+  // Round Waldron with closed traffic approved, the 180 gear call is the only call;
+  // Tower's answer made up for practice.
   if (nameOf(s.node) === 'KNWL' && mode === 'lap') {
     calls = { ...calls, opening: undefined, before: [], after: [
       { who: 'you', text: 'Waldron Tower, (Call Sign), 180, gear down.', generated: true },
@@ -1845,7 +1844,7 @@ function skipChoice(s, target) {
 }
 
 // What a skip shows of what was said and picked on the way: only what later decisions need
-// (the user's, 2026-11-08): the weather (ATIS, a field's ASOS or AWOS), runways, a squawk, an
+//: the weather (ATIS, a field's ASOS or AWOS), runways, a squawk, an
 // area given, and the picks that shape the rest of the flight.
 const TOLD_CHOICES = new Set(['order', 'plan', 'area', 'block', 'weather', 'olf', 'entryPlan', 'entry', 'runway', 'homeRunway', 'recovery']);
 const TOLD = /\bin use\b|automated weather observation|squawk \d|work MUSTANG|landing runway/i;

@@ -30,7 +30,7 @@ import { faultById, HEATERS, LAMP_CELLS } from './t44cFaults';
 export const SIDES = ['L', 'R'];
 
 // What a student can choose to practise. The clip each one comes from is in its table below.
-// The three no starts are the sim's (the user, 2026-11-08): no light-off (fuel flowing, nothing
+// The three no starts are the sim's: no light-off (fuel flowing, nothing
 // lights), no fuel flow (the condition lever in, FF at 0) and no rotation (IGN IND lit, N1 at 0).
 export const SCENARIOS = [
   { id: 'normal', label: 'Normal start' },
@@ -41,7 +41,7 @@ export const SCENARIOS = [
   { id: 'noFuel', label: 'No start (no fuel flow)' },
   { id: 'noRotation', label: 'No start (no rotation)' },
   // A start that runs normally with the fuel flow gauge failed at 0: aborting it is wrong
-  // (t44cEngineStore.js `abortByLever`; the user, 2026-12-04).
+  // (t44cEngineStore.js `abortByLever`).
   { id: 'ffGauge', label: 'No fuel flow, light-off' },
 ];
 
@@ -75,7 +75,7 @@ const MOTOR = {
   // 17.4 to 17.5 % on the starter alone (IMG_9710, 9712, 9713, 9714, 9728). With the condition
   // lever out of cutoff it creeps up before light-off shows on the ITT: IMG_9716 17.5 to 18.7
   // in the 4 s after the fuel, 9715 18.5 to 19.0, 9712 and 9714 a few tenths. It is the fuel
-  // that moves it, not the other generator (the user's ruling, 2026-11-03).
+  // that moves it, not the other generator.
   plateau: 17.5,
   fuelled: 18.3,
   fuelledTau: 3,
@@ -120,7 +120,7 @@ const NORMAL = {
     [14.5, 106], [16.5, 105], [20, 104]],
 };
 
-// A long start (the user, 2026-11-08): a normal start's curves drawn out in time, so N1 reaches
+// A long start: a normal start's curves drawn out in time, so N1 reaches
 // 50 percent 41 seconds after the starter went on, past the starter's 40-second limit. The
 // stretch is set at light-off from how long the starter has run by then; no clip shows one.
 const LONG = { to50: 41 };
@@ -137,7 +137,7 @@ const HOT = {
   ff: 163,
   itt: [[0, AMBIENT], [0.3, 63], [2.3, 335], [4.3, 617], [6.3, 792], [8.3, 854]],
   // Past the clip, which was cut off at 854: still climbing fast, 45 °C a second, to 1150 °C
-  // (the user's figure, 2026-11-03), past the 925 at which the FTI says to abort and the 1090
+  //, past the 925 at which the FTI says to abort and the 1090
   // start limit, and held there until the fuel is cut.
   beyond: { rate: 45, max: 1150 },
 };
@@ -185,7 +185,7 @@ const RUN = [
   [86.2, 640, 1940, 261, 608],
   [89.0, 760, 2060, 295, 625], // extrapolated
   [92.0, 900, 2160, 330, 662], // extrapolated: the overspeed governor check's torque and ITT
-  [96.0, 1080, 2360, 375, 705], // extrapolated: a failed overspeed governor's 2350 (the user)
+  [96.0, 1080, 2360, 375, 705], // extrapolated: a failed overspeed governor's 2350
 ];
 const COLS = { trq: 1, np: 2, ff: 3, itt: 4 };
 const run = (n1, k) => at(RUN.map((r) => [r[0], r[COLS[k]]]), n1);
@@ -204,15 +204,15 @@ const IDLE = {
   high: { n1: 71.5 },
   // The power lever's travel runs from LOW IDLE's N1 to NATOPS's 101.5 % maximum, and HIGH IDLE
   // adds its 19.5 % on top at the idle stop, fading out as the lever comes up (to the power
-  // `fade`). An assumption fitted to the user's reading (2026-11-04): with the power levers left
+  // `fade`). An assumption fitted to a sim reading: with the power levers left
   // where Runup 6 set 1900 rpm at HIGH IDLE, LOW IDLE for Runup 8 gives about 524 lb-ft, still
   // above the 460 the test needs. 9718's student read lower (372 to 388 lb-ft), having moved the
   // power levers in between.
   max: 101.5,
   fade: 2.36,
   ittDrift: { from: 608, over: 60 },
-  // HIGH IDLE to LOW IDLE on the condition levers takes about 8 seconds (the user's sim
-  // notes, 2026-11-08), slower than a power lever pulled back (9718's 86.1 to 74.9 in 2 s).
+  // HIGH IDLE to LOW IDLE on the condition levers takes about 8 seconds (sim
+  // notes), slower than a power lever pulled back (9718's 86.1 to 74.9 in 2 s).
   n1: { rate: 2.85, runRate: 4, k: 0.9, decelTau: 1.5, idleDropTau: 2.7 },
   tau: 3,
   // Np close behind N1 under the governor: 9718's power up read N1 76.2, 82.4, 86.2 and Np
@@ -251,7 +251,7 @@ const GEN = { itt: 45, ff: 8, tau: 3 };
 // The props. FEATHER: Np falls toward 400 rpm (9718 opened on both props feathered at low idle,
 // 395 and 415 rpm, with torque up at 266 and 247 lb-ft) about as 9718's autofeathering props
 // fell (1328, 1248, 1114 rpm 2 s apart; 1564 to 1100 in 10 s): a 14-second time constant, made
-// 11 since the user found the sim's autofeather slightly faster (notes, 2026-11-08). The
+// 11 since the sim's autofeather runs slightly faster (sim notes). The
 // primary governor check, the levers at the feather detent, holds Np near 1710 (9737's 1704;
 // FTI 1600 to 1800) at the same power, so torque rises (611 to 773 lb-ft). The overspeed
 // governor, its test switch held, stops Np at 2000 (the FTI's 1900 to 2100; no clip shows it).
@@ -259,13 +259,13 @@ const PROP = {
   feathered: 400,
   featherTau: 11,
   // Feathered by hand (Runup 4), held 3 s: below 800 rpm by then (about 670), as the FTI's check
-  // needs (the user, 2026-11-30). No clip shows a hand feather.
+  // needs. No clip shows a hand feather.
   manualTau: 4,
   featherTrq: 150, // lb-ft a feathered prop adds at low idle, fading out by 67 % N1
   detent: 1710,
   overspeed: 2000,
   // Where a failed overspeed governor lets Np go with the test switch held: 2350 rpm, as the
-  // sim showed it (the user, 2026-11-08), past the primary governor's 2200 (NATOPS §2.8.3).
+  // sim showed it, past the primary governor's 2200 (NATOPS §2.8.3).
   osgFailed: 2350,
 };
 
@@ -277,7 +277,7 @@ const PROP = {
 // the left, 235 and 214 on the right; FTI 410 ±50 and 200 ±40).
 // Each engine's two torque switches are drawn afresh for every autofeather test, within the
 // FTI's tolerances: a normal distribution cut off at the tolerance, its standard deviation half
-// the tolerance, so values near 410 and 200 come up most (the user, 2026-11-04). An unfeathering
+// the tolerance, so values near 410 and 200 come up most. An unfeathering
 // engine's switch resets 35 lb-ft above where it tripped (9718's 225 and 260; a guess).
 const AUTO = { arm: 410, armTol: 50, feather: 200, featherTol: 40, reset: 35 };
 const truncNormal = (mean, tol, rand = Math.random) => {
@@ -354,8 +354,8 @@ const BLEED = {
 // 28.2 V and 0 A charged (9719, 9741).
 //
 // The generators SHARE one load, split evenly between those on line (IMG_9716: the right alone
-// 0.75, then 0.38 and 0.39 the moment the left joins, the total unchanged; the user's reading,
-// 2026-11-03). The load is the bus's own plus what the battery is owed, which grows with every
+// 0.75, then 0.38 and 0.39 the moment the left joins, the total unchanged; a sim reading).
+// The load is the bus's own plus what the battery is owed, which grows with every
 // second a battery start runs its starter. Two clips fix both: 9716's 25.5 s of starter left
 // one generator at 0.75, 9714's 42 s at 1.00, the end of the gauge; so about 0.36 for the bus
 // through a start and 0.0152 for each starter-second. (Later, with more switched on, 9718 and
@@ -363,11 +363,11 @@ const BLEED = {
 // the starts.) It is not the engine's speed: N1 is raised to carry a high load, not the reverse.
 // A generator carrying the other engine's start reads 1.00 (9715). The battery is owed for every
 // second its starter ran, generator-assisted or not: 9716's is a battery start, and that the
-// FTI's assisted left start leaves the same is the user's reading of it (2026-11-04: about 0.75
+// FTI's assisted left start leaves the same is a reading of it (about 0.75
 // with the right generator on after the left start, 0.38 a side once the left joins). Paid back
 // from the moment a generator is on line, on a 19-second time constant, so a lone generator
-// after a 23 to 29 s start is below .5 (Start step 10) about 20 s after it came on (the user's
-// figure, 2026-11-05). That overrides 9716, whose total held 0.75 to 0.77 for the 20 s it
+// after a 23 to 29 s start is below .5 (Start step 10) about 20 s after it came on (a sim
+// figure). That overrides 9716, whose total held 0.75 to 0.77 for the 20 s it
 // showed after the generator came on, the ammeter pegged throughout; no clip times the fall
 // (filming-list.md item 1).
 const ELEC = {
@@ -381,7 +381,7 @@ const ELEC = {
 };
 
 // After Start 2: with its PRESS FOR VOLTS pushbutton pressed, each volt-loadmeter reads its bus
-// voltage (NATOPS §2.10.5), 28.25 ±0.8 V (ME FTI, After Start 2; the user, 2026-11-04: the gauges
+// voltage (NATOPS §2.10.5), 28.25 ±0.8 V (ME FTI, After Start 2; the gauges
 // should read 28.25). The button is held in the aircraft; here a click holds it 3 seconds (the
 // user).
 const VOLTS = { reads: '28.25', held: 3 };
@@ -392,8 +392,8 @@ const VOLTS = { reads: '28.25', held: 3 };
 const HEAT_LOAD = { pitot: 0.04, stall: 0.02, lip: 0, vent: 0.03, wshld: 0.1 };
 
 // Chaos (t44cFaults.js): the faults drawn so far on this card, each `{ id, params, seen }`, as
-// many at once as the chaos slider draws (at 100 percent, one on every step that has any; the
-// user, 2026-11-08). `drawn` is a fault's parameters while it is drawn at all. A light that
+// many at once as the chaos slider draws (at 100 percent, one on every step that has any).
+// `drawn` is a fault's parameters while it is drawn at all. A light that
 // fails to come on is dark from the start; one that stays lit is lit only once the fault is
 // `seen`, when it should have gone out.
 const faultsOf = (state) => state.faults || [];
@@ -426,8 +426,7 @@ export function faultSeen(state) {
   let changed = false;
   const next = list.map((f) => {
     // A fault with an `at` is not tested until that control has gone in (`faultsAt`): Engine
-    // Runup 5's short HIGH IDLE is otherwise true at LOW IDLE, before the levers move (the user,
-    // 2026-11-10).
+    // Runup 5's short HIGH IDLE is otherwise true at LOW IDLE, before the levers move.
     if (f.seen || (f.at && !f.armed)) return f;
     const def = faultById(f.id);
     if (!(def && def.when && def.when(state, f.params))) return f;
@@ -441,7 +440,7 @@ export function faultSeen(state) {
 const engineFx = (state, side) => {
   const fx = {};
   // Only while the left starter is in: before it, the right generator's own battery payback
-  // would show it before the left start (the user's 640, 2026-11-10).
+  // would show it before the left start (640).
   if (side === 'R' && drawn(state, 'sl-itt-rise') && state.engines.L.starter !== 'off') fx.ittAdd = 290;
   const mf = drawn(state, 'er-mf-nofeather');
   if (mf && mf.side === side) fx.noManualFeather = true;
@@ -613,8 +612,7 @@ export function input(state, event) {
       f.open = event.xfeed === 'open';
     }
     if (event.boost) f.boost = { ...f.boost, ...event.boost };
-    // Both boost pumps on again: the valve closes and FUEL CROSSFEED goes out (the user,
-    // 2026-11-04).
+    // Both boost pumps on again: the valve closes and FUEL CROSSFEED goes out.
     if (f.boost.L && f.boost.R) f.open = false;
     if (event.boost && Object.values(event.boost).includes(false)) f.openT = 0;
     // Chaos: a transfer pump that does not flicker its light.
@@ -989,10 +987,10 @@ export function step(state, dt) {
 const whole = (v) => String(Math.round(v));
 const pos = (v) => String(Math.max(0, Math.round(v)));
 export function readouts(state) {
-  // Before Start 8: the gauges come on with the battery (the user's sim notes, 2026-11-08). The
+  // Before Start 8: the gauges come on with the battery. The
   // oxygen supply gauge is taken as a direct-reading one and shows throughout. The battery
   // voltmeter and ammeter are on the hot battery bus and show throughout too, so the boost pumps'
-  // draw is read before the battery is on (the user, 2026-11-10).
+  // draw is read before the battery is on.
   if (state.elec.battery === false) {
     return { L: {}, R: {}, S: { oxygen: String(BLEED.oxygen) },
       B: { volts: state.elec.volts.toFixed(1), amps: whole(state.elec.amps) } };
@@ -1006,7 +1004,7 @@ export function readouts(state) {
       trq: pos(e.trq),
       np: pos(e.np),
       n1: Math.max(0, e.n1).toFixed(1),
-      // The failed gauge reads 0 only through that engine's own start (the user, 2026-12-04).
+      // The failed gauge reads 0 only through that engine's own start.
       ff: e.scenario === 'ffGauge' && state.starting === side ? '0' : pos(e.ff),
       oilT: whole(e.oilT),
       oilP: pos(e.oilP),
@@ -1173,10 +1171,10 @@ const AUX_TEST = 1;
 
 // Whether the engines have stopped changing, so the clock can rest. A running engine never has:
 // its fuel quantity goes down.
-// The DIM knob's check (the user, 2026-11-08): from full bright the lights fade evenly to out,
+// The DIM knob's check: from full bright the lights fade evenly to out,
 // come back evenly to full bright, and do it once more, DIM_SWEEP seconds each way. The lit
 // lights' level now, 1 full bright to 0 out.
-const DIM_SWEEP = 0.625; // so one cycle, out and back, is 1.25 s (the user, 2026-11-11; 2.5 s before)
+const DIM_SWEEP = 0.625; // so one cycle, out and back, is 1.25 s (2.5 s before)
 const DIM_CHECK = 4 * DIM_SWEEP;
 export const annLevel = (state) => {
   const d = state.t - (state.dimFrom ?? -Infinity);
@@ -1234,8 +1232,8 @@ export const bothRunning = (state) => !!state && SIDES.every((side) => {
 // Engine Runup 6, 7 and 8, the levers moved as the FTI's action moves them (ME FTI §F104,
 // t44cNormals.js). 6: the power levers set a little under 1900 rpm, the test switch held, then
 // the power levers again: up until Np stops rising in the 1900 to 2100 range while torque and
-// ITT go on climbing, then back to 1900 rpm and the switch released (the user's order,
-// 2026-11-04). 7: props to the feather detent and back. 8: the condition levers to LOW IDLE
+// ITT go on climbing, then back to 1900 rpm and the switch released (in this order).
+// 7: props to the feather detent and back. 8: the condition levers to LOW IDLE
 // (about 524 lb-ft at the 1900 rpm setting), power advanced only if a torque is below 460; then
 // each power lever eased back at 9718's pace (about 1 % N1 a second, 12 lb-ft a second) until
 // its light flashes, and held there while its prop feathers below 800 rpm, the left advanced to 500 lb-ft again, and the right only
@@ -1244,7 +1242,7 @@ export const bothRunning = (state) => !!state && SIDES.every((side) => {
 const below800 = (side) => (s) => s.engines[side].np < 800;
 const FOUR = ['LH AUTO IGNITION ARMED', 'RH AUTO IGNITION ARMED', 'LH AUTOFEATHER ARMED', 'RH AUTOFEATHER ARMED'];
 const fourLit = (s) => FOUR.every((w) => lights(s).includes(w)) && !SIDES.some((side) => s.engines[side].feathering);
-// The gauges ringed as the checks run (the user, 2026-11-04): in the overspeed governor check
+// The gauges ringed as the checks run: in the overspeed governor check
 // Np until it stops rising, then ITT and torque until the power comes back, then none; in the
 // autofeather test torque as each power lever comes back, until that light flashes, then Np
 // a second after it starts flashing, through the feather and back, and none once both power
@@ -1263,7 +1261,7 @@ const OSG_UP = [
 ];
 // Before Start 10: the FIRE DETECTION switch at a test position for the FTI's 3 seconds, then
 // OFF; FAULT WARNING flashes until it is pressed after. One turn, not the three zones: the
-// poster's knob cannot be turned through them (the user, 2026-11-05).
+// poster's knob cannot be turned through them.
 const FIRE_TEST = [
   { do: [{ fireZone: 1 }, { faultWarn: true }] }, { wait: 3 },
   { do: [{ fireZone: 0 }] },
@@ -1274,15 +1272,15 @@ const PRIMARY_GOV = [
   { do: [{ side: 'both', prop: 'fwd' }] },
 ];
 // Runup 4: the props back to full forward 3 s after the click, so Np turns and rises from
-// there (the user, 2026-11-30).
+// there.
 const MANUAL_FEATHER = [
   { do: [{ side: 'both', prop: 'feather' }] },
   { wait: 3 },
   { do: [{ side: 'both', prop: 'fwd' }] },
 ];
 const flashing = (side) => (s) => s.engines[side].feathering;
-// Run at half the time it took at 9718's pace (84 s from the power lever click; the user,
-// 2026-11-30): the levers eased back at 5 % N1 a second and the pauses halved. The ENG AUTO
+// Run at half the time it took at 9718's pace (84 s from the power lever click):
+// the levers eased back at 5 % N1 a second and the pauses halved. The ENG AUTO
 // IGN switches are the student's click after it (Runup 8 h), then the generator load.
 const AF_RATE = 5;
 const AUTOFEATHER_TEST = [
@@ -1371,7 +1369,7 @@ export const STEP_EVENTS = {
     er4: [{ script: MANUAL_FEATHER }],
     'er5:Condition Lever': [{ side: 'both', cond: 'high' }],
     // 6: the test switch held, then the power levers up into the overspeed governor. HIGH IDLE
-    // leaves the props under 1900 rpm, so b needs no lever of its own (the user, 2026-11-08).
+    // leaves the props under 1900 rpm, so b needs no lever of its own.
     er6: [{ side: 'both', osgTest: true }],
     'er6#3': [{ script: OSG_UP }],
     er7: [{ script: PRIMARY_GOV }],
@@ -1416,14 +1414,14 @@ export const gateOf = (stepId, procedure) => GATED.has(stepId)
 
 export function gate(state, stepId, piece, procedure) {
   // A watched piece (`:<piece>`): only Engine Runup 8's generator load and the ENG AUTO IGN
-  // switches going off are held, until the autofeather test is over (the user, 2026-11-19).
+  // switches going off are held, until the autofeather test is over.
   if (piece && piece.startsWith(':')) {
     return stepId === 'er8' && state.script && state.script.steps === AUTOFEATHER_TEST
       && (piece === ':Generator Load' || piece === ':Autoignition')
       ? 'The autofeather test is still running.' : null;
   }
   // Abnormal Start 3, "Starter - Off (at 40 seconds)": by the starter's own time, not the
-  // student's clock (the user, 2026-11-04).
+  // student's clock.
   if (procedure === 'abnormal-start') {
     const s = state.starting && state.engines[state.starting];
     if (stepId !== 'as3' || !s || s.starter === 'off') return null;
@@ -1444,7 +1442,7 @@ export function gate(state, stepId, piece, procedure) {
       if (piece && /stable/.test(piece)) {
         return e.lit && e.n1 > 50 ? null : `N1 is ${pct(e.n1)}: not yet stable above 50 percent.`;
       }
-      // Light-off is the moment ITT reads above the 30 °C it sat at (the user, 2026-11-04).
+      // Light-off is the moment ITT reads above the 30 °C it sat at.
       return e.lit && Math.round(e.itt) > AMBIENT ? null : 'There is no light-off on the ITT gauge.';
     case 'sr6': case 'sl18':
       return e.lit && e.n1 > 50 ? null : `N1 is ${pct(e.n1)}. The starter goes off when N1 is greater than 50 percent.`;

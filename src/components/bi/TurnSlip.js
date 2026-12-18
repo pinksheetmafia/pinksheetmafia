@@ -4,7 +4,7 @@ import { turnRate } from './biModel';
 // The turn needle right of the ESIS (NATOPS §2.15.9, a vacuum instrument), drawn as the aircraft has
 // it (IMG_9723): the needle is a plain white rectangle; the shape above it is the fixed white index, a
 // wide top narrowing to a neck the needle's width. A standard rate turn lays the needle over until the
-// top corner of its far side just meets the bottom corner of the neck (the user). The ball is not
+// top corner of its far side just meets the bottom corner of the neck. The ball is not
 // drawn: the model has no yaw. The ME FTI §204.1 fine-tunes the ESIS's bank with the needle.
 
 const PIVOT = [100, 132];

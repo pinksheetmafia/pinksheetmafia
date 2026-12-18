@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 // Zoom for the navigation maps (site feedback, 2026-12-17): − and + beside Hide map, a step of √2
 // a press, and a pinch over the map, a trackpad's (a wheel event with ctrlKey; Safari's gesture
 // events) or two fingers on a touch screen, from twice as far out to eight times in. A pinch zooms
-// about the point under it, and zoomed in the map is dragged to look about (the user: anywhere,
+// about the point under it, and zoomed in the map is dragged to look about (anywhere,
 // not only round the aircraft); two fingers pan it as they pinch. A plain scroll or one finger
 // still scrolls the page, and a drag on the aircraft while paused still moves it. Back at the
 // usual scale the map takes its own centre again; a new task or a jump the student did not make
@@ -144,7 +144,7 @@ export function useMapZoom() {
     if (host.current) host.current.classList.toggle('inav-map-pannable', view.zoom > 1);
   }, [view.zoom]);
 
-  // Zoomed in, the map back on the aircraft (the user: whenever the task changes or the aircraft
+  // Zoomed in, the map back on the aircraft (whenever the task changes or the aircraft
   // is put somewhere other than by the student). Read off the drawn aircraft, so call it after
   // the render that moved it.
   const recentre = useCallback(() => {

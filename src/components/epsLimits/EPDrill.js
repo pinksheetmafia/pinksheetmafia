@@ -348,7 +348,7 @@ function Instructions({ hasPanel, hasBand, hasLeft, hasNWC, hasModes, hasWatch, 
 // Primary's switch between its EP lists and the Quadfold: a line with a dot per set, the
 // chosen one filled. Styled as `.epl-modes`, copied from TW4Cockpit.js's inline styles.
 // The switch between a page's lists (EPs, Hollywood, SSE Cases): a dropdown under the page's
-// title. It was a row of dots under the buttons, and students missed it (the user, 2026-11-03).
+// title. It was a row of dots under the buttons, and students missed it.
 function ModeSelect({ sets, current, onPick }) {
   return (
     <label className="epl-modes-select">
@@ -526,11 +526,11 @@ function Drill({
   const parts = useRef({});
   // The pieces of a `watch` step clicked so far, by step id; see watchClick.
   const watched = useRef({});
-  // Wrong clicks in a row; the second rings the control as Hint does (every school, the user,
-  // 2026-11-19). Any click that is taken starts the count again.
+  // Wrong clicks in a row; the second rings the control as Hint does (every school).
+  // Any click that is taken starts the count again.
   const misses = useRef(0);
-  // A click for the step after a yellow one leaves that step yellow and goes on (every cockpit;
-  // the user, 2026-11-19): these are the steps left so, which the open step no longer comes back
+  // A click for the step after a yellow one leaves that step yellow and goes on (every cockpit):
+  // these are the steps left so, which the open step no longer comes back
   // to. Primary does the same in TW4Cockpit.js.
   const leftOpen = useRef(new Set());
   // The yellow step a click would leave, committed only once the click is taken (`taken`).
@@ -562,7 +562,7 @@ function Drill({
   // nothing. In Simple Mode there are no gauges to read, so nothing is locked.
   const [unlocked, setUnlocked] = useState(false);
   const locked = recognize && full && !isGameActive && !unlocked;
-  // Play (EP recognition, the user, 2026-12-04): the drill does the EP itself, one step at a
+  // Play (EP recognition): the drill does the EP itself, one step at a
   // time: the control ringed as Hint rings it, then filled as Skip fills it, the engine told as
   // a click would tell it. `playing` is { phase: 'lead' | 'ring' | 'fill', paused }; see the
   // effect after `skip`.
@@ -609,7 +609,7 @@ function Drill({
   // A procedure that only carries on from another (`engine.follows`: the T-44C's Abnormal
   // Start) runs the model only when that one sent the student to it, as a detour or by an
   // abort (`viaAbort`). Opened from the EP list it is an EP like the rest, no live cockpit
-  // (the user, 2026-11-14).
+  //.
   const viaAbort = useRef(null);
   const abortFrom = useRef(null); // the list position the abort was made from
   useEffect(() => {
@@ -733,7 +733,7 @@ function Drill({
   useEffect(() => () => clearTimeout(advanceRef.current), [isGameActive]);
 
   // A read checklist starts clean each time it is opened: what was skipped or clicked on one is
-  // not carried to the next (the user, 2026-10-30). A typed EP keeps its boxes, as Primary's do.
+  // not carried to the next. A typed EP keeps its boxes, as Primary's do.
   const go = (nextPos, detourId = null) => {
     viaAbort.current = null;
     abortFrom.current = null;
@@ -1084,7 +1084,7 @@ function Drill({
     setForkHint(null);
   };
   // A step no control on the poster performs (`tap`, EP recognition): the line itself is the
-  // control, clicked on the card (the user, 2026-12-04: no button for every step). It fills the
+  // control, clicked on the card (no button for every step). It fills the
   // open step if it is that step, and is a wrong click on the open step if not.
   const tapStep = (row) => {
     if (locked || playing) return;
@@ -1275,7 +1275,7 @@ function Drill({
 
   const reset = () => {
     // Reset on a procedure a start sent the student to (Abnormal Start) goes back to that
-    // start, from its beginning, and the detour is gone (the user, 2026-11-14).
+    // start, from its beginning, and the detour is gone.
     const back = isGameActive ? null : detour ? pos : viaAbort.current === ep.id ? abortFrom.current : null;
     if (back !== null) {
       const start = eps[order[back]];
@@ -1535,7 +1535,7 @@ function Drill({
 
   // `crew` (the T-44C's Hollywood checklists): a box the card's height on its left while the open
   // step is the left seat's or the pilot flying's, on its right for the right seat's or the pilot
-  // monitoring's, and one under the card for the observer's (the user, 2026-11-11). Drawn outside
+  // monitoring's, and one under the card for the observer's. Drawn outside
   // the card's own box, so nothing on the page moves.
   const crewStep = crew && read ? nextOpen() : null;
   const crewWho = crewStep ? (crewStep.who || '').split(/[,/]/).map((w) => w.trim()) : [];
@@ -1603,7 +1603,7 @@ function Drill({
           );
         }
         // `shown`: a step printed on the card rather than recalled (EP recognition's steps that
-        // are not memory items, the user, 2026-12-04); a click or Skip still marks it done.
+        // are not memory items); a click or Skip still marks it done.
         // A `tap` step is clicked on the card itself (see `tapStep`), and Hint rings it there.
         if (row.shown) {
           const tap = row.tap && !locked && !off ? () => tapStep(row) : null;
@@ -1756,8 +1756,8 @@ function Drill({
                   onClose={() => setOpenAction(null)} />
               )}
             </div>
-            {/* EP recognition moves between cards with its own Random EP and Stage (the user,
-                2026-12-04), so it has no Previous/Next and no order. */}
+            {/* EP recognition moves between cards with its own Random EP and Stage, so
+                it has no Previous/Next and no order. */}
             {showTools && !recognize && (
               <div className="navigation-buttons">
                 <button type="button" onClick={() => go(detour ? pos : pos - 1)} disabled={!detour && pos === 0}>Previous</button>

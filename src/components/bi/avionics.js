@@ -29,7 +29,7 @@ const NAV_CURSOR = ['source', 'brg1', 'brg2'].flatMap((list) => usable(list).map
 const PRESETS = ['VOR1', 'VOR2', 'TCN'];
 
 // The REFS menu's values: their keys (Figs. 20.3-4 and 20.3-5), a click of the knob, and the value
-// each holds until set, on (cyan) or not (the user's, 2026-12-12).
+// each holds until set, on (cyan) or not.
 export const REFS = [
   { id: 'VT', key: 'L1', step: 1, first: 102, on: true, label: 'VT' },
   { id: 'V2', key: 'L2', step: 1, first: 102, label: 'V2' },

@@ -632,7 +632,7 @@ export const FTI = {
 // Each procedure cut to its numbers, in the order they are flown, for chair flying: a terse
 // label and the FTI's own figure (every value is a figure from the procedure's text above, and
 // the test checks it is). The procedure's section is the source.
-// The numbers said with each procedure, as the user laid them out (2026-10-25): feet as ',
+// The numbers said with each procedure, laid out: feet as ',
 // thousands with commas, speeds in KIAS, power as torque, spacing in WTD. Each figure is in the
 // procedure's own steps above, except a row with a third entry, which names where it is from.
 const ROTATE_GUST = 'FAM FTI §505 — Takeoff, note, p. 5-7';
@@ -740,8 +740,8 @@ export const FTI_NUMBERS = {
   ],
 };
 
-// What is said aloud through each procedure, after its numbers, as the user wrote it
-// (2026-10-25), a line at a time. A line in brackets or parentheses is a reminder or a cue,
+// What is said aloud through each procedure, after its numbers, written
+// a line at a time. A line in brackets or parentheses is a reminder or a cue,
 // shown and not said. The spin's are made in the engine (its altitude, airspeed and way round
 // change each spin); the takeoff's and the pattern PEL's are their own calls.
 export const FTI_CALLOUTS = {
