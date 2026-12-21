@@ -445,7 +445,7 @@ export const TOOL_PAGES = [
   '/nife/docs', '/nife/eps-limits', '/nife/eps-limits/limits', '/nife/briefs', '/nife/briefs/told',
   '/primary/about', '/primary/eps-limits', '/primary/eps-limits/limits', '/primary/docs',
   '/primary/briefs', '/primary/briefs/told', '/primary/courserules', '/primary/courserules/tw5', '/primary/practice', '/primary/inav',
-  '/primary/systems', '/primary/systems/prop', '/primary/systems/oil', '/primary/systems/elec',
+  '/primary/systems', '/primary/systems/engine', '/primary/systems/prop', '/primary/systems/oil', '/primary/systems/elec',
   '/primary/systems/obogs', '/primary/systems/fuel', '/primary/jetlog',
   '/t44c/about', '/t44c/eps-limits', '/t44c/eps-limits/limits', '/t44c/eps-limits/hollywood',
   '/t44c/eps-limits/cases', '/t44c/docs', '/t44c/briefs', '/t44c/briefs/told', '/t44c/practice',

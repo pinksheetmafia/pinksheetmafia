@@ -8,6 +8,7 @@ import { SYSTEM_TABS } from './systemTabs';
 // chunk, so opening one system doesn't download the other five.
 const DIAGRAMS = {
   hyds: lazy(() => import('./hyds/T6BHydraulicDiagram')),
+  engine: lazy(() => import('./engine/T6BEngineDiagram')),
   prop: lazy(() => import('./prop/T6BPropDiagram')),
   oil: lazy(() => import('./oil/T6BOilDiagram')),
   elec: lazy(() => import('./elec/T6BElectricalDiagram')),
@@ -20,15 +21,15 @@ const TABS = SYSTEM_TABS.map(t => ({ ...t, Diagram: DIAGRAMS[t.id] }));
 function Systems() {
   const { tab } = useParams();
   const navigate = useNavigate();
-  // Fall back to the first system for a missing *or* unrecognized :tab, so a bad URL
+  // Fall back to the first listed system for a missing *or* unrecognized :tab, so a bad URL
   // never renders a nav bar over an empty page.
-  const active = TABS.find(t => t.id === tab) || TABS[0];
+  const active = TABS.find(t => t.id === tab) || TABS.find(t => !t.unlisted);
   const { Diagram } = active;
 
   return (
     <div>
       <div className="sub-navbar sub-navbar--scrollable" style={{ marginBottom: 0 }}>
-        {TABS.map(({ id, label }) => (
+        {TABS.filter(t => !t.unlisted || t.id === active.id).map(({ id, label }) => (
           <span
             key={id}
             className={active.id === id ? 'active' : ''}

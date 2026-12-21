@@ -10,7 +10,7 @@
 // not the NIFE ones. A school the list does not know is offered everything rather than
 // nothing, since an empty dropdown is a dead end.
 //
-// The six systems come from SYSTEM_TABS so a seventh system is added in one place.
+// The systems come from SYSTEM_TABS so a new one is added in one place.
 
 import { SYSTEM_TABS } from '../systems/systemTabs';
 
@@ -22,7 +22,7 @@ const TW4 = [
   { path: '/primary/briefs', label: 'Briefs and TOLD' },
   { path: '/primary/jetlog', label: 'Jet log' },
   { path: '/primary/docs', label: 'Documents' },
-  ...SYSTEM_TABS.map((t) => ({ path: `/primary/systems/${t.id}`, label: `${t.label} diagram` })),
+  ...SYSTEM_TABS.filter((t) => !t.unlisted).map((t) => ({ path: `/primary/systems/${t.id}`, label: `${t.label} diagram` })),
 ];
 
 const NIFE = [

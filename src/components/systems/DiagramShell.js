@@ -46,8 +46,9 @@ const gridStyle = { display: 'grid', maxWidth: 'calc(50% - 4px)', minWidth: 0 };
  * briefing — everything BriefingModal takes except `tab`/`onClose`: the four data objects
  *            plus its optional conditionalSteps / sortMemoryFirst / valueMinWidth.
  * sims     — [{ active, onClick, label, kind: 'warn'|'caution', col?, row?, bg? }].
- *            The label renders as `Sim ${label}`. col/row place a button in the 2-column
- *            grid — hyds and fuel both have three sims, so one row is short and the odd
+ *            The label renders as `Sim ${label}`. col/row place a button in the grid, two
+ *            columns wide unless a col asks for more (engine: six sims in two rows) — hyds
+ *            and fuel both have three sims, so one row is short and the odd
  *            button gets pinned right. `bg` overrides just the lit background, for a fault
  *            whose own line color says more than the severity amber does.
  * keyframes — CSS string of the diagram's own fluid-line animations, injected once at
@@ -63,6 +64,8 @@ export default function DiagramShell({ briefing, sims = [], keyframes, children 
   // Stable identity so a memoized BriefingModal can bail out of the host diagram's
   // re-renders — fuel commits simulation state at 20 Hz behind an open modal.
   const closeBriefing = useCallback(() => setBriefingTab(null), []);
+  // Two columns unless a diagram places a button in a third (engine: six sims, two rows).
+  const simCols = Math.max(2, ...sims.map(x => x.col || 0));
   const body = typeof children === 'function'
     ? children({ openBriefing: setBriefingTab })
     : children;
@@ -110,7 +113,11 @@ export default function DiagramShell({ briefing, sims = [], keyframes, children 
           {/* RIGHT — sim fault buttons. A lone button gets the full column rather than
               being squeezed into half of a two-column grid (prop). */}
           {sims.length > 0 && (
-            <div style={{ ...gridStyle, gridTemplateColumns: sims.length > 1 ? '1fr 1fr' : '1fr', gap: 6 }}>
+            <div style={{
+              ...gridStyle, gap: 6,
+              gridTemplateColumns: sims.length > 1 ? `repeat(${simCols}, 1fr)` : '1fr',
+              maxWidth: simCols > 2 ? 'calc(66% - 4px)' : gridStyle.maxWidth,
+            }}>
               {sims.map(({ active, onClick, label, kind = 'caution', col, row, bg }) => {
                 const k = SIM_KINDS[kind];
                 return (
