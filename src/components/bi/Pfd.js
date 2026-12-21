@@ -184,7 +184,8 @@ function Airspeed({ ias, accel, bug, iss, vspeeds }) {
   const PXK = 3.4;
   const y = (k) => CY - (k - ias) * PXK;
   const ks = [];
-  for (let k = Math.ceil((ias - 42) / 5) * 5; k <= ias + 42; k += 5) ks.push(k);
+  // The scale begins at zero: no speed is below it.
+  for (let k = Math.max(0, Math.ceil((ias - 42) / 5) * 5); k <= ias + 42; k += 5) ks.push(k);
   const trend = accel * 10;
   return (
     <g>
@@ -664,7 +665,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
       <rect x={150} y={12} width={300} height={30} fill={NAVY} />
       {fgs && <ModeBand fgs={fgs} />}
       <Adi nose={s.nose} bank={s.bank} fd={fgs && fgs.bars} />
-      <Airspeed ias={s.ias} accel={s.accel} bug={iasBug} iss={wow ? 0 : issOf(s)} vspeeds={av ? av.vspeeds : null} />
+      <Airspeed ias={s.ias} accel={s.accel} bug={iasBug} iss={wow ? -1000 : issOf(s)} vspeeds={av ? av.vspeeds : null} />
       <Altitude alt={s.alt} bug={altBug} alert={!!min} vnavAlt={vnavAlt} />
       <Vsi vs={s.vsi} />
       {nav && vdev !== undefined && <Glideslope gs={vdev} fms={fmsNav} />}
