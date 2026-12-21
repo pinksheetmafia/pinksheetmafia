@@ -571,7 +571,7 @@ describe('the pilot route list', () => {
     expect(Math.abs(x.hit.rad - bearing(crp, placeIn(f, lookup('CRP05'))))).toBeLessThan(0.5);
     expect(x.hit.dist).toBeCloseTo(distance(at.ac, placeIn(f, lookup('CRP05'))) + 45 - 33.8, 0);
     expect(screen(st, at).join('|')).toMatch(/45\.0/);
-    expect(fmsRoute(st, at).fix.radius).toBe(45);
+    expect(fmsRoute(st, at).fixes[0].radius).toBe(45);
     // The radial to CRP07 (CRP 156/60) crosses the plan at CRP07 or before it.
     const rad = Math.round(bearing(crp, placeIn(f, lookup('CRP07'))));
     st = press(st, at, ...String(rad).padStart(3, '0').split(''), 'L2');
@@ -580,17 +580,22 @@ describe('the pilot route list', () => {
     st = press(st, at, 'L4');
     expect(fmsFix(st, at).by.kind).toBe('abeam');
     expect(fmsFix(press(st, at, 'CLR', 'L2'), at).hit).toBeNull();
-    expect(press(st, at, 'CLR', 'L1').fix).toBeNull();
+    expect(press(st, at, 'CLR', 'L1').fixes[0].ref).toBeNull();
   });
-  test('a runway or a visual approach\'s RX point is known once it is in the legs', () => {
+  test('RW and RX alone are the destination\'s; a distance circle is drawn with no crossing; two FIX pages', () => {
     const none = press(fmsInit({ date: DAY }), ctx, 'IDX', 'R3', 'RX13', 'L1');
     expect(none.err).toBe('NOT IN DATA BASE');
-    let st = fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', dest: 'KNGW', appr: 'VIS KNGW 13' });
-    expect(st.act.legs.map((g) => g.id)).toEqual(expect.arrayContaining(['RX13', 'RW13']));
-    st = press(st, ctx, 'IDX', 'R3', 'RX13', 'L1');
-    expect(st.fix).toBe('RX13');
-    st = press(st, ctx, 'DIR', 'RW13', 'L1');
+    let st = fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', dest: 'KNGW' });
+    st = press(st, ctx, 'IDX', 'R3', 'RW13', 'L1', '1', 'L3', 'NEXT', 'RW31', 'L1', '1', 'L3');
     expect(st.err).toBeNull();
-    expect(st.mod.legs.map((g) => g.id)).toContain('RW13');
+    const { fixes } = fmsRoute(st, ctx);
+    expect(fixes.map((x) => x.radius)).toEqual([1, 1]);
+    expect(distance(fixes[0].ref, placeIn(f, runway('KNGW', '13')))).toBeLessThan(0.01);
+    expect(distance(fixes[1].ref, placeIn(f, runway('KNGW', '31')))).toBeLessThan(0.01);
+    expect(fmsRead(st, ctx).pageNo).toBe('2/2');
+    st = press(st, ctx, 'DIR', 'RX13', 'L1');
+    expect(st.mod.legs.map((g) => g.id)).toContain('RX13');
+    st = press(fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', dest: 'KNGW' }), ctx, 'IDX', 'R3', 'KNGW', 'L1', '2', 'L3');
+    expect(fmsRoute(st, ctx).fixes[0].radius).toBe(2);
   });
 });

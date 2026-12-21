@@ -450,19 +450,19 @@ function RouteMap({ route, places, s, range }) {
       ))}
       {/* A FIX INFO fix: a small green circle round the reference, a dashed green line to a
           small white circle on the plan; a distance fix is a green circle of that radius. */}
-      {route && route.fix && (() => {
-        const [rx, ry] = xy(route.fix.ref);
-        const [fx, fy] = xy(route.fix.at);
+      {route && (route.fixes || []).map((x, n) => {
+        const [rx, ry] = xy(x.ref);
+        const [fx, fy] = x.at ? xy(x.at) : [0, 0];
         return (
-          <g fill="none" strokeWidth={2}>
-            {route.fix.radius
-              ? <circle cx={rx} cy={ry} r={route.fix.radius * k} stroke={GREEN} />
+          <g key={`fix${n}`} fill="none" strokeWidth={2}>
+            {x.radius
+              ? <circle cx={rx} cy={ry} r={x.radius * k} stroke={GREEN} />
               : <path d={`M${rx.toFixed(1)} ${ry.toFixed(1)}L${fx.toFixed(1)} ${fy.toFixed(1)}`} stroke={GREEN} strokeDasharray="5 4" />}
-            {!route.fix.radius && <circle cx={rx} cy={ry} r={7} stroke={GREEN} />}
-            <circle cx={fx} cy={fy} r={5} stroke={W} />
+            {!x.radius && <circle cx={rx} cy={ry} r={7} stroke={GREEN} />}
+            {x.at && <circle cx={fx} cy={fy} r={5} stroke={W} />}
           </g>
         );
-      })()}
+      })}
       {route && route.points.filter((p) => near(p.at)).map((p, n) => {
         const [x, y] = xy(p.at);
         const color = p.to ? GREEN : W;

@@ -239,8 +239,18 @@ function inPlans(st, text) {
   const g = [...cur(st).legs, ...st.sec.legs].find((x) => x.id === text && x.lat != null && x.t !== 'hold');
   return g ? { id: g.id, lat: g.lat, lon: g.lon, kind: 'wp', decl: null } : null;
 }
+// RW13 and RX13 alone are the destination's: the runway, and the point 5 NM out on its
+// extended centreline (the visual approach's legs, fmsDb.js).
+function atDest(st, text) {
+  const m = st && text.match(/^R([WX])(\d\d[LRC]?)$/);
+  const dest = m && (cur(st).dest || st.sec.dest);
+  if (!dest) return null;
+  const g = apprLegs(`VIS ${dest} ${m[2]}`, null).find((x) => x.id === text);
+  return g ? { id: g.id, lat: g.lat, lon: g.lon, kind: 'wp', decl: null } : null;
+}
+const known = (st, text) => atDest(st, text) || lookup(text) || inPlans(st, text);
 function named(text, f, st) {
-  const hit = lookup(text) || inPlans(st, text);
+  const hit = known(st, text);
   if (hit) return hit;
   // A latitude and longitude (NATOPS Fig. 20.3-50: N3825.09W09331.32).
   const ll = text.match(/^([NS])(\d{2})(\d{2}(?:\.\d{1,2})?)([EW])(\d{3})(\d{2}(?:\.\d{1,2})?)$/);
@@ -565,6 +575,7 @@ const PAGE_COUNT = {
   DEP: (st) => Math.max(1, Math.ceil(Math.max(depLists(st).left.length, depLists(st).right.length) / 5)),
   ARR: (st) => Math.max(1, Math.ceil(Math.max(arrLists(st).left.length, arrLists(st).right.length) / 5)),
   MSG: () => 1,
+  FIX: () => 2,
   PILOTROUTES: (st) => Math.max(1, Math.ceil(routesOf(st).length / 8)),
 };
 const pagesOf = (st, ctx) => (PAGE_COUNT[st.page.id] ? PAGE_COUNT[st.page.id](st, ctx) : 1);
@@ -1312,9 +1323,14 @@ PAGES.GPSPOS = {
 // (RAD CROSS), where a distance from it does (DIS CROSS, the nearest crossing ahead), or the point
 // abeam it (ABEAM REF). For the fix: its radial and distance from the reference, its position,
 // and the distance and time to it along the plan. DELETE on RAD CROSS clears the fix, on REF the
-// page. ESTIMATE: where DIST and ETE are drawn, and that one fix is held at a time; FUEL is
-// not worked out.
-const fixRef = (st) => (st.fix ? lookup(st.fix) || inPlans(st, st.fix) : null);
+// page. A distance's circle is drawn on the map whether or not the plan crosses it. There are
+// two FIX pages ("A second Fix Page is available"), each with its own reference and fix.
+// ESTIMATE: where DIST and ETE are drawn, and that a page holds one fix at a time; FUEL is not
+// worked out.
+const NO_FIX = { ref: null, by: null };
+const fixSlot = (st, n) => (st.fixes || [])[n - 1] || NO_FIX;
+const setFix = (st, n, v) => { const fixes = [fixSlot(st, 1), fixSlot(st, 2)]; fixes[n - 1] = v; return { ...st, fixes }; };
+const fixRef = (st, n) => (fixSlot(st, n).ref ? known(st, fixSlot(st, n).ref) : null);
 // The plan ahead as segments in the frame, the first from the aircraft, each with the miles
 // flown before it.
 function planAhead(st, ctx) {
@@ -1332,11 +1348,11 @@ function planAhead(st, ctx) {
   }
   return out;
 }
-export function fmsFix(st, ctx) {
-  const r = fixRef(st);
+export function fmsFix(st, ctx, n = 1) {
+  const r = fixRef(st, n);
   if (!r) return null;
   const ref = placeIn(ctx.f, r);
-  const by = st.fixBy;
+  const { by } = fixSlot(st, n);
   let hit = null;
   if (by) {
     const u = by.kind === 'rad' ? unitOf(by.v) : null;
@@ -1377,14 +1393,16 @@ const eteText = (nm, gs) => {
 };
 PAGES.FIX = {
   view: (st, ctx) => {
-    const x = fmsFix(st, ctx);
+    const pg = st.page.n;
+    const x = fmsFix(st, ctx, pg);
     const h = x && x.hit;
     const ll = h ? latLonIn(ctx.f, h.at) : null;
-    const none = x && x.by && !h;
+    const none = x && x.by && x.by.kind !== 'dis' && !h;
+    const dis = x && x.by && x.by.kind === 'dis' ? x.by.v : null;
     return { title: cy('FIX INFO'), rows: [
-      { L: ' REF', l: st.fix || '-----' },
+      { L: ' REF', l: fixSlot(st, pg).ref || '-----' },
       { L: ' RAD CROSS', R: 'LAT CROSS ', l: h ? `${pad3(h.rad)}${DEG}` : `---${DEG}`, r: ll ? latText(ll.lat) : `---${DEG}--.--` },
-      { L: ' DIS CROSS', R: 'LON CROSS ', l: h ? h.dis.toFixed(1) : '---.-', r: ll ? lonText(ll.lon) : `----${DEG}--.--` },
+      { L: ' DIS CROSS', R: 'LON CROSS ', l: h ? h.dis.toFixed(1) : dis != null ? dis.toFixed(1) : '---.-', r: ll ? lonText(ll.lon) : `----${DEG}--.--` },
       { L: none ? [[' NO CROSSING', 'y']] : '', R: h ? 'DIST   ETE ' : '', l: '<ABEAM REF', r: h ? `${h.dist.toFixed(1)}  ${eteText(h.dist, ctx.gs)}` : '' },
       { C: 'DIRECT TO' },
       { L: ' CRS  DIST', R: 'ETE  FUEL ', l: x ? `${pad3(x.crs)}${DEG} ${x.dist.toFixed(1)}` : '', r: x ? `${eteText(x.dist, ctx.gs)}  ----` : '' },
@@ -1393,20 +1411,22 @@ PAGES.FIX = {
   lsk: (st, side, n) => {
     if (side !== 'L') return st;
     const text = st.scratch;
+    const pg = st.page.n;
+    const slot = fixSlot(st, pg);
     if (n === 1) {
-      if (text === 'DELETE') return used({ ...st, fix: null, fixBy: null });
+      if (text === 'DELETE') return used(setFix(st, pg, NO_FIX));
       if (!text) return st;
-      return lookup(text) || inPlans(st, text) ? used({ ...st, fix: text, fixBy: null }) : bad(st, 'NOT IN DATA BASE');
+      return known(st, text) ? used(setFix(st, pg, { ref: text, by: null })) : bad(st, 'NOT IN DATA BASE');
     }
-    if (!st.fix) return st;
+    if (!slot.ref) return st;
     if (n === 2 || n === 3) {
-      if (text === 'DELETE') return used({ ...st, fixBy: null });
+      if (text === 'DELETE') return used(setFix(st, pg, { ...slot, by: null }));
       if (!text) return st;
       const v = Number(text);
-      if (n === 2) return /^\d{1,3}(\.\d)?$/.test(text) && v <= 360 ? used({ ...st, fixBy: { kind: 'rad', v } }) : bad(st);
-      return /^\d{1,3}(\.\d)?$/.test(text) && v > 0 ? used({ ...st, fixBy: { kind: 'dis', v } }) : bad(st);
+      if (n === 2) return /^\d{1,3}(\.\d)?$/.test(text) && v <= 360 ? used(setFix(st, pg, { ...slot, by: { kind: 'rad', v } })) : bad(st);
+      return /^\d{1,3}(\.\d)?$/.test(text) && v > 0 ? used(setFix(st, pg, { ...slot, by: { kind: 'dis', v } })) : bad(st);
     }
-    if (n === 4) return { ...st, fixBy: { kind: 'abeam' } };
+    if (n === 4) return setFix(st, pg, { ...slot, by: { kind: 'abeam' } });
     return st;
   },
 };
@@ -1705,9 +1725,9 @@ export function fmsRoute(st, ctx) {
   });
   // The FIX INFO page's fix (NATOPS, Fix Info): the reference, the fix on the plan, and for a
   // distance its circle.
-  const x = fmsFix(st, ctx);
-  const fix = x && x.hit ? { ref: x.ref, at: x.hit.at, radius: x.by.kind === 'dis' ? x.by.v : null } : null;
-  return { lines, points, sec, fix };
+  const fixes = [1, 2].map((n) => fmsFix(st, ctx, n)).filter((x) => x && x.by && (x.hit || x.by.kind === 'dis'))
+    .map((x) => ({ ref: x.ref, at: x.hit ? x.hit.at : null, radius: x.by.kind === 'dis' ? x.by.v : null }));
+  return { lines, points, sec, fixes };
 }
 
 // ---- Loading a plan whole (the page's ready-made starts).
