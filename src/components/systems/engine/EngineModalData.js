@@ -650,6 +650,7 @@ export const ENGINE_INFO = {
 
   fmu: {
     title: 'Fuel Management Unit (FMU) and Fuel Pump',
+    short: 'FMU',      // the name shown on hover, where the full title does not fit
     items: [
       'On the accessory gearbox. Meters fuel to the engine.',
       'The front PCL is connected to it two ways: electrically through the PMU, and mechanically by a flexible cable.',

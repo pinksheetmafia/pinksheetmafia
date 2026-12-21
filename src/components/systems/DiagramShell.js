@@ -53,13 +53,16 @@ const gridStyle = { display: 'grid', maxWidth: 'calc(50% - 4px)', minWidth: 0 };
  *            whose own line color says more than the severity amber does.
  * keyframes — CSS string of the diagram's own fluid-line animations, injected once at
  *             card level. The hover ring and the signal-run chase come from the shell.
+ * fullPage  — { label, onClick }: the diagram is shown inside another one (the engine's
+ *             links to the systems it drives). The header is then one centered button to
+ *             the system's own page, in place of the briefing tabs and the sims.
  * children  — the schematic, plus anything diagram-specific above it (hyds's legend row).
  *             May be a function receiving `{ openBriefing }` for schematics that link into
  *             a briefing tab from inside the SVG — fuel's and obogs's EICAS annunciators
  *             open the EICAS tab when clicked. A plain-JSX child cannot do this: the diagram renders the
  *             shell, so it is the parent and cannot read a context the shell provides.
  */
-export default function DiagramShell({ briefing, sims = [], keyframes, children }) {
+export default function DiagramShell({ briefing, sims = [], keyframes, fullPage, children }) {
   const [briefingTab, setBriefingTab] = useState(null);
   // Stable identity so a memoized BriefingModal can bail out of the host diagram's
   // re-renders — fuel commits simulation state at 20 Hz behind an open modal.
@@ -86,6 +89,15 @@ export default function DiagramShell({ briefing, sims = [], keyframes, children 
         {keyframes && <style>{keyframes}</style>}
 
         {/* ── Header ── */}
+        {fullPage ? (
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+            <button onClick={fullPage.onClick} style={{
+              ...btnStyle, background: C.box, border: `1px solid ${C.stroke}`, color: C.accentInk,
+            }}>
+              {`To Full ${fullPage.label} Page`}
+            </button>
+          </div>
+        ) : (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
 
           {/* LEFT — briefing tabs (2×2 grid) */}
@@ -135,6 +147,7 @@ export default function DiagramShell({ briefing, sims = [], keyframes, children 
             </div>
           )}
         </div>
+        )}
 
         {/* ── Attribution ── */}
         <div style={{ textAlign: 'center', margin: '6px 0', fontSize: 9, letterSpacing: '0.12em', color: C.muted }}>

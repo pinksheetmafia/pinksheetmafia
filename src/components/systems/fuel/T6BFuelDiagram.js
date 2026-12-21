@@ -584,8 +584,14 @@ const LABELS_LOWER = (
 );
 
 // ── Main component ───────────────────────────────────────────────────────────
-function T6BFuelDiagram() {
-  const [starter,    setStarter]    = useState(false); // AUTO/RESET engaged
+// Opened from the engine diagram, `engine` is the engine's live state: the start sequence
+// is the engine's starter (so the boost pump runs through the start), fuel reaches the
+// engine only once the start sequence opens it, and the draw follows torque. `fullPage`
+// goes to the shell.
+const ENGINE_PPH = tq => Math.round(200 + 3 * tq);   // ESTIMATE: 200 PPH at idle, 500 at 100%
+
+function T6BFuelDiagram({ engine, fullPage } = {}) {
+  const [starter,    setStarter]    = useState(() => !!engine?.starter); // AUTO/RESET engaged
   const [fuelBalMan, setFuelBalMan] = useState(false); // FUEL BAL MAN/RESET vs AUTO
   const [manBal,     setManBal]     = useState(0);     // 0 OFF, 1 L, 2 R (only with MAN)
   const [boost,      setBoost]      = useState(false); // BOOST PUMP ON vs ARM
@@ -593,7 +599,10 @@ function T6BFuelDiagram() {
   // Live fuel state: quantity per side (lbs), engine draw rate (PPH), quick-fill flag
   const [leftFuel,  setLeftFuel]  = useState(MAX_FUEL);
   const [rightFuel, setRightFuel] = useState(MAX_FUEL);
-  const [pph,       setPph]       = useState(200);
+  const [pph,       setPph]       = useState(() => (engine ? (engine.fuel ? ENGINE_PPH(engine.tq) : 0) : 200));
+  const engStarter = engine?.starter, engTq = engine?.tq, engFuel = engine?.fuel;
+  useEffect(() => { if (engStarter != null) setStarter(engStarter); }, [engStarter]);
+  useEffect(() => { if (engTq != null) setPph(engFuel ? ENGINE_PPH(engTq) : 0); }, [engTq, engFuel]);
   const [service,   setService]   = useState(0);       // 0 none, 1 REFUEL (fill), 2 DEFUEL (empty)
   const [paused,    setPaused]    = useState(false);   // freeze the whole simulation
 
@@ -716,7 +725,7 @@ function T6BFuelDiagram() {
   // Servicing (either direction), the post-fill shutoff flash, and the firewall flameout
   // all stop the engine — nothing else flows while the aircraft is on the single-point
   // adapter, while the shutoff valves latch, or once the engine dies.
-  const engineOn   = flowing && service === 0 && !shutoffFlash && !fwFlameout;
+  const engineOn   = flowing && service === 0 && !shutoffFlash && !fwFlameout && (!engine || engFuel);
   const feedLive   = engineOn && !fwShutoff;      // feed past the firewall valve — cut at once
   const refuelLive = service === 1;              // single-point refuel line comes alive
   const defuelLive = service === 2;              // defuel path (collector → adapter) comes alive
@@ -884,6 +893,7 @@ function T6BFuelDiagram() {
 
   return (
     <DiagramShell
+      fullPage={fullPage}
       keyframes={KEYFRAMES}
       briefing={{
         verbatim: FUEL_VERBATIM, numbers: FUEL_NUMBERS, eicas: FUEL_EICAS, eps: FUEL_EPS,

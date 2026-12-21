@@ -310,7 +310,20 @@ function CBList({ x, y, items, cols = 2, colW = 148, rowH = 9, color, extraH = 0
 }
 
 // ── Main component ───────────────────────────────────────────────────
-export default function T6BElectricalDiagram() {
+// Opened from the engine diagram, `engine` is the engine's live state, and the switches
+// are set as the start checklist leaves them: battery and generator ON throughout (the
+// engine page's displays are lit, so the battery is on), the starter relay closed while
+// the starter runs (MANUAL holds it), the generator on line only once the starter has
+// dropped out above 50% N1, and the avionics master ON once the engine is running.
+// `fullPage` goes to the shell.
+const engineSwitches = e => ({
+  fBat: true, fGen: true, rBat: false, rGen: false, rStarter: 0, rStrAuto: false,
+  fStarter: e.sw === 'manual' ? 2 : 0,
+  fStrAuto: e.starter && e.sw !== 'manual',
+  fAviMstr: e.lit && !e.starter,
+});
+
+export default function T6BElectricalDiagram({ engine, fullPage } = {}) {
   const [sel, setSel] = useState(null);
   const pick = (id) => setSel(s => s === id ? null : id);
   const [hopLayer, setHopLayer] = useState(null);
@@ -332,12 +345,20 @@ export default function T6BElectricalDiagram() {
   useEffect(() => { if (simGenFail)    flashMsg('GEN');     }, [simGenFail]);     // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (simBusTieInop) flashMsg('BUS TIE'); }, [simBusTieInop]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [sw, setSw] = useState({
+  const [sw, setSw] = useState(() => ({
     fBat: false, fGen: false, fAuxBat: false,
     fStarter: 0, fAviMstr: false, fBusTie: true,
     rGen: false, rBat: false, rStarter: 0,
     fStrAuto: false, rStrAuto: false, // relay-engaged flag set by AUTO/RESET, cleared at N1>=60
-  });
+    ...(engine ? engineSwitches(engine) : {}),
+  }));
+  const engSw = engine?.sw, engStarter = engine?.starter, engLit = engine?.lit;
+  useEffect(() => {
+    if (engSw == null) return;
+    setSw(s => ({ ...s, ...engineSwitches({ sw: engSw, starter: engStarter, lit: engLit }) }));
+  }, [engSw, engStarter, engLit]);
+  // The generator can carry the bus only once the engine has it turning fast enough.
+  const genTurning = !engine || (!engine.starter && engine.n1 >= 50);
   const tog    = (k) => setSw(s => ({ ...s, [k]: !s[k] }));
   const togTri = (k) => setSw(s => ({ ...s, [k]: (s[k] + 1) % 3 }));
   // Starter toggle: sets auto-engage flag when going to AUTO/RESET, clears it otherwise
@@ -365,10 +386,10 @@ export default function T6BElectricalDiagram() {
   const batRlyOn  = sw.fBat || sw.rBat;
   const batRlyOnRear  = sw.rBat;
   const strRlyOn  = sw.fStarter === 2 || sw.rStarter === 2 || sw.fStrAuto || sw.rStrAuto;
-  const genRlyOn  = (sw.fGen  || sw.rGen) & !strRlyOn;
+  const genRlyOn  = (sw.fGen  || sw.rGen) && !strRlyOn && genTurning;
   // EP sim overrides — applied to power-flow derivations only, not switch/relay display state
   const effStrRlyOn = strRlyOn || simGenFail;
-  const effGenRlyOn = (sw.fGen || sw.rGen) & !effStrRlyOn;
+  const effGenRlyOn = (sw.fGen || sw.rGen) && !effStrRlyOn && genTurning;
   const effBusTie   = sw.fBusTie && !simBusTieInop;
   // Battery wire direction: flows OUT of battery when bat-only; INTO battery when gen or ext pwr is charging
   const extPwrActive  = extPwrConn && batRlyOn;
@@ -417,13 +438,15 @@ export default function T6BElectricalDiagram() {
     }, 50);
     return () => { clearInterval(wobbleId); clearInterval(lerpId); };
   }, [batIsCharging]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [n1, setN1] = useState(0);  // starter/generator N1 %
+  const [n1, setN1] = useState(() => engine?.n1 ?? 0);  // starter/generator N1 %
+  const engN1 = engine?.n1;
+  useEffect(() => { if (engN1 != null) setN1(engN1); }, [engN1]);
   const n1Ref = useRef(0);
   n1Ref.current = n1;
 
   // Ramp N1 linearly to 60% over 20s while bat relay and starter relay are both closed
   useEffect(() => {
-    if (!batRlyOn || (!strRlyOn & n1Ref.current < 50) || n1Ref.current >= 60) return;
+    if (engine || !batRlyOn || (!strRlyOn & n1Ref.current < 50) || n1Ref.current >= 60) return;
     const RATE = 60 / (20 * 1000); // % per ms
     const startTime = Date.now();
     const startN1   = n1Ref.current;
@@ -448,7 +471,7 @@ export default function T6BElectricalDiagram() {
   }, [sw.rStarter]);
 
   // Decay N1 rapidly to 0 if battery is turned off or starter relay drops before N1 reaches 50%
-  const n1ShouldDecay = n1 > 0 && (!batRlyOn || (!strRlyOn && n1 < 50));
+  const n1ShouldDecay = !engine && n1 > 0 && (!batRlyOn || (!strRlyOn && n1 < 50));
   useEffect(() => {
     if (!n1ShouldDecay) return;
     const DECAY_RATE = 60 / (4 * 1000); // drop from 60% to 0 in ~4s
@@ -465,9 +488,9 @@ export default function T6BElectricalDiagram() {
   // AUTO/RESET: open relay once N1 reaches 60% by clearing the auto-engage flags; MANUAL unaffected
   const n1AtThreshold = n1 >= 50;
   useEffect(() => {
-    if (!n1AtThreshold) return;
+    if (!n1AtThreshold || engine) return;
     setSw(s => ({ ...s, fStrAuto: false, rStrAuto: false }));
-  }, [n1AtThreshold]);
+  }, [n1AtThreshold]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Layout constants
   const CW = 60; // column width
@@ -478,6 +501,7 @@ export default function T6BElectricalDiagram() {
 
   return (
     <DiagramShell
+      fullPage={fullPage}
       keyframes={KEYFRAMES}
       briefing={{
         verbatim: ELEC_VERBATIM, numbers: ELEC_NUMBERS, eicas: ELEC_EICAS, eps: ELEC_EPS,

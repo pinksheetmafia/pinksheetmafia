@@ -3,6 +3,7 @@ import { THEME, DIAGRAM_FONT } from '../diagramTheme';
 import { ENGINE_VERBATIM, ENGINE_NUMBERS, ENGINE_EICAS, ENGINE_EPS, ENGINE_INFO } from './EngineModalData';
 import DiagramShell from '../DiagramShell';
 import { InfoModal } from '../InfoModal';
+import SystemPopup from '../SystemPopup';
 import { Hot } from '../Hot';
 import { T, Lbl, Ldr, El } from '../Notation';
 
@@ -192,8 +193,8 @@ function Gear({ id, x, w, y0, y1, g, dir = 1, ms = 420 }) {
 }
 
 // A dashed overlay riding a line: the site's one flow idiom.
-const Dashes = ({ d, g, w = 1.6, dash = '7 7', p = 14, ms = 620 }) => (
-  <path d={d} fill="none" stroke={C.wireDash} strokeWidth={w} strokeLinejoin="round"
+const Dashes = ({ d, g, w = 1.6, dash = '7 7', p = 14, ms = 620, color = C.wireDash }) => (
+  <path d={d} fill="none" stroke={color} strokeWidth={w} strokeLinejoin="round"
     className={ANIM} data-k="dash" data-g={g} data-p={p} data-ms={ms}
     style={{ strokeDasharray: dash }} />
 );
@@ -219,6 +220,24 @@ function Named({ k, children, ...shape }) {
     >
       {children}
     </Hot>
+  );
+}
+
+// A link to a system the engine drives or is fed by, where it meets the engine: clicked,
+// that system's diagram opens over this one. `to` is the line from the box to the part.
+function SysLink({ id, x, y, w, h = 22, lines, to }) {
+  const ctx = useContext(PartCtx);
+  return (
+    <g>
+      <path d={to} fill="none" stroke={C.accentInk} strokeWidth={1} strokeDasharray="2 2" />
+      <Hot x={x} y={y} w={w} h={h} r={3} onClick={() => ctx.link(id)}>
+        <rect x={x} y={y} width={w} height={h} rx={3} fill={C.box} stroke={C.accentInk} strokeWidth={1} />
+        {lines.map((l, i) => (
+          <text key={i} x={x + w / 2} y={y + h / 2 + (i - (lines.length - 1) / 2) * 8}
+            style={{ ...T.mini, fill: C.accentInk }}>{l}</text>
+        ))}
+      </Hot>
+    </g>
   );
 }
 
@@ -383,14 +402,14 @@ const AGB_GEARS = (
     <rect x={AGB.x} y={CY - AGB.r} width={38} height={AGB.r * 2} rx={8} fill={C.tankFill} stroke={C.text} strokeWidth={1.1} />
     <rect x={AGB.x} y={CY - 9} width={38} height={18} fill={C.box} stroke={C.text} strokeWidth={0.9} />
     <Shaft id="engShAgb" x0={AGB.x} x1={GX} g="n1" />
+    {/* Figure 1-7's three: the drive gear on the compressor shaft, one gear above it and one
+        below (the narrow gears beside those two are left out). */}
     <Gear id="engAgb0" x={GX} w={GW} y0={CY - 15} y1={CY + 15} g="n1" dir={1} ms={420} />
-    <Gear id="engAgb1" x={GX} w={GW} y0={CY - 41} y1={CY - 16} g="n1" dir={-1} ms={420} />
-    <Gear id="engAgb2" x={GX} w={GW} y0={CY - 85} y1={CY - 42} g="n1" dir={1} ms={420} />
-    <Gear id="engAgb3" x={GX} w={GW} y0={CY + 16} y1={CY + 41} g="n1" dir={-1} ms={420} />
-    <Gear id="engAgb4" x={GX} w={GW} y0={CY + 42} y1={CY + 85} g="n1" dir={1} ms={420} />
-    {/* drive pads out to the two accessories drawn */}
-    <rect x={GX + GW} y={CY - 66} width={SG.x - GX - GW} height={6} fill={C.metalFill} stroke={C.text} strokeWidth={0.9} />
-    <rect x={GX + GW} y={CY + 60} width={FMU.x - GX - GW} height={6} fill={C.metalFill} stroke={C.text} strokeWidth={0.9} />
+    <Gear id="engAgb1" x={GX} w={GW} y0={CY - 85} y1={CY - 16} g="n1" dir={-1} ms={420} />
+    <Gear id="engAgb2" x={GX} w={GW} y0={CY + 16} y1={CY + 85} g="n1" dir={-1} ms={420} />
+    {/* drive pads out to the two accessories drawn, each on its gear's centre */}
+    <rect x={GX + GW} y={CY - 53.5} width={SG.x - GX - GW} height={6} fill={C.metalFill} stroke={C.text} strokeWidth={0.9} />
+    <rect x={GX + GW} y={CY + 47.5} width={FMU.x - GX - GW} height={6} fill={C.metalFill} stroke={C.text} strokeWidth={0.9} />
     <Lbl x={AGB.x + 19} y={CY - 54} lines={['OIL', 'TANK']} size={7.5} lh={9} />
   </>
 );
@@ -407,10 +426,17 @@ const ARROWS = (
   </g>
 );
 
+// The air's way in starts outside the engine, over the page, where white dashes would not
+// show in the light theme: that stretch is drawn in the text colour.
+const AIR_OUTSIDE = AIR_PATH.slice(0, 3), AIR_INSIDE = AIR_PATH.slice(2);
 const AIR_FLOW = (
   <>
-    <Dashes d={line(AIR_PATH, 1)} g="air" />
-    <Dashes d={line(AIR_PATH, -1)} g="air" />
+    {[1, -1].map(sg => (
+      <g key={sg}>
+        <Dashes d={line(AIR_OUTSIDE, sg)} g="air" color={C.text} />
+        <Dashes d={line(AIR_INSIDE, sg)} g="air" />
+      </g>
+    ))}
   </>
 );
 
@@ -617,11 +643,13 @@ function EicasDisplay({ v }) {
       <text x={GP.x + 233} y={GP.y + 18} style={faceText(10.5, 'end')}>{v.np}%</text>
       {DIALS.map(d0 => {
         const d = d0 === ITT && v.seq ? ITT_START : d0;
-        const val = v[d.key], a = dialAngle(d, val), col = bandColor(d, Math.max(d.min, Math.min(d.max, val)));
+        const val = v[d.key], a = dialAngle(d, v.raw[d.key]), col = bandColor(d, Math.max(d.min, Math.min(d.max, val)));
         const hw = d.r * 0.05;
         return (
           <g key={d.key}>
-            <path d={`M ${d.cx},${d.cy - d.r * 0.93} L ${d.cx - hw},${d.cy - d.r * 0.4} L ${d.cx + hw},${d.cy - d.r * 0.4} Z`}
+            {/* Turned every frame by the page's loop from the unrounded value (needleAngles);
+                React sets only the first angle and the colour. */}
+            <path data-needle={d.key} d={`M ${d.cx},${d.cy - d.r * 0.93} L ${d.cx - hw},${d.cy - d.r * 0.4} L ${d.cx + hw},${d.cy - d.r * 0.4} Z`}
               fill={col} transform={`rotate(${a.toFixed(2)} ${d.cx} ${d.cy})`} />
             <text x={d.cx} y={d.cy + d.r * 0.07} style={{
               ...faceText(d.r * 0.31), letterSpacing: '0.03em', fill: col === DR || col === DY ? col : DW,
@@ -637,27 +665,21 @@ function EicasDisplay({ v }) {
   );
 }
 
-// FIRE annunciator, as the cockpit poster draws it: one red lens in a dark bezel.
+// FIRE annunciator, as the cockpit poster draws it: one red lens, black lettering, in a dark
+// bezel. Steady when lit.
 const FL = { x: COL_X + 4, y: ROW_Y - 2, w: 48, h: 42 };
 const FireLight = ({ on }) => (
   <g>
-    {on && (
-      <rect x={FL.x - 11} y={FL.y - 11} width={FL.w + 22} height={FL.h + 22} rx={10} fill="#ff2a1f"
-        style={{ animation: 'engFireGlow 0.7s ease-in-out infinite' }} />
-    )}
     <rect x={FL.x - 4} y={FL.y - 4} width={FL.w + 8} height={FL.h + 8} rx={5} fill="#2b2d30" stroke="#101113" strokeWidth={1} />
     <rect x={FL.x} y={FL.y} width={FL.w} height={FL.h} rx={3.5}
-      fill={on ? '#ff2a1f' : '#541318'} stroke={on ? '#ffb3ab' : '#2a0a0c'} strokeWidth={1.2}
-      style={on ? { animation: 'engFireLamp 0.7s ease-in-out infinite' } : undefined} />
+      fill={on ? '#ff2a1f' : '#541318'} stroke={on ? '#ffb3ab' : '#2a0a0c'} strokeWidth={1.2} />
     <text x={FL.x + FL.w / 2} y={FL.y + FL.h / 2 + 0.5} style={{
-      ...faceText(14), letterSpacing: '0.04em', fill: on ? '#ffffff' : '#9a6a6e',
+      ...faceText(14), letterSpacing: '0.04em', fill: on ? '#000000' : '#2a0a0c',
     }}>FIRE</text>
   </g>
 );
 
 const KEYFRAMES = `
-  @keyframes engFireLamp { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-  @keyframes engFireGlow { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.1; } }
   @keyframes engFlame {
     0%, 100% { transform: scale(1, 0.8); opacity: 0.8; }
     35% { transform: scale(1.08, 1.15); opacity: 1; }
@@ -709,7 +731,9 @@ const FLAMES = (
 //  OIL PX is the red message, lit at 15 psi or below.
 // ─────────────────────────────────────────────────────────────────────────────
 const SECOND_FUEL_N1 = 34;
-const FUEL_N1 = 13, STARTER_OUT_N1 = 50, N1_FLOOR = 8;
+// ESTIMATE: where a hung start hangs.
+const HUNG_N1 = 30;
+const FUEL_N1 = 13, STARTER_OUT_N1 = 50;
 // ESTIMATE: ground idle readings. N1 and NP are inside the published 60-61% and 46-50%,
 // torque inside 1-10%; ITT, oil pressure, oil temperature and hydraulic pressure are
 // placeholders, the figures the cockpit poster's display happens to show.
@@ -764,7 +788,8 @@ function step(m, dt) {
       HOT_RULES.forEach(([deg], i) => { m.hot[i] = m.itt > deg ? m.hot[i] + dt : 0; });
       if (HOT_RULES.some(([, s], i) => m.hot[i] >= s)) abortStart(m, 'hot');
       else if (m.fault === 'hung') {
-        m.hungT += dt;
+        // Called once N1 has stopped climbing.
+        if (m.n1 >= HUNG_N1 - 1) m.hungT += dt;
         if (m.hungT >= HUNG_CALL_S) abortStart(m, 'hung');
       }
     }
@@ -784,7 +809,7 @@ function step(m, dt) {
   if (m.lit) {
     const hung = m.seq && m.fault === 'hung';
     const dip = stalling ? 8 - 3 * Math.sin(m.t * 6) : 0;
-    const target = hung ? 36 : (power ? MAX_N1 : IDLE_N1) - dip;
+    const target = hung ? HUNG_N1 : (power ? MAX_N1 : IDLE_N1) - dip;
     const rate = (hung ? ACCEL_RATE * 0.4 : m.seq ? ACCEL_RATE : 9) * dt;
     m.n1 += clamp(target - m.n1, -rate * 1.5, rate);
   } else if (m.starter) {
@@ -842,7 +867,7 @@ function snapshot(m) {
   return {
     pcl: m.pcl, sw: m.sw, seq: m.seq, fuel: m.fuel, fuel2: !!m.fuel2, lit: m.lit, starter: m.starter, ign: m.ign,
     fault: m.fault, failed: m.failed, stall: m.stall, fire: m.fire, fireReal: m.fire && m.fireReal,
-    n1: m.n1 < N1_FLOOR ? 0 : Math.round(m.n1), itt: Math.round(m.itt), np: Math.round(m.np), tq: Math.round(m.tq),
+    n1: Math.round(m.n1), itt: Math.round(m.itt), np: Math.round(m.np), tq: Math.round(m.tq),
     oil: Math.round(m.oil), oilT: Math.round(m.oilT), hyd: Math.round(m.hyd / 10) * 10,
     cAxial: tempColor(AMB + (tcd - AMB) * 0.75),
     cImp: tempColor(AMB + (tcd - AMB) * 0.9),
@@ -851,6 +876,7 @@ function snapshot(m) {
     cCt: tempColor(hot),
     cPt: tempColor(Math.max(tcd, m.itt - 60)),
     cExh: tempColor(Math.max(AMB, m.itt - 150)),
+    raw: needleValues(m),
     lit6: {
       gen: m.starter || m.n1 < STARTER_OUT_N1,
       fuelPx: !m.starter && m.n1 < 45,
@@ -861,8 +887,14 @@ function snapshot(m) {
     },
   };
 }
+// The needles' values as the model has them, for the frame loop: a needle moves
+// smoothly between the whole numbers the counters show.
+const needleValues = m => ({
+  tq: m.tq, oil: m.oil, itt: m.itt, oilT: m.oilT, n1: m.n1, hyd: m.hyd,
+});
+
 const sameSnap = (a, b) => Object.keys(a).every(k => (
-  k === 'lit6' ? MSGS.every(x => a.lit6[x.key] === b.lit6[x.key]) : a[k] === b[k]
+  k === 'raw' ? true : k === 'lit6' ? MSGS.every(x => a.lit6[x.key] === b.lit6[x.key]) : a[k] === b[k]
 ));
 
 const C_AMB = tempColor(AMB);
@@ -877,11 +909,14 @@ function T6BEngineDiagram() {
   const [infoKey, setInfoKey] = useState(null);
   const closeInfo = useCallback(() => setInfoKey(null), []);
   const [hover, setHover] = useState(null);
+  const [popup, setPopup] = useState(null);
+  const closePopup = useCallback(() => setPopup(null), []);
   const svgEl = useRef(null);
 
   const parts = useMemo(() => ({
     open: k => setInfoKey(k),
-    name: (k, at) => setHover(k ? { title: ENGINE_INFO[k]?.title ?? '', ...at } : null),
+    link: id => setPopup(id),
+    name: (k, at) => setHover(k ? { title: ENGINE_INFO[k]?.short ?? ENGINE_INFO[k]?.title ?? '', ...at } : null),
   }), []);
 
   // A control changes the model, then the page is told at once.
@@ -892,24 +927,32 @@ function T6BEngineDiagram() {
   }, []);
 
   useEffect(() => {
-    const STEP = 1 / 20;
+    // The model steps every frame and the needles follow it; the rest of the page
+    // (counters, colours, messages) is committed at most 20 times a second.
+    const COMMIT = 1 / 20;
     let raf, last = performance.now(), acc = 0, shown = null;
     const tick = now => {
       raf = requestAnimationFrame(tick);
-      const frame = Math.min(0.1, (now - last) / 1000);
+      const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      acc += frame;
-      if (acc < STEP) return;
-      const dt = acc;
-      acc = 0;
       const m = model.current;
       step(m, dt);
+      const el = svgEl.current;
+      if (el) {
+        const v = needleValues(m);
+        DIALS.forEach(d => {
+          const n = el.querySelector(`[data-needle="${d.key}"]`);
+          if (n) n.setAttribute('transform', `rotate(${dialAngle(d, v[d.key]).toFixed(2)} ${d.cx} ${d.cy})`);
+        });
+      }
+      acc += dt;
+      if (acc < COMMIT) return;
+      acc = 0;
 
       // Every timeline takes its rate from the spool, the air or the fuel that drives
       // it. One a node has lost (a remount) is given back here.
       const wobble = m.stall && m.lit && !m.seq && m.pcl === 'max' ? 0.6 + 0.4 * Math.sin(m.t * 9) : 1;
       const rates = { n1: m.n1 / IDLE_N1, np: m.np / IDLE_NP, air: (m.n1 / IDLE_N1) * wobble, fuel: m.fuel ? 1 : 0 };
-      const el = svgEl.current;
       if (el) el.querySelectorAll(`.${ANIM}`).forEach(n => {
         const rate = rates[n.dataset.g] ?? 0;
         const as = n.getAnimations();
@@ -993,6 +1036,7 @@ function T6BEngineDiagram() {
     >
       <>
         {info?.items?.length > 0 && <InfoModal {...info} onClose={closeInfo} theme={C} />}
+        {popup && <SystemPopup id={popup} engine={s} onClose={closePopup} />}
 
         <svg ref={svgEl} viewBox={`0 0 ${VB_W} ${VB_H}`} width="100%" style={{ display: 'block' }}
           onMouseLeave={() => setHover(null)}>
@@ -1109,6 +1153,13 @@ function T6BEngineDiagram() {
             <Lbl x={FMU.x + FMU.w / 2} y={FMU.y + 20} lines={['FMU AND', 'FUEL PUMP']} size={7.5} lh={9} />
           </Named>
 
+          {/* ══════════════ LINKS TO THE OTHER SYSTEMS ══════════════ */}
+          <SysLink id="prop" x={26} y={CY + 34} w={66} lines={['TO PROPELLER', 'SYSTEM']} to={`M 59,${CY + 34} V ${CY + 22}`} />
+          <SysLink id="elec" x={800} y={118} w={70} lines={['TO ELECTRICAL', 'SYSTEM']} to={`M 830,140 V ${SG.y}`} />
+          <SysLink id="oil" x={668} y={CY + 114} w={62} lines={['TO OIL', 'SYSTEM']} to={`M 705,${CY + 114} V ${CY + AGB.r}`} />
+          <SysLink id="hyds" x={736} y={CY + 114} w={62} lines={['TO HYDRAULIC', 'SYSTEM']} to={`M 750,${CY + 114} V ${CY + AGB.r}`} />
+          <SysLink id="fuel" x={806} y={FMU.y + FMU.h + 12} w={44} lines={['TO FUEL', 'SYSTEM']} to={`M 828,${FMU.y + FMU.h + 12} V ${FMU.y + FMU.h}`} />
+
           {/* P3 bleed port, off the compressor discharge */}
           <Named k="p3bleed" x={500} y={CY - 136} w={14} h={14} r={2}>
             <rect x={503} y={CY - 133} width={8} height={10} fill={s.cAnn} stroke={C.text} strokeWidth={1} />
@@ -1150,7 +1201,7 @@ function T6BEngineDiagram() {
               A run is live while the PMU is commanding it; in MANUAL the starter
               turns without it. */}
           <El d={`M ${PMU.x + PMU.w},${PMU.y + 8} H 860 V ${SG.y + SG.h / 2} H ${SG.x + SG.w}`} live={s.seq && s.starter} />
-          <El d={`M ${PMU.x + PMU.w},${PMU.y + 16} H 826 V ${FMU.y + FMU.h}`} live={s.fuel} />
+          <El d={`M ${PMU.x + PMU.w},${PMU.y + 16} H 853 V ${FMU.y + FMU.h / 2} H ${FMU.x + FMU.w}`} live={s.fuel} />
           <El d={`M ${PMU.x + 20},${PMU.y} V 403 H 480 V ${CY + 148}`} live={s.ign} />
           <El d={`M ${PCL_X + PCL_W - 4},${CTL_Y + 16} V ${PMU.y + 8} H ${PMU.x}`} live={s.pcl !== 'off'} />
           {/* The STARTER switch: AUTO/RESET asks the PMU for a start; MANUAL engages the

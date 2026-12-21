@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-// Zoom for the navigation maps (site feedback, 2026-12-17): − and + beside Hide map, a step of √2
+// Zoom for the navigation maps: − and + beside Hide map, a step of √2
 // a press, and a pinch over the map, a trackpad's (a wheel event with ctrlKey; Safari's gesture
 // events) or two fingers on a touch screen, from twice as far out to eight times in. A pinch zooms
 // about the point under it, and zoomed in the map is dragged to look about (anywhere,

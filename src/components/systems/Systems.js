@@ -1,20 +1,7 @@
-import React, { lazy, Suspense } from 'react';
+import React, { Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { SYSTEM_TABS } from './systemTabs';
-
-// The diagram each system renders. The :tab values and nav labels live in systemTabs.js,
-// which the discuss item pages also read — they link to a system without importing its
-// schematic. Adding a system is one line there and one line here. Each diagram is its own
-// chunk, so opening one system doesn't download the other five.
-const DIAGRAMS = {
-  hyds: lazy(() => import('./hyds/T6BHydraulicDiagram')),
-  engine: lazy(() => import('./engine/T6BEngineDiagram')),
-  prop: lazy(() => import('./prop/T6BPropDiagram')),
-  oil: lazy(() => import('./oil/T6BOilDiagram')),
-  elec: lazy(() => import('./elec/T6BElectricalDiagram')),
-  obogs: lazy(() => import('./obogs/T6BObogsDiagram')),
-  fuel: lazy(() => import('./fuel/T6BFuelDiagram')),
-};
+import { DIAGRAMS } from './diagrams';
 
 const TABS = SYSTEM_TABS.map(t => ({ ...t, Diagram: DIAGRAMS[t.id] }));
 

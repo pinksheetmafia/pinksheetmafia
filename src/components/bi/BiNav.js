@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import NavMap, { CHARTS, chartOf } from '../inav/NavMap';
 import MapStations from './MapStations';
-import { distance, extentOf, groundTrack, heading360, hintArc, holdEntry, leadDme, leadRadial, NAMED_FIXES, STATION_HOLDS, nextTask, pencil, progress, radialOf, scenario } from '../inav/inavModel';
+import { distance, extentOf, groundTrack, heading360, hintArc, holdEntry, leadDme, leadRadial, NAMED_FIXES, STATION_HOLDS, nextTask, pencil, progress, radialOf, scenario, unlike } from '../inav/inavModel';
 import { CustomTask, Hints, hintUse } from '../inav/TaskTools';
 import { T44C } from '../practice/t44c/pattern/PatternWork';
 import { ControlRows, CourseBox, DriftMenu, NumBox } from './ControlPanel';
@@ -39,7 +39,7 @@ const loadNav = () => {
     const out = { ...DEFAULTS, ...v };
     if (!['off', 'set', 'random'].includes(out.wind)) out.wind = 'off';
     if (!SPEEDS.includes(out.speed)) out.speed = 1;
-    // 2026-12-17: IFR low and true north up became the defaults, for every browser once.
+    // Settings saved before the IFR low and true north defaults take them, once.
     if (!(out.v >= 2)) { out.chart = DEFAULTS.chart; out.north = DEFAULTS.north; out.v = 2; }
     return out;
   } catch (e) {
@@ -55,9 +55,9 @@ const dressed = (task, wind) => ({
   randomWind: wind || { from: (Math.floor(Math.random() * 36) + 1) * 10, kt: 5 + Math.floor(Math.random() * 26) },
 });
 const CRP_FIXES = { fixes: NAMED_FIXES.CRP, stationHold: STATION_HOLDS.CRP, stationName: 'CRP' };
-const newTask = (id, opts) => {
+const newTask = (id, opts, prev = null) => {
   const kinds = kindsOf(id);
-  return dressed(scenario(kinds[Math.floor(Math.random() * kinds.length)], { ...opts, ...CRP_FIXES }));
+  return dressed(unlike(prev, () => scenario(kinds[Math.floor(Math.random() * kinds.length)], { ...opts, ...CRP_FIXES })));
 };
 
 
@@ -172,7 +172,7 @@ export default function BiNav({ pattern, menu, opt, setOpt }) {
 
   // A fresh task: the aircraft at its start, paused.
   const fresh = useCallback(() => {
-    const t = newTask(pattern, live.current.opts);
+    const t = newTask(pattern, live.current.opts, live.current.task);
     const s0 = navStart(t);
     put(s0);
     Object.assign(live.current, { task: t, prog: null, track: [{ x: s0.x, y: s0.y }], sampled: 0 });

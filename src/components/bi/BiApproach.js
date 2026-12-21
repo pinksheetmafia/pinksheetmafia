@@ -39,7 +39,7 @@ const loadSettings = () => {
     if (!['off', 'set', 'random'].includes(v.wind)) v.wind = 'off';
     if (!['random', 'out', 'missed'].includes(v.weather)) v.weather = 'random';
     if (!SPEEDS.includes(v.speed)) v.speed = 1;
-    // 2026-12-17: IFR low and true north up became the defaults, for every browser once.
+    // Settings saved before the IFR low and true north defaults take them, once.
     if (!(v.v >= 2)) { v.chart = DEFAULTS.chart; v.north = DEFAULTS.north; v.v = 2; }
     return v;
   } catch (e) {

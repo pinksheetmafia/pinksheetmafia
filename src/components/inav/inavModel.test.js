@@ -1,6 +1,6 @@
 import {
   SRT, angleDiff, bearing, cdi, distance, dmeOf, extentOf, fmt3, groundTrack, heading360, hintArc,
-  customTask, holdEntry, holdPattern, leadDme, leadRadial, nextTask, norm360, progress, pencil, pointOn, radialOf, scenario, step, turnRadius, KINDS, NAMED_FIXES, STATION_HOLDS, cardinal,
+  customTask, holdEntry, holdPattern, leadDme, leadRadial, nextTask, norm360, progress, pencil, pointOn, radialOf, scenario, step, turnRadius, KINDS, NAMED_FIXES, STATION_HOLDS, cardinal, sameTask, unlike,
 } from './inavModel';
 
 const close = (a, b, eps = 1e-6) => expect(Math.abs(a - b)).toBeLessThan(eps);
@@ -215,6 +215,29 @@ describe('named fixes', () => {
     const f = fixes.find((x) => x.ident === 'ROKKI');
     expect(heading360(f.radial)).toBe(30);
     expect(Math.round(f.dme)).toBe(10);
+  });
+});
+
+describe('never the same task twice running', () => {
+  const opts = { minD: 5, maxD: 20, fixes: NAMED_FIXES.CRP, stationHold: STATION_HOLDS.CRP, stationName: 'CRP' };
+  test.each(KINDS)('%s, chained from where the aircraft is', (kind) => {
+    const rnd = seeded(23);
+    let prev = scenario(kind, opts, rnd);
+    for (let i = 0; i < 500; i += 1) {
+      const ac = { ...(prev.fix || prev.start), hdg: 90, t: 0 };
+      const next = nextTask(prev, ac, [kind], opts, rnd);
+      expect(sameTask(prev, next)).toBe(false);
+      prev = next;
+    }
+  });
+  test.each(KINDS)('%s, asked for afresh', (kind) => {
+    const rnd = seeded(29);
+    let prev = scenario(kind, opts, rnd);
+    for (let i = 0; i < 500; i += 1) {
+      const next = unlike(prev, () => scenario(kind, opts, rnd));
+      expect(sameTask(prev, next)).toBe(false);
+      prev = next;
+    }
   });
 });
 

@@ -114,7 +114,14 @@ function PropCB({ x, y, live, isOpen = false, onToggle, label }) {
   );
 }
 
-export default function T6BPropDiagram() {
+// Opened from the engine diagram, `engine` is the engine's live state: the PCL is the
+// engine's (START reads as IDLE), torque is the engine's, and the governor's oil comes up
+// with the propeller's speed, so the blades leave feather as NP rises to idle's 48%.
+// `fullPage` goes to the shell.
+const ENGINE_PCL = { off: -0.15, start: 0, idle: 0, max: 1 };
+const IDLE_NP = 48;
+
+export default function T6BPropDiagram({ engine, fullPage } = {}) {
 
   // oil is animated/derived from pcl — not directly user-controlled
   const [oil, setOilState] = useState(0);
@@ -122,7 +129,11 @@ export default function T6BPropDiagram() {
   const oilAnimRef = useRef(null);
   const [offTransition, setOffTransition] = useState(false); // true while animating out of off zone
 
-  const [pcl, setPcl] = useState(-0.15); // -0.15 = OFF, 0 = IDLE, 1 = MAX
+  const [pcl, setPcl] = useState(() => (engine ? ENGINE_PCL[engine.pcl] : -0.15)); // -0.15 = OFF, 0 = IDLE, 1 = MAX
+  const engPcl = engine?.pcl;
+  useEffect(() => { if (engPcl) setPcl(ENGINE_PCL[engPcl]); }, [engPcl]);
+  // How far the propeller has spun up: 1 when there is no engine to follow.
+  const spool = engine ? Math.max(0, Math.min(1, engine.np / IDLE_NP)) : 1;
   const [cutoffLifted, setCutoffLifted] = useState(false);
   const [pmuOff, setPmuOff] = useState(false);
   // Ground vs flight mode: in flight the prop governs at 100% NP regardless of torque
@@ -152,7 +163,7 @@ export default function T6BPropDiagram() {
   // listener whenever onClose changes identity.
   const closeInfo = useCallback(() => setInfoKey(null), []);
 
-  const torque   = pcl <= 0 ? 0 : Math.round(pcl * 100);
+  const torque   = engine ? engine.tq : pcl <= 0 ? 0 : Math.round(pcl * 100);
   const elecLive = pcl < 0;                        // PCL in OFF — feeds upper junction
   const psvLive  = elecLive && !pmuOff;             // PSV circuit: also needs PMU NORM
   const fdsUpstreamLive = elecLive || uncommandedFeather;           // FDS path up to CB: normal OR faulty energization
@@ -184,7 +195,7 @@ export default function T6BPropDiagram() {
     // minimum oil level seen in normal operation (max-torque oil pressure ~31%).
     const oilFloor  = 0;
     const effectiveFault = uncommandedFeather && !cbPropSys;
-    let oilTarget = effectiveFault ? 0 : Math.max(oilFloor, computeTargetOil(pcl));
+    let oilTarget = effectiveFault ? 0 : Math.max(oilFloor, computeTargetOil(pcl) * spool);
     if(bothClosed){ oilTarget = 0.273}
     if (pcl < 0 || effectiveFault) setOffTransition(true);
     cancelAnimationFrame(oilAnimRef.current);
@@ -210,7 +221,7 @@ export default function T6BPropDiagram() {
     }
     oilAnimRef.current = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(oilAnimRef.current);
-  }, [pcl, pmuOff, cbPropSys, uncommandedFeather]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pcl, pmuOff, cbPropSys, uncommandedFeather, spool]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
   // Drain tube fill: two independent animations — one per valve tap.
@@ -401,6 +412,7 @@ export default function T6BPropDiagram() {
 
   return (
     <DiagramShell
+      fullPage={fullPage}
       briefing={{
         verbatim: PROP_VERBATIM, numbers: PROP_NUMBERS, eicas: PROP_EICAS, eps: PROP_EPS,
         conditionalSteps: true, valueMinWidth: 120,

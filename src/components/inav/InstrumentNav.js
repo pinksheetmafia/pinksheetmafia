@@ -6,7 +6,7 @@ import { Check, CustomTask, Hints, KIND_LABELS, hintUse } from './TaskTools';
 import { ZoomButtons, useMapZoom } from './MapZoom';
 import {
   KINDS, NAMED_FIXES, RATES, STATION_HOLDS, SRT, STATIONS, distance, extentOf, fmt3, groundTrack, heading360, hintArc, holdEntry, leadDme, leadRadial, nextTask, pencil, progress,
-  scenario, step,
+  scenario, step, unlike,
 } from './inavModel';
 
 // Instrument Navigation (/primary/inav): radial intercepts, point to point, arcing and holding
@@ -40,12 +40,12 @@ function loadSettings() {
     // The first version stored wind as off/light/strong.
     if (!['off', 'set', 'random'].includes(saved.wind)) delete saved.wind;
     if (!SPEEDS.includes(saved.speed)) delete saved.speed;
-    // 2026-12-17: the defaults became 2x and 200 knots, for every browser once.
+    // Settings saved before the 2x and 200 knot defaults take them, once.
     if (!(saved.v >= 2)) {
       delete saved.speed;
       delete saved.tas;
     }
-    // 2026-12-17: true north up became the default, for every browser once.
+    // Settings saved before the true north default take it, once.
     if (!(saved.v >= 3)) delete saved.north;
     saved.v = DEFAULTS.v;
     if (!saved.mix || !KINDS.some((k) => saved.mix[k])) delete saved.mix;
@@ -100,9 +100,9 @@ const optsOf = (settings) => ({
 });
 
 // A task from a fresh start.
-function newTask(settings) {
+function newTask(settings, prev = null) {
   const kinds = kindsFor(settings);
-  return dressed(scenario(kinds[Math.floor(Math.random() * kinds.length)], optsOf(settings)));
+  return dressed(unlike(prev, () => scenario(kinds[Math.floor(Math.random() * kinds.length)], optsOf(settings))));
 }
 
 // A typed number: what is typed while the box has focus, otherwise the value. `read` turns the
@@ -243,7 +243,7 @@ export default function InstrumentNav() {
   }, [jumped]);
 
   const fresh = useCallback(() => {
-    const t = newTask(settings);
+    const t = newTask(settings, live.current.task);
     setTask(t);
     setHintOn(NO_HINTS);
     setDoneCount(0);

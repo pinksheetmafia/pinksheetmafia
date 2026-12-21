@@ -418,7 +418,29 @@ export function customTask(spec) {
 // may come up. Off a radial, an arc is met further along that radial and a hold is on it (at a
 // fix ahead, or at the VOR inbound); off an arc, a radial is intercepted by carrying on round
 // the arc, and anything else begins with a point to point.
+// Whether two tasks ask the same thing: the same radial the same way, the same arc, or the same
+// fix to fly to or hold at. A new task is never the same as the one before it.
+export function sameTask(a, b) {
+  if (!a || !b || a.kind !== b.kind) return false;
+  if (a.kind === 'intercepts') return heading360(a.radial) === heading360(b.radial) && !!a.inbound === !!b.inbound;
+  if (a.kind === 'arcing') {
+    return a.dme === b.dme && a.clockwise === b.clockwise && (!a.fix === !b.fix) && (!a.fix || distance(a.fix, b.fix) < 1);
+  }
+  return !!a.fix && !!b.fix && distance(a.fix, b.fix) < 1;
+}
+
+// Draws until the task differs from `prev` (a few tries; the last stands if none does).
+export function unlike(prev, draw, tries = 30) {
+  let t = draw();
+  for (let i = 1; i < tries && sameTask(prev, t); i += 1) t = draw();
+  return t;
+}
+
 export function nextTask(prev, ac, kinds, opts = {}, random = Math.random) {
+  return unlike(prev, () => nextTaskOnce(prev, ac, kinds, opts, random));
+}
+
+function nextTaskOnce(prev, ac, kinds, opts, random) {
   const kind = kinds[Math.floor(random() * kinds.length)] || 'point';
   const from = { x: ac.x, y: ac.y, hdg: ac.hdg };
   const r = radialOf(from);

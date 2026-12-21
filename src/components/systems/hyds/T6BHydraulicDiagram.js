@@ -159,14 +159,22 @@ function HydPressGauge({ pressure = 3040, size = 160, embedded = false }) {
 }
 
 // ── Main component ───────────────────────────────────────────────────
-export default function T6BHydraulicDiagram() {
+// Opened from the engine diagram, `engine` is the engine's live state: the pressure is the
+// engine-driven pump's, and the emergency accumulator holds a share of it, so it is empty
+// with the engine stopped and charges during the start. `fullPage` goes to the shell.
+const ACCUM_FULL = 85;           // the accumulator's charged level, as the loop below fills it
+const RES_PER_ACCUM = 1.5 / 6.07; // reservoir fall per unit of accumulator rise (the loop's rates)
+const accumFor = psi => ACCUM_FULL * Math.max(0, Math.min(1, psi / 3000));
+const resFor = accum => 35 + RES_PER_ACCUM * (ACCUM_FULL - accum);
+
+export default function T6BHydraulicDiagram({ engine, fullPage } = {}) {
   const [sel,      setSel]      = useState(null);
   // Stable, so the memoized InfoModal can bail out — it re-binds its keydown
   // listener whenever onClose changes identity.
   const closeInfo = useCallback(() => setSel(null), []);
   const [hydFlo,   setHydFlo]   = useState(false);
   const [ehydPx,   setEhydPx]   = useState(false);
-  const [hydPsi,   setHydPsi]   = useState(3040);
+  const [hydPsi,   setHydPsi]   = useState(() => (engine ? engine.hyd : 3040));
   const [gearPhase, setGearPhase] = useState('up');
   const gearTimers    = useRef([]);
   const [flapPos,   setFlapPos]   = useState('UP');
@@ -191,10 +199,10 @@ export default function T6BHydraulicDiagram() {
 
   const psiSliderDragging = useRef(false);
 
-  const [resDivPct, setResDivPct] = useState(50);
+  const [resDivPct, setResDivPct] = useState(() => (engine ? resFor(accumFor(engine.hyd)) : 50));
   const resDivDragging = useRef(false);
 
-  const [accumLvlPct, setAccumLvlPct] = useState(80);
+  const [accumLvlPct, setAccumLvlPct] = useState(() => (engine ? accumFor(engine.hyd) : 80));
   const accumDragging = useRef(false);
   const dragJustEnded = useRef(false);
 
@@ -239,13 +247,42 @@ export default function T6BHydraulicDiagram() {
     emerAnimRef.current = requestAnimationFrame(animate);
     return () => { if (emerAnimRef.current) cancelAnimationFrame(emerAnimRef.current); };
   }, [emerGrPulled]); // eslint-disable-line react-hooks/exhaustive-deps
+  // ── Driven by the engine: pressure follows the pump; the accumulator charges and
+  //    bleeds toward its share of that pressure at the loop's refill rate, and the
+  //    reservoir gives and takes what it does. ──
+  const engHyd = engine?.hyd;
+  useEffect(() => { if (engHyd != null) setHydPsi(engHyd); }, [engHyd]);
+  const engPsi = useRef(0);
+  engPsi.current = engHyd ?? 0;
+  useEffect(() => {
+    if (!engine) return;
+    const RATE = ACCUM_FULL / 14;  // units/sec, the normal loop's refill
+    let last = null, rafId;
+    const tick = now => {
+      if (last !== null) {
+        const dt = (now - last) / 1000;
+        setAccumLvlPct(prev => {
+          const target = accumFor(engPsi.current);
+          const d = target - prev;
+          const next = Math.abs(d) <= RATE * dt ? target : prev + Math.sign(d) * RATE * dt;
+          setResDivPct(resFor(next));
+          return next;
+        });
+      }
+      last = now;
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [!engine]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Normal-operation background loop ─────────────────────────────────
   // • Accumulator refills to 85%
   // • While accumulator is filling, reservoir slowly drains left
   // • Reservoir auto-fills to 35% floor in normal op
   // • HYD pressure drifts back toward green band (3000 PSI)
   useEffect(() => {
-    if (emerGrPulled || largeEhydSim || ehydPx || hydFlo) return;
+    if (engine || emerGrPulled || largeEhydSim || ehydPx || hydFlo) return;
     const ACCUM_RATE    = 85 / 14000;  // units/ms — refill in ~14 s
     const RES_DRAIN     = 1.5;         // units/sec — drains while accum filling
     const RES_FILL      = 8.0;         // units/sec — fills back to 35% floor
@@ -284,7 +321,7 @@ export default function T6BHydraulicDiagram() {
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [emerGrPulled, largeEhydSim, ehydPx, hydFlo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [!engine, emerGrPulled, largeEhydSim, ehydPx, hydFlo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Hydraulic dump — animate accumulator to 15% ──────────────────────
   const hydDumpAnimRef = useRef(null);
@@ -548,7 +585,9 @@ export default function T6BHydraulicDiagram() {
     if (dragJustEnded.current) { dragJustEnded.current = false; return; }
     setSel(id);
   };
-  const paused      = emerGrPulled || ((hydFlo || ehydPx) && hydPsi < 1800);
+  // With the engine stopped the engine-driven pump is still, and nothing moves.
+  const pumpStill   = engine && engine.n1 < 1;
+  const paused      = emerGrPulled || pumpStill || ((hydFlo || ehydPx) && hydPsi < 1800);
   const emergPaused = accumLvlPct <= 0;
 
   // ── Gear light states: [greenLit, redLit] for [LH, Nose, RH] ────────
@@ -601,6 +640,7 @@ export default function T6BHydraulicDiagram() {
   return (
     <DiagramShell
       keyframes={KEYFRAMES}
+      fullPage={fullPage}
       briefing={{ verbatim: HYD_VERBATIM, numbers: HYD_NUMBERS, eicas: HYD_EICAS, eps: HYD_EPS }}
       // The main-leak warning takes the top row on its own, pinned right; the two
       // emergency-system leaks fill the row beneath it.

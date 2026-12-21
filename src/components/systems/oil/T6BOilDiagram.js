@@ -1005,13 +1005,17 @@ const flowRate = psi => Math.max(0, Math.min(1, (psi - FLOW_STOP) / (FLOW_FULL -
 // ─────────────────────────────────────────────────────────────────────────────
 //  Main component
 // ─────────────────────────────────────────────────────────────────────────────
-function T6BOilDiagram() {
-  const [pclAbove, setPclAbove] = useState(true);   // the only cockpit control
+// Opened from the engine diagram, `engine` is the engine's live state: the pressure is the
+// engine's and the PCL is above idle only at MAX. `fullPage` goes to the shell.
+function T6BOilDiagram({ engine, fullPage } = {}) {
+  const [pclAbove, setPclAbove] = useState(() => (engine ? engine.pcl === 'max' : true)); // the only cockpit control
+  const engPcl = engine?.pcl;
+  useEffect(() => { if (engPcl) setPclAbove(engPcl === 'max'); }, [engPcl]);
   const [simLoss,  setSimLoss]  = useState(false);
   const [simChip,  setSimChip]  = useState(false);
   const [scuMode,  setScuMode]  = useState(null);   // null | 'nuisance' | 'failed'
 
-  const [psi,       setPsi]       = useState(NOMINAL_PSI);
+  const [psi,       setPsi]       = useState(() => (engine ? engine.oil : NOMINAL_PSI));
   const [amberHold, setAmberHold] = useState(0);    // seconds in the 40 – 90 band, above idle
   const [bothHold,  setBothHold]  = useState(0);    // seconds in the 15 – 40 band, at idle
 
@@ -1055,7 +1059,7 @@ function T6BOilDiagram() {
 
   // Stale-closure guard: one mutable mirror written every render, read by the loop.
   const sim = useRef({});
-  sim.current = { simLoss, simChip, chipT, aboveBand, idleBand, flow };
+  sim.current = { simLoss, simChip, chipT, aboveBand, idleBand, flow, engOil: engine?.oil };
   const svgEl = useRef(null);
 
   useEffect(() => {
@@ -1088,6 +1092,7 @@ function T6BOilDiagram() {
       // diagram costs nothing.
       setChipT(t => (s.simChip ? t + dt : (t === 0 ? t : 0)));
       setPsi(p => {
+        if (s.engOil != null) return s.engOil;
         const seizing = s.chipT >= CHIP_SEIZE_S;
         const falling = s.simLoss || seizing;
         const target = falling ? 0 : NOMINAL_PSI;
@@ -1142,6 +1147,7 @@ function T6BOilDiagram() {
 
   return (
     <DiagramShell
+      fullPage={fullPage}
       briefing={{
         verbatim: OIL_VERBATIM, numbers: OIL_NUMBERS, eicas: OIL_EICAS, eps: OIL_EPS,
         sortMemoryFirst: true, conditionalSteps: true, valueMinWidth: 190,
