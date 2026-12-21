@@ -279,7 +279,11 @@ export function planFromRoute(r, f) {
   const made = {};
   const last = () => plan.legs[plan.legs.length - 1];
   // A point made from a radial and distance is numbered after its place, in the order made.
-  const numbered = (pt, place) => { made[place] = (made[place] || 0) + 1; return pt && { ...pt, id: `${place.slice(0, 3)}${String(made[place]).padStart(2, '0')}` }; };
+  const numbered = (pt, place) => {
+    const id = () => `${place.slice(0, 3)}${String(made[place]).padStart(2, '0')}`;
+    do { made[place] = (made[place] || 0) + 1; } while (lookup(id()));
+    return pt && { ...pt, id: id() };
+  };
   const add = (pt) => {
     if (!pt) { via = null; return; }
     if (via && plan.legs.length === 1 && lookup(r.origin.slice(1)) && r.origin.slice(1) !== pt.id) plan = { ...plan, legs: [...plan.legs, wpLeg(lookup(r.origin.slice(1)))] };
@@ -309,7 +313,8 @@ export function planFromRoute(r, f) {
 function directTo(plan, r, ctx) {
   const k = plan.legs.findIndex((g, i) => i >= 1 && g.t !== 'hold' && g.id === r.id);
   const into = k >= 1 ? courseInto(ctx.f, plan.legs, k) : null;
-  if (ctx.onGround) return k >= 1 ? { ...plan, legs: plan.legs.slice(k) } : { ...plan, legs: tidy([wpLeg(r), disc(), ...plan.legs.slice(1)]) };
+  // Parked, a waypoint off the plan takes the first line's place and the plan goes on from it.
+  if (ctx.onGround) return k >= 1 ? { ...plan, legs: plan.legs.slice(k) } : { ...plan, legs: tidy([wpLeg(r), ...plan.legs.slice(1)]) };
   const dir = { t: 'dir', id: '(DIR)', pending: true };
   if (k >= 1) return { ...plan, legs: [dir, ...plan.legs.slice(k)], intc: null, intcDefault: into, direct: true };
   return { ...plan, legs: tidy([dir, wpLeg(r), disc(), ...plan.legs.slice(1)]), intc: null, intcDefault: null, direct: true };

@@ -6,7 +6,8 @@
 // the THX 100R (on which the CRP 072/50 lies) meets the CRP 60 DME arc, the CRP 076.7/60.
 // Cheetah: its six GPS points (Corpus Course Rules Manual, CHEETAH), in the manual's order.
 // Foxtrot: the four outer corners of the course rules map's own drawing of it.
-// ESTIMATE: the names. The aircraft's own are not in any publication on hand.
+// A point made from a navaid is named for it and numbered (CRP01). ESTIMATE: which number is
+// which point, and Cheetah's and Foxtrot's names: the aircraft's own are in no publication on hand.
 import FMSDATA from './fmsdata';
 
 const RAD = Math.PI / 180;
@@ -26,14 +27,14 @@ const dm = (d, m) => d + m / 60;
 const gps = (latD, latM, lonD, lonM) => ({ lat: dm(latD, latM), lon: -dm(lonD, lonM) });
 
 export const PILOT_WPTS = {
-  SEA01: crp(100, 33),
-  SEA02: crp(72, 50),
-  SEA03: crp(76.7, 60),
-  SEA04: crp(100, 60),
-  SEA05: crp(130, 33.8),
-  SEA06: crp(130, 60),
-  SEA07: crp(156, 60),
-  SEA08: crp(141, 39),
+  CRP01: crp(100, 33),
+  CRP02: crp(72, 50),
+  CRP03: crp(76.7, 60),
+  CRP04: crp(100, 60),
+  CRP05: crp(130, 33.8),
+  CRP06: crp(130, 60),
+  CRP07: crp(156, 60),
+  CRP08: crp(141, 39),
   CHE01: gps(26, 55.39, 97, 21.31),
   CHE02: gps(26, 54.99, 97, 10.43),
   CHE03: gps(26, 32.95, 97, 19.37),

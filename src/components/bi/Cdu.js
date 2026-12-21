@@ -53,7 +53,7 @@ function Key({ id, label, onKey, x, y, w = 80, h = 72, round, className = '', in
     >
       {round ? <circle cx={x} cy={y} r={35} /> : <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={5} />}
       {lines.map((l, n) => (
-        <text key={n} x={x} y={y + (n - (lines.length - 1) / 2) * (lines.length > 1 ? 34 : 0)} textAnchor="middle" dominantBaseline="central">{l}</text>
+        <text key={n} x={x} y={y + (n - (lines.length - 1) / 2) * (lines.length > 1 ? 28 : 0)} textAnchor="middle" dominantBaseline="central">{l}</text>
       ))}
     </g>
   );

@@ -15009,12 +15009,12 @@ text.bi-grid,
 
 .bi-cdu-key text {
   fill: #f2f4f5;
-  font: 500 34px/1 "Roboto Condensed", "Arial Narrow", Arial, Helvetica, sans-serif;
+  font: 500 24px/1 Arial, Helvetica, sans-serif;
   pointer-events: none;
 }
 
 .bi-cdu-key--char text {
-  font-size: 54px;
+  font-size: 48px;
   font-weight: 400;
 }
 
