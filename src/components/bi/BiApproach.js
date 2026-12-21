@@ -305,7 +305,7 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
   else if (prog && prog.how === 'missed') status = `At ${P.missedFix}: missed approach flown.`;
 
   return (
-    <div className="bi-page">
+    <div className={panel === 'fms' ? 'bi-page bi-page--cdu' : 'bi-page'}>
       <div className="bi-bar">
         {menu}
         <span className="bi-bar-run">

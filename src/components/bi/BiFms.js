@@ -308,7 +308,7 @@ export default function BiFms({ pattern, menu, opt, setOpt }) {
   const fmsVnavAlt = fms.st.act.legs.length > 1 && guideNow.vnav ? guideNow.vnav.alt : null;
 
   return (
-    <div className="bi-page">
+    <div className="bi-page bi-page--cdu">
       <div className="bi-bar">
         {menu}
         <span className="bi-bar-run">

@@ -3,6 +3,9 @@ import { airport, apprLegs, apprsOf, airwayBetween, lookup, runwaysOf, starsOf }
 import { frameOf, placeIn } from './navdb';
 import { bearing, distance } from '../inav/inavModel';
 
+// A fixed day, so the data bases' quarters and the clock are the same on every run.
+const DAY = new Date(2026, 11, 21, 5, 0, 0);
+
 const f = frameOf('KNGP');
 const at = (id) => placeIn(f, lookup(id));
 const ctxOf = (over = {}) => {
@@ -64,14 +67,14 @@ describe('the database', () => {
 
 describe('preflight, as the Before Takeoff recording', () => {
   const ctx = ctxOf();
-  let st = fmsInit({ cold: true });
+  let st = fmsInit({ cold: true, date: DAY });
   test('STATUS: the out-of-date data base is swapped', () => {
     expect(screen(st, ctx)[0]).toMatch(/STATUS/);
     expect(fmsRead(st, ctx).rows[1].l[0].c).toBe('y');
     expect(fmsRead(press(st, ctx, 'L2'), ctx).scratch).toBe('INVALID ENTRY');
     st = press(st, ctx, 'L3', 'L2');
     expect(fmsRead(st, ctx).rows[1].l[0].c).toBe('w');
-    expect(text(fmsRead(st, ctx).rows[1].l)).toBe('02DEC21 29DEC21');
+    expect(text(fmsRead(st, ctx).rows[1].l)).toBe('01OCT26 31DEC26');
   });
   test('POS INIT: the position is set to the GPS', () => {
     st = press(st, ctx, 'R6');
@@ -159,7 +162,7 @@ describe('preflight, as the Before Takeoff recording', () => {
   });
 });
 
-const loaded = () => fmsLoad(fmsInit(), { origin: 'KNGP', rwy: '13R', dest: 'KSAT', star: 'LEMIG2', starTrans: 'CRP' });
+const loaded = () => fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', rwy: '13R', dest: 'KSAT', star: 'LEMIG2', starTrans: 'CRP' });
 
 describe('in flight', () => {
   test('the active leg is flown and the legs sequence', () => {

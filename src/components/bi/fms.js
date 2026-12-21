@@ -51,10 +51,31 @@ const wpLeg = (r, extra) => ({ t: 'wp', id: r.id, lat: r.lat, lon: r.lon, via: '
 const positioned = (g) => g && g.lat != null;
 const fixId = (g) => (g.t === 'hold' ? null : g.id);
 
-export const fmsInit = ({ cold = false, utc = 11 * 3600 } = {}) => ({
+// The data bases are calendar quarters by the device's date: as the unit is found, the quarter
+// before is the active one (out of date, yellow) and this quarter the second, to be swapped in on
+// STATUS. `date` is the day (the device's by default), `utc` the clock's start in seconds.
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const two = (n) => String(n).padStart(2, '0');
+const dayText = (d) => `${two(d.getDate())}${MONTHS[d.getMonth()]}${two(d.getFullYear() % 100)}`;
+function quarterText(year, q) {
+  const y = year + Math.floor(q / 4);
+  const k = ((q % 4) + 4) % 4;
+  return `${dayText(new Date(y, k * 3, 1))} ${dayText(new Date(y, k * 3 + 3, 0))}`;
+}
+function datesOf(date) {
+  const q = Math.floor(date.getMonth() / 3);
+  return {
+    today: dayText(date),
+    slashed: `${two(date.getMonth() + 1)}/${two(date.getDate())}/${two(date.getFullYear() % 100)}`,
+    current: quarterText(date.getFullYear(), q),
+    old: quarterText(date.getFullYear(), q - 1),
+  };
+}
+const utcNow = (d) => d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds();
+export const fmsInit = ({ cold = false, date = new Date(), utc = utcNow(date) } = {}) => ({
   page: { id: cold ? 'STATUS' : 'LEGS', n: 1, which: 'act' }, back: null,
   scratch: '', err: null, msgs: [], keyT: 0, utc0: utc,
-  db: cold ? 'old' : 'ok', posSet: !cold, refApt: null,
+  db: 'old', dates: datesOf(date), posSet: !cold, refApt: null,
   act: emptyPlan(), mod: null, sec: emptyPlan(), seq: 'AUTO',
   hold: null, exitHold: false, ga: false, holdPrompt: false,
   perf: { bow: 7960, pax: 0, cargo: 0, fuel: null, crzAlt: null }, vnav: { angle: VNAV_ANGLE, enabled: true },
@@ -560,8 +581,7 @@ const PAGES = {};
 
 PAGES.STATUS = {
   view: (st, ctx) => {
-    const cur2 = '02DEC21 29DEC21';
-    const old = '04NOV21 01DEC21';
+    const { current: cur2, old } = st.dates;
     const active = st.db === 'old' ? [[old, 'y']] : cur2;
     return {
       title: cy('STATUS'),
@@ -569,7 +589,7 @@ PAGES.STATUS = {
         { L: ' NAV DATA', l: 'J6-AMER' },
         { L: ' ACTIVE DATA BASE', l: active },
         { L: ' SEC DATA BASE', l: [[st.db === 'old' ? cur2 : old, 'w']] },
-        { L: ' UTC', R: 'DATE ', l: clockOf(st.utc0 + ctx.ac.t), r: '29DEC21' },
+        { L: ' UTC', R: 'DATE ', l: clockOf(st.utc0 + ctx.ac.t), r: st.dates.today },
         { L: ' PROGRAM', l: 'SCID 832-4120-066' },
         { L: DASH, l: '<INDEX', r: 'POS INIT>' },
       ],
@@ -579,10 +599,10 @@ PAGES.STATUS = {
     if (side === 'L' && n === 6) return go(st, 'INDEX');
     if (side === 'R' && n === 6) return go(st, 'POSINIT');
     // The data bases swap: the secondary's dates copied down, then entered over the active's.
-    if (side === 'L' && n === 3 && !st.scratch) return { ...st, scratch: st.db === 'old' ? '02DEC21 29DEC21' : '04NOV21 01DEC21' };
+    if (side === 'L' && n === 3 && !st.scratch) return { ...st, scratch: st.db === 'old' ? st.dates.current : st.dates.old };
     if (side === 'L' && n === 2) {
       if (!st.scratch) return bad(st);
-      const want = st.db === 'old' ? '02DEC21 29DEC21' : '04NOV21 01DEC21';
+      const want = st.db === 'old' ? st.dates.current : st.dates.old;
       return st.scratch === want ? used({ ...st, db: st.db === 'old' ? 'ok' : 'old' }) : bad(st);
     }
     return st;
@@ -638,9 +658,11 @@ PAGES.POSINIT = {
   },
   lsk: (st, side, n, ctx) => {
     if (n === 6) return side === 'L' ? go(st, 'INDEX') : go(st, 'FPLN', { which: 'act' });
-    if (st.page.n !== 1) return st;
     const here = posText(acLatLon(ctx)).replace(new RegExp(DEG, 'g'), ' ');
-    if (side === 'R' && n === 4) return { ...st, scratch: here };
+    // A position shown is copied to the scratchpad by its key: the GPS's on either page, and the
+    // FMS's own once it is set.
+    if (st.page.n !== 1) return side === 'L' && (n === 2 || (n === 1 && st.posSet)) ? { ...st, scratch: here } : st;
+    if ((side === 'R' && n === 4) || (side === 'L' && n === 1 && st.posSet)) return { ...st, scratch: here };
     if (side === 'R' && n === 5) return /^[NS]\d\d \d\d\.\d\d [EW]\d{3} \d\d\.\d\d$/.test(st.scratch) ? used({ ...st, posSet: true }) : bad(st);
     if (side === 'L' && n === 2) {
       if (!st.scratch) return st;
@@ -1185,7 +1207,7 @@ PAGES.GPSPOS = {
     const p = acLatLon(ctx);
     const trueTrack = norm360((ctx.track == null ? ctx.ac.hdg : ctx.track) + ctx.f.magvar);
     const g = (t) => [[t, 'g']];
-    return { title: [[`${clockOf(st.utc0 + ctx.ac.t)}     `, 'g'], ['GPS', 'c'], ['    12/29/21', 'g']], rows: [
+    return { title: [[`${clockOf(st.utc0 + ctx.ac.t)}     `, 'g'], ['GPS', 'c'], [`    ${st.dates.slashed}`, 'g']], rows: [
       { L: g('  LATITUDE'), R: g('LONGITUDE  '), l: g(latText(p.lat)), r: g(lonText(p.lon)) },
       { C: g(`TRACK ANGLE  ${pad3(trueTrack)}${DEG}TRUE`), c: g(`GROUND SPEED  ${Math.round(ctx.onGround ? 0 : ctx.gs || 0)}`) },
       { C: g('RAIM LIMIT  0.00 NM'), c: g('PROBABLE ERROR  0.00 NM') },
@@ -1456,5 +1478,5 @@ export function fmsLoad(st, spec) {
   if (spec.appr) plan = withAppr({ ...plan, appr: spec.appr, apprTrans: spec.apprTrans || null }, spec.dest);
   // A ready-made plan has no gaps: its parts are flown one into the next.
   plan = { ...plan, legs: plan.legs.filter((g) => g.t !== 'disc') };
-  return { ...st, act: plan, mod: null, db: 'ok', posSet: true, page: { id: 'LEGS', n: 1, which: 'act' } };
+  return { ...st, act: plan, mod: null, posSet: true, page: { id: 'LEGS', n: 1, which: 'act' } };
 }

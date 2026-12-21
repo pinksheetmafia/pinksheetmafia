@@ -14918,158 +14918,144 @@ text.bi-grid,
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  max-width: 440px;
+  max-width: 590px;
   margin: 0 auto;
-  padding: 10px;
-  border-radius: 12px;
-  background: #2a2d31;
+  border-radius: 10px;
 }
 
 .bi-cdu:focus-visible,
 .bi-cdu:focus-within {
   outline: 2px solid #19a7f0;
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
-.bi-cdu-screen {
+/* The unit, drawn whole: it keeps the proportions it has on the poster at any width. */
+.bi-cdu-unit {
   display: block;
   width: 100%;
   height: auto;
+  user-select: none;
+}
+
+.bi-cdu-bezel {
+  fill: #3a3d45;
+  stroke: #1b1d22;
+  stroke-width: 6;
+}
+
+.bi-cdu-screw circle {
+  fill: #7d828c;
+  stroke: #1b1d22;
+  stroke-width: 5;
+}
+
+.bi-cdu-screw path {
+  stroke: #2a2d33;
+  stroke-width: 7;
 }
 
 .bi-cdu-glass {
-  fill: #000;
-  stroke: #15171a;
-  stroke-width: 2;
+  fill: #10131c;
+  stroke: #5b5f69;
+  stroke-width: 5;
 }
 
 .bi-cdu-text {
-  font: 500 16.5px/1 "Roboto Mono", "DejaVu Sans Mono", Consolas, "Courier New", monospace;
+  font: 500 50px/1 "Roboto Mono", "DejaVu Sans Mono", Consolas, "Courier New", monospace;
   letter-spacing: 0;
 }
 
 .bi-cdu-text--label {
-  font-size: 12.5px;
+  font-size: 36px;
 }
 
 .bi-cdu-c { fill: #35d6ef; }
 .bi-cdu-w { fill: #f2f4f5; }
-.bi-cdu-g { fill: #3be25c; }
+.bi-cdu-g { fill: #a4e83a; }
 .bi-cdu-m { fill: #ef62e6; }
 .bi-cdu-y { fill: #f5d93b; }
 
 .bi-cdu-exec {
   fill: none;
   stroke: #f2f4f5;
-  stroke-width: 1.2;
+  stroke-width: 3;
+}
+
+.bi-cdu-frame {
+  fill: none;
+  stroke: #17191d;
+  stroke-width: 6;
+}
+
+.bi-cdu-key {
+  cursor: pointer;
+  outline: none;
+  touch-action: manipulation;
+}
+
+.bi-cdu-key rect,
+.bi-cdu-key circle {
+  fill: #0d0e11;
+  stroke: #000;
+  stroke-width: 4;
+}
+
+.bi-cdu-key rect.bi-cdu-hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.bi-cdu-key text {
+  fill: #f2f4f5;
+  font: 500 34px/1 "Roboto Condensed", "Arial Narrow", Arial, Helvetica, sans-serif;
+  pointer-events: none;
+}
+
+.bi-cdu-key--char text {
+  font-size: 54px;
+  font-weight: 400;
+}
+
+.bi-cdu-key circle.bi-cdu-lsk-dot {
+  fill: #f2f4f5;
+  stroke: none;
+  pointer-events: none;
 }
 
 .bi-cdu-lsk-mark {
   stroke: #f2f4f5;
-  stroke-width: 2;
+  stroke-width: 6;
   pointer-events: none;
 }
 
-.bi-cdu-lsk-dot {
-  fill: #f2f4f5;
-  pointer-events: none;
+.bi-cdu-key:hover rect:not(.bi-cdu-hit),
+.bi-cdu-key:hover circle:not(.bi-cdu-lsk-dot) {
+  fill: #2b2f34;
 }
 
-/* The keys, placed as on the unit: MSG and EXEC at the screen's foot, the row of ten function
-   keys, then IDX and TUN, the keypad in its frame, and CLR DEL and BRT DIM. */
-.bi-cdu-ends {
-  display: flex;
-  justify-content: space-between;
-  margin-top: -40px;
-  pointer-events: none;
+.bi-cdu-key:active rect:not(.bi-cdu-hit),
+.bi-cdu-key:active circle:not(.bi-cdu-lsk-dot) {
+  fill: #000;
 }
 
-.bi-cdu-ends .bi-cdu-key {
-  width: 9%;
-  pointer-events: auto;
+.bi-cdu-key:focus-visible rect:not(.bi-cdu-hit),
+.bi-cdu-key:focus-visible circle:not(.bi-cdu-lsk-dot) {
+  stroke: #19a7f0;
 }
 
-.bi-cdu-fn {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.bi-cdu-board {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 9fr) minmax(0, 1fr);
-  gap: 4px;
-  align-items: start;
-}
-
-.bi-cdu-col {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: 5px;
-}
-
-.bi-cdu-pad {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid #15171a;
-  border-radius: 6px;
-}
-
-.bi-cdu-key {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: 32px;
-  padding: 2px 0;
-  border: 1px solid #0c0d0f;
-  border-radius: 3px;
-  background: #17191c;
-  color: #f2f4f5;
-  font: 600 10px/1.1 Arial, Helvetica, sans-serif;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.bi-cdu-key--round,
-.bi-cdu-key--letter {
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.bi-cdu-key--round {
-  border-radius: 50%;
-  aspect-ratio: 1;
-  min-height: 0;
-}
-
-.bi-cdu-key--tall {
-  min-height: 46px;
+.bi-cdu-key--inert {
   cursor: default;
 }
 
-.bi-cdu-key:hover {
-  background: #2b2f34;
-}
-
-.bi-cdu-key:active {
-  background: #000;
-}
-
-.bi-cdu-key:focus-visible {
-  outline: 2px solid #19a7f0;
-  outline-offset: 1px;
+.bi-cdu-key--inert:hover rect:not(.bi-cdu-hit) {
+  fill: #0d0e11;
 }
 
 .bi-cdu-tip {
   margin: 0;
-  color: #c9cdd1;
+  color: var(--ink-muted);
   font-size: 11px;
   text-align: center;
 }
@@ -15078,6 +15064,12 @@ text.bi-grid,
   .bi-cdu-tip {
     display: none;
   }
+}
+
+/* With the CDU up the page is as wide as the PFD's column and the unit at the PFD column's
+   height need, so the unit is never squeezed to fit. */
+.bi-page--cdu {
+  max-width: 1230px;
 }
 
 /* The cockpit with the CDU beside the PFD (the FMS tab, and Local Approaches with FMS chosen):
