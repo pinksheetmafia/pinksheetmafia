@@ -1,6 +1,8 @@
-import { fmsGoAround, fmsInit, fmsKey, fmsLoad, fmsNav, fmsRead, fmsRoute, fmsStep, fmsVnav, entryKind, placesOf } from './fms';
+import { planFromRoute, fmsGoAround, fmsInit, fmsKey, fmsLoad, fmsNav, fmsRead, fmsRoute, fmsStep, fmsVnav, entryKind, placesOf } from './fms';
 import { airport, apprLegs, apprsOf, airwayBetween, lookup, runwaysOf, starsOf } from './fmsDb';
 import { frameOf, placeIn } from './navdb';
+import { PILOT_ROUTES, routeTokens } from './fmsRoutes';
+import CODED from './codedPlans.json';
 import { bearing, distance } from '../inav/inavModel';
 
 // A fixed day, so the data bases' quarters and the clock are the same on every run.
@@ -441,5 +443,74 @@ describe('the RNAV (GPS) plates', () => {
       expect(m.vis).toBeTruthy();
     });
     expect(p.amdt).toMatch(/^(Orig(-[A-Z])?|Amdt \d+[A-Z]?) \d\d[A-Z]{3}\d\d$/);
+  });
+});
+
+describe('the pilot route list', () => {
+  const ctx = ctxOf();
+  const ids = (p) => p.legs.map((g) => g.id);
+  const route = (name) => planFromRoute(PILOT_ROUTES.find((r) => r.name === name), f);
+  const crp = placeIn(f, lookup('CRP'));
+  const fromCrp = (p) => { const q = placeIn(f, p.legs[1]); return { r: bearing(crp, q) - (lookup('CRP').decl - f.magvar), d: distance(crp, q) }; };
+  test('the Seagull routes go to the boundary point the course rules lead to', () => {
+    expect(ids(route('NORTH'))).toEqual(['KNGP', 'CRP01']);
+    expect(fromCrp(route('NORTH')).d).toBeCloseTo(33, 1);
+    expect(fromCrp(route('NORTH')).r).toBeCloseTo(100, 0);
+    ['CENT', 'SOUTH'].forEach((n) => {
+      expect(fromCrp(route(n)).d).toBeCloseTo(33.8, 1);
+      expect(fromCrp(route(n)).r).toBeCloseTo(130, 0);
+    });
+  });
+  test('Cheetah and Foxtrot go to a latitude and longitude', () => {
+    expect(route('CHEETAH').legs[1].lat).toBeCloseTo(26 + 55.39 / 60, 4);
+    expect(route('CHEETAH').legs[1].lon).toBeCloseTo(-(97 + 21.31 / 60), 4);
+    expect(route('FOXTROT').legs).toHaveLength(2);
+  });
+  test('every coded flight plan is in the list, and every fix it names is in its route', () => {
+    expect(CODED).toHaveLength(73);
+    CODED.forEach((c) => {
+      const plan = route(c.code);
+      expect(plan.origin).toBe(`K${c.from}`);
+      expect(plan.dest).toBe(`K${c.to}`);
+      const have = ids(plan);
+      const lost = routeTokens(c.route).filter((t) => t.fix && t.fix !== 'K4MOA' && !have.includes(t.fix) && !have.includes(`K${t.fix}`)).map((t) => t.fix);
+      expect([c.code, lost]).toEqual([c.code, []]);
+      // No two legs share a name unless they are the same place.
+      const clash = plan.legs.filter((g, i) => plan.legs.slice(i + 1).some((h) => h.id === g.id && h.lat !== g.lat)).map((g) => g.id);
+      expect([c.code, clash]).toEqual([c.code, []]);
+    });
+  });
+  test('an airway is flown fix by fix, and an arrival is the data base\'s', () => {
+    expect(ids(route('GEE-6'))).toEqual(['KNGP', 'JETTY', 'LOCOE', 'JIMIE', 'BRO']);
+    expect(ids(route('HILLS-2R')).slice(0, 2)).toEqual(['KSAT', 'SAT']);
+    expect(route('HILLS-2').star).toMatch(/^LEMIG\d$/);
+    expect(ids(route('HILLS-2')).slice(-3)).toEqual(['WENDL', 'ELKAY', 'SAT']);
+    expect(ids(route('FUNKY-2'))).toEqual(['KNGP', 'NGP01', 'NGP02', 'NGP03']);
+  });
+  test('INDEX 2/2, ROUTE MENU, the list: a route goes to SEC FPLN, then ACTIVATE and EXEC', () => {
+    let st = press(fmsInit({ date: DAY }), ctx, 'IDX', 'NEXT', 'R1');
+    expect(screen(st, ctx)[0]).toMatch(/ROUTE MENU/);
+    st = press(st, ctx, 'L1');
+    expect(screen(st, ctx)[0]).toMatch(/PILOT ROUTE LIST/);
+    expect(text(fmsRead(st, ctx).rows[0].l)).toBe('<AGGIE-1');
+    const names = [];
+    let page = st;
+    for (let n = 0; n < Number(fmsRead(st, ctx).pageNo.split('/')[1]); n += 1) {
+      fmsRead(page, ctx).rows.slice(0, 4).forEach((r) => names.push(text(r.l).slice(1)));
+      fmsRead(page, ctx).rows.slice(0, 4).forEach((r) => names.push(text(r.r).slice(0, -1)));
+      page = press(page, ctx, 'NEXT');
+    }
+    expect(names.filter(Boolean).sort()).toEqual(PILOT_ROUTES.map((r) => r.name).sort());
+    st = press(st, ctx, 'L1');
+    expect(screen(st, ctx)[0]).toMatch(/SEC FPLN AGGIE-1/);
+    st = press(st, ctx, 'R5', 'EXEC');
+    expect(st.act.dest).toBe('KCLL');
+    expect(st.act.legs.map((g) => g.id)).toContain('PSX');
+  });
+  test('ACT STORE keeps the active plan under a name', () => {
+    let st = press(loaded(), ctx, 'IDX', 'NEXT', 'R1', 'L1');
+    expect(text(fmsRead(st, ctx).rows[5].l)).toBe('<KNGPKSAT');
+    st = press(st, ctx, 'MYRTE', 'L6', 'L6');
+    expect(st.stored.map((x) => x.name)).toEqual(['MYRTE']);
   });
 });

@@ -15,6 +15,7 @@
 
 import { angleDiff, bearing, distance, norm360 } from '../inav/inavModel';
 import { along, latLonIn, placeIn } from './navdb';
+import { PILOT_ROUTES, routeTokens } from './fmsRoutes';
 import {
   airport, airwayBetween, apprLegs, apprsOf, isAirway, lookup, navaidOf, runway, runwaysOf, sidLegs, sidOf, sidsOf, starLegs,
   starOf, starsOf,
@@ -75,7 +76,7 @@ const utcNow = (d) => d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTC
 export const fmsInit = ({ cold = false, date = new Date(), utc = utcNow(date) } = {}) => ({
   page: { id: cold ? 'STATUS' : 'LEGS', n: 1, which: 'act' }, back: null,
   scratch: '', err: null, msgs: [], keyT: 0, utc0: utc,
-  db: 'old', dates: datesOf(date), posSet: !cold, refApt: null,
+  db: 'old', dates: datesOf(date), posSet: !cold, refApt: null, stored: [], storeAs: { act: '', sec: '' },
   act: emptyPlan(), mod: null, sec: emptyPlan(), seq: 'AUTO',
   hold: null, exitHold: false, ga: false, holdPrompt: false,
   perf: { bow: 7960, pax: 0, cargo: 0, fuel: null, crzAlt: null }, vnav: { angle: VNAV_ANGLE, enabled: true },
@@ -234,6 +235,13 @@ function withAppr(plan, icao) {
 function named(text, f) {
   const hit = lookup(text);
   if (hit) return hit;
+  // A latitude and longitude (NATOPS Fig. 20.3-50: N3825.09W09331.32).
+  const ll = text.match(/^([NS])(\d{2})(\d{2}(?:\.\d{1,2})?)([EW])(\d{3})(\d{2}(?:\.\d{1,2})?)$/);
+  if (ll) {
+    const lat = (Number(ll[2]) + Number(ll[3]) / 60) * (ll[1] === 'S' ? -1 : 1);
+    const lon = (Number(ll[5]) + Number(ll[6]) / 60) * (ll[4] === 'W' ? -1 : 1);
+    return { id: `${ll[1]}${ll[2]}${ll[4]}${ll[5]}`, lat, lon, kind: 'wp', decl: null };
+  }
   const m = text.match(/^([A-Z0-9]{2,5}?)(\d{3}(?:\.\d)?)\/(\d{1,3}(?:\.\d)?)$/);
   if (!m || !f) return null;
   const base = lookup(m[1]);
@@ -242,6 +250,57 @@ function named(text, f) {
   const brg = Number(m[2]) + (nav && nav.decl != null ? nav.decl - f.magvar : 0);
   const at = latLonIn(f, along(placeIn(f, base), brg, Number(m[3])));
   return { id: `${m[1].slice(0, 3)}${String(Math.round(Number(m[3]))).padStart(2, '0')}`, lat: at.lat, lon: at.lon, kind: 'wp', decl: null };
+}
+
+// A stored route made into a plan (fmsRoutes.js). A three-letter name the data base has no navaid
+// for is the airport (NGT, Goliad). An airway joins the fix before it to the one after; a route
+// that begins with one begins at the origin's own navaid (SAT V163 CRP). What the data base cannot
+// place (the K4 MOA) is left out.
+const magOf = (id, f) => { const nav = navaidOf(id); return nav && nav.decl != null ? nav.decl - f.magvar : 0; };
+function crossing(f, [a, ra], [b, rb]) {
+  const A = lookup(a);
+  const B = lookup(b);
+  if (!A || !B) return null;
+  const p = placeIn(f, A);
+  const q = placeIn(f, B);
+  const u = unitOf(ra + magOf(a, f));
+  const v = unitOf(rb + magOf(b, f));
+  const det = u.x * v.y - u.y * v.x;
+  if (Math.abs(det) < 1e-6) return null;
+  const t = ((q.x - p.x) * v.y - (q.y - p.y) * v.x) / det;
+  const at = latLonIn(f, { x: p.x + u.x * t, y: p.y + u.y * t });
+  return { id: `${a}${b.slice(0, 2)}`, lat: at.lat, lon: at.lon, kind: 'wp', decl: null };
+}
+const pointOf = (id) => lookup(id) || (airport(`K${id}`) ? { id: `K${id}`, ...airport(`K${id}`) } : null);
+export function planFromRoute(r, f) {
+  let plan = withOrigin({ ...emptyPlan(), origin: r.origin, dest: r.dest, name: r.name });
+  if (!plan.legs.length) return null;
+  let via = null;
+  const made = {};
+  const last = () => plan.legs[plan.legs.length - 1];
+  // A point made from a radial and distance is numbered after its place, in the order made.
+  const numbered = (pt, place) => { made[place] = (made[place] || 0) + 1; return pt && { ...pt, id: `${place.slice(0, 3)}${String(made[place]).padStart(2, '0')}` }; };
+  const add = (pt) => {
+    if (!pt) { via = null; return; }
+    if (via && plan.legs.length === 1 && lookup(r.origin.slice(1)) && r.origin.slice(1) !== pt.id) plan = { ...plan, legs: [...plan.legs, wpLeg(lookup(r.origin.slice(1)))] };
+    const ids = via ? airwayBetween(via, last().id, pt.id) : null;
+    if (ids) plan = { ...plan, legs: [...plan.legs, ...ids.map((id) => wpLeg(lookup(id), { via }))] };
+    else if (last().lat !== pt.lat || last().lon !== pt.lon) plan = { ...plan, legs: [...plan.legs, wpLeg(pt)] };
+    via = null;
+  };
+  routeTokens(r.route).forEach((t) => {
+    if (t.airway) via = t.airway;
+    else if (t.radials) add(numbered(crossing(f, t.radials[0], t.radials[1]), t.radials[0][0]));
+    else if (t.place) add(numbered(named(`${t.place}${String(t.brg).padStart(3, '0')}/${t.dist}`, f), t.place));
+    else {
+      const pbd = t.fix.match(/^([A-Z]{3,5})\d{3}\//);
+      add(pbd ? numbered(named(t.fix, f), pbd[1]) : named(t.fix, f) || pointOf(t.fix));
+      // An arrival is the data base's of that name, whatever its number has become since printing.
+      const star = t.star && starsOf(r.dest).find((id) => id.replace(/\d+$/, '') === t.star.replace(/\d+$/, ''));
+      if (star) plan = withStar({ ...plan, star, starTrans: (starOf(r.dest, star).transitions || {})[t.fix] ? t.fix : null }, r.dest);
+    }
+  });
+  return { ...plan, legs: plan.legs.filter((g) => g.t !== 'disc') };
 }
 
 // A direct-to: the waypoint becomes the active one, flown from where the aircraft is when EXEC is
@@ -494,6 +553,7 @@ const PAGE_COUNT = {
   DEP: (st) => Math.max(1, Math.ceil(Math.max(depLists(st).left.length, depLists(st).right.length) / 5)),
   ARR: (st) => Math.max(1, Math.ceil(Math.max(arrLists(st).left.length, arrLists(st).right.length) / 5)),
   MSG: () => 1,
+  PILOTROUTES: (st) => Math.max(1, Math.ceil(routesOf(st).length / 8)),
 };
 const pagesOf = (st, ctx) => (PAGE_COUNT[st.page.id] ? PAGE_COUNT[st.page.id](st, ctx) : 1);
 
@@ -558,7 +618,7 @@ const restriction = (g) => {
   return `${spd}/${a.padStart(6)}`;
 };
 const holdsOf = (plan) => plan.legs.map((g, i) => ({ g, i })).filter((x) => x.g.t === 'hold');
-const titleOf = (st, name, which = 'act') => (which === 'sec' ? [[`SEC ${name}`, 'c']] : st.mod ? [['MOD ', 'w'], [name, 'c']] : [['ACT ', 'c'], [name, 'c']]);
+const titleOf = (st, name, which = 'act') => (which === 'sec' ? [[`SEC ${name}${name === 'FPLN' && st.sec.name ? ` ${st.sec.name}` : ''}`, 'c']] : st.mod ? [['MOD ', 'w'], [name, 'c']] : [['ACT ', 'c'], [name, 'c']]);
 const cancelMod = (st) => unpost({ ...st, mod: null, holdPrompt: false }, 'EXEC FPLN MOD');
 
 // The FPLN page's rows under VIA and TO: a run of legs flown by one procedure or airway is a row.
@@ -702,7 +762,7 @@ PAGES.FPLN = {
       return { R: 'ORIG RWY ', r: plan.origRwy ? `RW${plan.origRwy}` : '' };
     });
     if (which === 'sec') {
-      body.push({ L: DASH, r: plan.origin ? 'ACTIVATE>' : '' });
+      body.push({ L: DASH, l: '<ROUTE MENU', r: plan.origin ? 'ACTIVATE>' : '' });
       body.push({ l: '<SEC LEGS' });
     } else {
       body.push({ L: DASH, l: st.mod ? '' : '<COPY ACTIVE' });
@@ -720,6 +780,7 @@ PAGES.FPLN = {
     }
     if (n === 5) {
       // ACTIVATE: the second plan becomes a modification of the active one, shown on LEGS.
+      if (which === 'sec' && side === 'L') return go(st, 'ROUTEMENU');
       if (which === 'sec' && side === 'R' && plan.origin) return go({ ...st, mod: { ...st.sec } }, 'LEGS', { which: 'act' });
       if (which === 'act' && side === 'L' && !st.mod) return { ...st, sec: { ...st.act } };
       return st;
@@ -1415,7 +1476,51 @@ PAGES.DEFAULTS = {
   ] }),
 };
 // Pages NATOPS names with no figure the trainer's recordings reach: their titles and the way back.
-const STUBS = { VORDME: 'VOR/DME CONTROL', FMSCTL: 'FMS CONTROL', FREQ: 'FREQUENCY', ROUTEMENU: 'ROUTE MENU', DBDISK: 'DB DISK OPS', ARRDATA: 'ARRIVAL DATA' };
+// ROUTE MENU and the PILOT ROUTE LIST (NATOPS Figs. 20.3-27 and 20.3-28): the routes in
+// alphabetical order, four down the left then four down the right. A route's key recalls SEC FPLN
+// with the route in it and its name in the title. ACT STORE and SEC STORE (§20.3.2.3.4): a name
+// from the scratchpad goes on the line, and the key then stores that plan under it, for this
+// flight. The list's names are the routes' own (the figure's are origin and destination).
+// ESTIMATE: the DISK ROUTE LIST, which no figure shows, is drawn empty.
+const routesOf = (st) => [...PILOT_ROUTES.filter((r) => !st.stored.some((x) => x.name === r.name)), ...st.stored].sort((a, b) => (a.name < b.name ? -1 : 1));
+const storeName = (st, which) => st.storeAs[which] || `${planOf(st, which).origin || ''}${planOf(st, which).dest || ''}`;
+PAGES.ROUTEMENU = {
+  view: () => ({ title: [['       ROUTE MENU', 'c']], rows: [{ l: '<PILOT ROUTE LIST' }, { l: '<DISK ROUTE LIST' }, {}, {}, {}, {}] }),
+  lsk: (st, side, n) => (side !== 'L' || n > 2 ? st : go(st, n === 1 ? 'PILOTROUTES' : 'DISKROUTES')),
+};
+PAGES.DISKROUTES = {
+  view: () => ({ title: cy('DISK ROUTE LIST'), rows: [{}, {}, {}, {}, { L: DASH, l: 'SEC FPLN', r: 'ROUTE MENU>' }, {}] }),
+  lsk: (st, side, n) => (n !== 5 ? st : side === 'L' ? go(st, 'FPLN', { which: 'sec' }) : go(st, 'ROUTEMENU')),
+};
+PAGES.PILOTROUTES = {
+  view: (st) => {
+    const page = routesOf(st).slice((st.page.n - 1) * 8, st.page.n * 8);
+    const rows = [0, 1, 2, 3].map((k) => ({
+      ...(k === 0 ? { L: '  LOAD PLAN', R: 'LOAD PLAN  ' } : {}),
+      l: page[k] ? `<${page[k].name}` : '', r: page[k + 4] ? `${page[k + 4].name}>` : '',
+    }));
+    return { title: cy('PILOT ROUTE LIST'), rows: [...rows,
+      { L: DASH, l: 'SEC FPLN', r: 'ROUTE MENU>' },
+      { L: '  ACT STORE', R: 'SEC STORE  ', l: storeName(st, 'act') && `<${storeName(st, 'act')}`, r: storeName(st, 'sec') && `${storeName(st, 'sec')}>` }] };
+  },
+  lsk: (st, side, n, ctx) => {
+    if (n === 5) return side === 'L' ? go(st, 'FPLN', { which: 'sec' }) : go(st, 'ROUTEMENU');
+    if (n === 6) {
+      const which = side === 'L' ? 'act' : 'sec';
+      if (st.scratch) return /^[A-Z0-9-]{1,9}$/.test(st.scratch) ? used({ ...st, storeAs: { ...st.storeAs, [which]: st.scratch } }) : bad(st);
+      const plan = planOf(st, which);
+      const name = storeName(st, which);
+      if (!plan.origin || !name) return bad(st);
+      return { ...st, storeAs: { ...st.storeAs, [which]: '' }, stored: [...st.stored.filter((x) => x.name !== name), { name, plan: { ...plan, name } }] };
+    }
+    const r = routesOf(st)[(st.page.n - 1) * 8 + (side === 'L' ? 0 : 4) + n - 1];
+    if (!r) return st;
+    const plan = r.plan || planFromRoute(r, ctx.f);
+    return plan ? go({ ...st, sec: plan }, 'FPLN', { which: 'sec' }) : bad(st, 'NOT IN DATA BASE');
+  },
+};
+
+const STUBS = { VORDME: 'VOR/DME CONTROL', FMSCTL: 'FMS CONTROL', FREQ: 'FREQUENCY', DBDISK: 'DB DISK OPS', ARRDATA: 'ARRIVAL DATA' };
 Object.entries(STUBS).forEach(([id, name]) => {
   PAGES[id] = {
     view: (st) => ({ title: cy(name), rows: [id === 'ARRDATA' ? { L: ' AIRPORT', l: st.act.dest || '----' } : {}, {}, {}, {}, {}, { L: DASH, l: '<INDEX' }] }),

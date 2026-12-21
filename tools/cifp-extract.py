@@ -10,6 +10,8 @@ approach procedure of the airports below whose final is flown on a navaid (no RN
 Columns are the record's own (1-based in the comments, 0-based in the slices).
 """
 import json
+import os
+import re
 import math
 import sys
 
@@ -265,6 +267,38 @@ FMS_REACH = 250  # NM
 FMS_CENTRE = (27.9037, -97.4449)
 
 
+# The In Flight Guide's coded flight plans (bi/codedPlans.json) reach past FMS_REACH: the airports
+# they leave and go to, the fixes and navaids they name, and the airway fixes between two named
+# ones are in the database wherever they are.
+PLANS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'components', 'bi', 'codedPlans.json')
+AIRWAY = re.compile(r'^[VJTQ]\d+$')
+
+
+def plan_needs():
+    """(airports, idents, [(airway, from, to)]) the coded flight plans name."""
+    airports, idents, spans = set(), set(), []
+    for p in json.load(open(PLANS, encoding='utf-8')):
+        airports.update(('K' + p['from'], 'K' + p['to']))
+        prev, via = p['from'], None
+        for t in p['route'].split():
+            t = re.sub(r'/D\d\+\d\d$', '', t).split('.')[0]
+            if t in ('DIRECT', '/') or t.startswith('[') or re.match(r'^D\d\+\d\d$', t):
+                continue
+            if AIRWAY.match(t):
+                via = t
+                continue
+            m = re.match(r'^([A-Z]{3,5})(\d{3})(\d{3})?$', t) or re.match(r'^([A-Z]{3})/(\d{3})/(\d{3})$', t)
+            t = m.group(1) if m else t
+            if len(t) == 4 and t[0] == 'K':
+                airports.add(t)
+            idents.add(t)
+            if via:
+                spans.append((via, prev, t))
+                via = None
+            prev = t
+    return airports, idents, spans
+
+
 def leg_of(l):
     dist = l[74:78].strip()
     leg = {
@@ -283,8 +317,24 @@ def leg_of(l):
 def fms(src, out):
     lines = open(src, encoding='latin-1').read().splitlines()
     cycle = next((l for l in lines if l.startswith('HDR') and 'FAACIFP18' in l), None)
-    near = lambda at: at[0] is not None and nm_between(at, FMS_CENTRE) <= FMS_REACH
+    far = lambda at: nm_between(at, FMS_CENTRE)
+    near = lambda at: at[0] is not None and far(at) <= FMS_REACH
+    plan_apts, plan_ids, plan_spans = plan_needs()
+    # The airway fixes between the two a coded plan names.
+    ways = {}
+    for l in lines:
+        if len(l) > 100 and l[0] == 'S' and l[4] == 'E' and l[5] == 'R':
+            ways.setdefault(l[13:18].strip(), []).append((l[25:29], l[29:34].strip()))
+    for name, a, b in plan_spans:
+        ids = [i for _, i in sorted(ways.get(name, []))]
+        if a not in ids or b not in ids:
+            raise SystemExit(f'coded plans: {name} does not join {a} and {b}')
+        i, j = sorted((ids.index(a), ids.index(b)))
+        plan_ids.update(ids[i:j + 1])
+    wanted = lambda ident, at: at[0] is not None and (near(at) or ident in plan_ids)
+    nearer = lambda old, at: old is None or far(at) < far(old)
     airports, runways, navaids, enroute, terminal, airways = {}, {}, {}, {}, {}, {}
+    strays = {}  # a named fix that is some airport's terminal waypoint (NEHOW)
     appr, sids, stars = {}, {}, {}
     for l in lines:
         if len(l) < 100 or l[0] != 'S':
@@ -294,7 +344,9 @@ def fms(src, out):
             ident, cls = l[13:17].strip(), l[27:32]
             vor, dme = (dms(l[32:41]), dms(l[41:51])), (dms(l[55:64]), dms(l[64:74]))
             at = vor if vor[0] is not None else dme
-            if cls[1] == 'I' or not near(at):  # an ILS's DME is no waypoint
+            if cls[1] == 'I' or not wanted(ident, at):  # an ILS's DME is no waypoint
+                continue
+            if ident in navaids and not nearer((navaids[ident]['lat'], navaids[ident]['lon']), at):
                 continue
             freq = num(l[22:27], 100)
             kind = ('VORTAC' if cls[0] == 'V' and cls[1] in 'TM' else 'VOR/DME' if cls[0] == 'V' and cls[1] == 'D'
@@ -303,14 +355,21 @@ def fms(src, out):
                               'freq': f'{freq:.2f}' if freq else None, 'name': l[93:123].strip().title()}
         elif sec == 'E' and l[5] == 'A':
             at = (dms(l[32:41]), dms(l[41:51]))
-            if near(at):
-                enroute[l[13:18].strip()] = at
+            ident = l[13:18].strip()
+            if wanted(ident, at) and nearer(enroute.get(ident), at):
+                enroute[ident] = at
         elif sec == 'E' and l[5] == 'R':
             airways.setdefault(l[13:18].strip(), []).append((l[25:29], l[29:34].strip(), l[36:38]))
         elif sec == 'P':
             apt, sub = l[6:10], l[12]
-            if apt not in FMS_AIRPORTS:
+            if sub == 'C' and l[13:18].strip() in plan_ids:
+                at = (dms(l[32:41]), dms(l[41:51]))
+                if nearer(strays.get(l[13:18].strip()), at):
+                    strays[l[13:18].strip()] = at
+            if apt not in FMS_AIRPORTS and apt not in plan_apts:
                 continue
+            if apt not in FMS_AIRPORTS and sub not in 'AG':
+                continue  # a coded plan's airport: where it is and its runways, no procedures
             if sub == 'A':
                 airports[apt] = {'icao': apt, 'name': l[93:123].strip().title(), 'lat': dms(l[32:41]), 'lon': dms(l[41:51]),
                                  'magvar': var(l[51:56]), 'elev': num(l[56:61])}
@@ -325,7 +384,11 @@ def fms(src, out):
             elif sub in 'DE' and l[38] in '01':
                 (sids if sub == 'D' else stars).setdefault((apt, l[13:19].strip()), []).append(l)
 
-    fixes = {}
+    fixes = {k: v for k, v in strays.items() if k not in enroute and k not in navaids}
+    missing = sorted(i for i in plan_ids if i not in enroute and i not in navaids and i not in fixes
+                     and i not in airports and 'K' + i not in airports and i != 'K4MOA')
+    if missing or plan_apts - set(airports):
+        raise SystemExit(f'coded plans: not in the CIFP: {missing} {sorted(plan_apts - set(airports))}')
 
     def note(apt, l):
         for ident, s in ((l[29:34].strip(), l[36:38]), (l[106:111].strip(), l[114:116])):

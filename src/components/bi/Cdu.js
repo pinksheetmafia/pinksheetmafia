@@ -12,7 +12,7 @@ import React, { useRef } from 'react';
 // line (a line select key beside each data line), the scratchpad in its brackets, and under it
 // the message line with EXEC boxed at its right while a modification waits to be executed.
 // Clicked, the unit takes the real keyboard too: letters, digits, the point, slash, space and
-// minus (the +/- key), Backspace or Delete for CLR DEL, Enter for EXEC, Page Up and Page Down.
+// minus (the +/- key), Backspace or Delete for CLR DEL, Page Up and Page Down. EXEC is only its key.
 
 const W = 1275;
 const H = 1440;
@@ -100,7 +100,7 @@ const PAD_X = [156, 251, 346, 443, 554, 664, 775, 886, 997, 1108];
 const PAD_Y = [1052, 1157, 1261, 1365];
 const SCREWS = [[26, 80], [1244, 80], [26, 1355], [1244, 1355]];
 
-const NAMED = { Backspace: 'CLR', Delete: 'CLR', Enter: 'EXEC', PageDown: 'NEXT', PageUp: 'PREV', ' ': 'SP', '-': '+/-' };
+const NAMED = { Backspace: 'CLR', Delete: 'CLR', PageDown: 'NEXT', PageUp: 'PREV', ' ': 'SP', '-': '+/-' };
 const typed = (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey) return null;
   if (NAMED[e.key]) return NAMED[e.key];
@@ -167,7 +167,6 @@ export default function Cdu({ view, onKey }) {
           <Key key={d} id={d} onKey={onKey} x={PAD_X[c]} y={PAD_Y[r]} round={c < 3} className={c < 3 || d.length === 1 ? 'bi-cdu-key--char' : ''} />
         )))}
       </svg>
-      <p className="bi-cdu-tip">Click the unit to type on your keyboard: Enter is EXEC, Backspace CLR DEL.</p>
     </div>
   );
 }

@@ -1,0 +1,47 @@
+// The routes kept in the FMS's pilot route list (NATOPS §20.3.2, Pilot Route List Page): the
+// course rules departures to the working areas, and the IFR coded flight plans.
+//
+// The working areas: from Navy Corpus direct to the first point of the area's boundary the course
+// rules lead to (Corpus Course Rules Manual, Beachline Transitions and the areas' entries). North
+// Seagull is entered by the CRP 100/26 toward the CRP 100/33; Central and South by the CRP 130R,
+// contact no later than 33.8 DME; Cheetah is its GPS point 1; Foxtrot its southern boundary, at
+// the corner the beach line reaches (the course rules map's own).
+//
+// The coded flight plans are the In Flight Guide's (Coded Flight Plans 1/3 to 3/3), in
+// codedPlans.json as printed: a route is fixes and airways, `LEMIG.LEMIG1` a fix and its arrival,
+// `NGP110040` a radial and distance, `CRP248 LRD067` where two radials cross, `NQI/203/041` a
+// radial and distance, `/D1+00` a delay. A delay, `[IFR]` and the K4 MOA are not waypoints, so the
+// FMS's route leaves them out. FOX-1 and FOX-2 begin or end in the Foxtrot area, not at an
+// airport, and are not routes the list can hold.
+import CODED from './codedPlans.json';
+
+const AREAS = [
+  { name: 'NORTH', origin: 'KNGP', dest: 'KNGP', route: 'CRP100/33' },
+  { name: 'CENT', origin: 'KNGP', dest: 'KNGP', route: 'CRP130/33.8' },
+  { name: 'SOUTH', origin: 'KNGP', dest: 'KNGP', route: 'CRP130/33.8' },
+  { name: 'CHEETAH', origin: 'KNGP', dest: 'KNGP', route: 'N2655.39W09721.31' },
+  { name: 'FOXTROT', origin: 'KNGP', dest: 'KNGP', route: 'N2805.58W09645.70' },
+];
+
+export const PILOT_ROUTES = [
+  ...AREAS,
+  ...CODED.map((p) => ({ name: p.code, origin: `K${p.from}`, dest: `K${p.to}`, route: p.route, alt: p.alt })),
+];
+
+// What a printed route is made of, in order: { skip }, { airway }, { fix, star }, { place, brg,
+// dist }, { radials: [[navaid, radial], [navaid, radial]] } or { fix }.
+export function routeTokens(route) {
+  const words = route.split(/\s+/).map((w) => w.replace(/\/D\d\+\d\d$/, '')).filter((w) => w && w !== '/' && w !== 'DIRECT' && !/^\[.*\]$/.test(w) && !/^D\d\+\d\d$/.test(w));
+  const out = [];
+  for (let i = 0; i < words.length; i += 1) {
+    const w = words[i];
+    const radial = w.match(/^([A-Z]{3})(\d{3})$/);
+    const next = radial && words[i + 1] && words[i + 1].match(/^([A-Z]{3})(\d{3})$/);
+    const pbd = w.match(/^([A-Z]{3,5})(\d{3})(\d{3})$/) || w.match(/^([A-Z]{3})\/(\d{3})\/(\d{3})$/);
+    if (/^[VJTQ]\d+$/.test(w)) out.push({ airway: w });
+    else if (/^[A-Z]+\.[A-Z]+\d*$/.test(w)) out.push({ fix: w.split('.')[0], star: w.split('.')[1] });
+    else if (pbd) out.push({ place: pbd[1], brg: Number(pbd[2]), dist: Number(pbd[3]) });
+    else if (radial && next) { out.push({ radials: [[radial[1], Number(radial[2])], [next[1], Number(next[2])]] }); i += 1; } else out.push({ fix: w });
+  }
+  return out;
+}
