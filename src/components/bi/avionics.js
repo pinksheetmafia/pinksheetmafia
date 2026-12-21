@@ -106,9 +106,10 @@ export function avReduce(st, a) {
         const id = cycle(usable(st, list), st[list]);
         return { ...st, [list]: id, cursor: navCursor(st).findIndex((c) => c.list === list && c.id === id) };
       }
-      // FORMAT: the rose, the arc and, with the FMS, the map.
+      // FORMAT: the rose, the arc and, with FMS the NAV source, the present position map
+      // (NATOPS 20.3.1.1.2).
       if (a.id === 'R1') {
-        const formats = st.fms ? ['rose', 'arc', 'map'] : ['rose', 'arc'];
+        const formats = st.source === 'FMS' ? ['rose', 'arc', 'map'] : ['rose', 'arc'];
         return { ...st, format: formats[(formats.indexOf(st.format) + 1) % formats.length] };
       }
       if (a.id === 'R3') return { ...st, tfc: !st.tfc };
@@ -234,7 +235,8 @@ export function avRead(st, s, crs, t, turn = 0, ground = 0, ctx = CRP_CTX, fms =
     min: !!minimum && minimum.reached,
     pfd: {
       menu: st.menu,
-      format: st.format,
+      // Off the FMS the map is not available. ESTIMATE: the arc is shown in its place.
+      format: st.format === 'map' && st.source !== 'FMS' ? 'arc' : st.format,
       range: st.range,
       tfc: st.tfc,
       preset: navName(st, st.preset),

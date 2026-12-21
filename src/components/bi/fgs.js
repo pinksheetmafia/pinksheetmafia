@@ -230,10 +230,11 @@ const toward = (v, to, by) => (Math.abs(to - v) <= by ? to : v + Math.sign(to - 
 // The course the NAV source gives: captured or not, and the heading it asks for.
 const usableNav = (nav) => nav && !nav.invalid && nav.dots != null;
 function navCaptures(nav, s, limit, drift) {
-  // The FMS steers to its leg from wherever the aircraft is, so its NAV captures as it is armed
-  // (ESTIMATE: no recording shows NAV armed on the FMS away from the leg).
-  if (nav.fms) return true;
-  if (Math.abs(nav.dots) > CAPTURE_DOTS) return false;
+  // NATOPS 20.5.1.1.1 d: armed, the system flies heading select until the capture; on the FMS
+  // the FMC determines the capture point, otherwise it is an all angle adaptive capture.
+  // ESTIMATE: the FMC's point is taken as the same lead turn, in miles off the leg, at any
+  // distance from it; a leg begun at the aircraft (a direct-to) captures at once.
+  if (!nav.fms && Math.abs(nav.dots) > CAPTURE_DOTS) return false;
   const off = Math.abs(nav.xtk);
   if (off < 0.05) return true;
   // Toward the course: the track turned from it the way the needle lies.
