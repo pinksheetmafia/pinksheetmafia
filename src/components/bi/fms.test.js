@@ -1,4 +1,4 @@
-import { planFromRoute, fmsGoAround, fmsInit, fmsKey, fmsLoad, fmsNav, fmsRead, fmsRoute, fmsStep, fmsVnav, entryKind, placesOf } from './fms';
+import { planFromRoute, fmsFix, fmsGoAround, fmsInit, fmsKey, fmsLoad, fmsNav, fmsRead, fmsRoute, fmsStep, fmsVnav, entryKind, placesOf } from './fms';
 import { airport, apprLegs, apprsOf, arrivalsOf, airwayBetween, lookup, runway, runwaysOf, starsOf } from './fmsDb';
 import { frameOf, placeIn } from './navdb';
 import { PILOT_ROUTES, routeTokens } from './fmsRoutes';
@@ -557,5 +557,40 @@ describe('the pilot route list', () => {
     expect(distance(placeIn(f, rx), placeIn(f, rw))).toBeCloseTo(5, 1);
     const off = bearing(placeIn(f, rx), placeIn(f, rw)) - bearing(placeIn(f, rw), placeIn(f, runway('KNGW', '31')));
     expect(Math.abs(((off + 540) % 360) - 180)).toBeLessThan(0.5);
+  });
+  test('FIX INFO: direct to the reference, and a radial, a distance and an abeam fix on the plan', () => {
+    const at = { ...ctx, ac: { ...ctx.ac, ...placeIn(f, airport('KNGP')), hdg: 130 }, onGround: false, gs: 180 };
+    let st = press(fmsInit({ date: DAY }), at, 'FPLN', 'SOUTH', 'L2', 'L5', 'EXEC', 'IDX', 'R3', 'CRP', 'L1');
+    const crp = placeIn(f, lookup('CRP'));
+    expect(fmsFix(st, at).crs).toBeCloseTo(bearing(at.ac, crp), 3);
+    expect(fmsFix(st, at).dist).toBeCloseTo(distance(at.ac, crp), 3);
+    // CRP05 is CRP 130/33.8 and CRP06 CRP 130/60: the 45 NM circle crosses the leg between them.
+    st = press(st, at, '4', '5', 'L3');
+    let x = fmsFix(st, at);
+    expect(x.hit.dis).toBeCloseTo(45, 1);
+    expect(Math.abs(x.hit.rad - bearing(crp, placeIn(f, lookup('CRP05'))))).toBeLessThan(0.5);
+    expect(x.hit.dist).toBeCloseTo(distance(at.ac, placeIn(f, lookup('CRP05'))) + 45 - 33.8, 0);
+    expect(screen(st, at).join('|')).toMatch(/45\.0/);
+    expect(fmsRoute(st, at).fix.radius).toBe(45);
+    // The radial to CRP07 (CRP 156/60) crosses the plan at CRP07 or before it.
+    const rad = Math.round(bearing(crp, placeIn(f, lookup('CRP07'))));
+    st = press(st, at, ...String(rad).padStart(3, '0').split(''), 'L2');
+    x = fmsFix(st, at);
+    expect(Math.abs(x.hit.rad - rad)).toBeLessThan(0.01);
+    st = press(st, at, 'L4');
+    expect(fmsFix(st, at).by.kind).toBe('abeam');
+    expect(fmsFix(press(st, at, 'CLR', 'L2'), at).hit).toBeNull();
+    expect(press(st, at, 'CLR', 'L1').fix).toBeNull();
+  });
+  test('a runway or a visual approach\'s RX point is known once it is in the legs', () => {
+    const none = press(fmsInit({ date: DAY }), ctx, 'IDX', 'R3', 'RX13', 'L1');
+    expect(none.err).toBe('NOT IN DATA BASE');
+    let st = fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', dest: 'KNGW', appr: 'VIS KNGW 13' });
+    expect(st.act.legs.map((g) => g.id)).toEqual(expect.arrayContaining(['RX13', 'RW13']));
+    st = press(st, ctx, 'IDX', 'R3', 'RX13', 'L1');
+    expect(st.fix).toBe('RX13');
+    st = press(st, ctx, 'DIR', 'RW13', 'L1');
+    expect(st.err).toBeNull();
+    expect(st.mod.legs.map((g) => g.id)).toContain('RW13');
   });
 });
