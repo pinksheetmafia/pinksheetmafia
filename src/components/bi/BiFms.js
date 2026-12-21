@@ -390,7 +390,6 @@ export default function BiFms({ pattern, menu, opt, setOpt }) {
         </div>
         <div className="bi-side bi-side--cdu">
           <Cdu view={view} onKey={(k) => fms.key(k, live.current.s)} />
-          {deck && <p className="bi-fms-note">Parked at Navy Corpus. Set the FMS up, then Take off.</p>}
         </div>
         <div className="bi-under">
           <div className="bi-under-col">

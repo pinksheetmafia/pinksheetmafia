@@ -401,7 +401,7 @@ const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).p
 // fmsRoute's, in the frame the aircraft `s` is flown in.
 const STAR = 'M0 -9L2.5 -2.5L9 0L2.5 2.5L0 9L-2.5 2.5L-9 0L-2.5 -2.5Z';
 const NAVAID = 'M-7 0L-3.5 -6H3.5L7 0L3.5 6H-3.5Z';
-// The aircraft on the map: a filled plan view, broader than the compass formats' line symbol.
+// The aircraft on the map: a plan view in outline, broader than the compass formats' line symbol.
 const MAP_AIRCRAFT = 'M0 -24C3 -24 4.5 -18 4.5 -12V-5L24 6V11L4.5 6V15L11 20V24L0 21L-11 24V20L-4.5 15V6L-24 11V6L-4.5 -5V-12C-4.5 -18 -3 -24 0 -24Z';
 function RouteMap({ route, places, s, range }) {
   const k = RA / range;
@@ -684,7 +684,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
         </g>
         {/* The drift angle pointer: under the lubber line with no drift. */}
         <circle cy={-cr + 8} r={6} transform={`rotate(${drift})`} fill="none" stroke={GREEN} strokeWidth={2} />
-        {map ? <path d={MAP_AIRCRAFT} transform="scale(0.85)" fill={W} /> : <path d="M0 -22V20M-22 4L0 -6L22 4M-9 18L0 13L9 18" stroke={W} strokeWidth={3} fill="none" />}
+        {map ? <path d={MAP_AIRCRAFT} transform="scale(0.85)" fill="#000" stroke={W} strokeWidth={2.5} strokeLinejoin="round" /> : <path d="M0 -22V20M-22 4L0 -6L22 4M-9 18L0 13L9 18" stroke={W} strokeWidth={3} fill="none" />}
         {map && (
           <g>
             <circle r={RA / 2} fill="none" stroke={DIM} strokeWidth={1.5} />
