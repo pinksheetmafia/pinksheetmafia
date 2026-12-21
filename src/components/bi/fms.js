@@ -168,7 +168,7 @@ const planOf = (st, which) => (which === 'sec' ? st.sec : cur(st));
 const edit = (st, which, fn) => (which === 'sec' ? { ...st, sec: fn(st.sec) } : { ...st, mod: fn(st.mod || st.act) });
 const bad = (st, text = 'INVALID ENTRY') => ({ ...st, err: text });
 const used = (st) => ({ ...st, scratch: '' });
-const go = (st, id, extra = {}) => ({ ...st, page: { id, n: 1, which: st.page.which || 'act', ...extra } });
+const go = (st, id, extra = {}) => ({ ...st, routeAsk: null, page: { id, n: 1, which: st.page.which || 'act', ...extra } });
 const post = (st, text) => (st.msgs.some((m) => m.text === text) ? st : { ...st, msgs: [{ text, fresh: true }, ...st.msgs] });
 const unpost = (st, text) => (st.msgs.some((m) => m.text === text) ? { ...st, msgs: st.msgs.filter((m) => m.text !== text) } : st);
 
@@ -763,10 +763,15 @@ PAGES.FPLN = {
     const body = slots.map((k, line) => {
       if (k != null) return routeRow(k, k === 0);
       if (line === 0) return { L: ' ORIGIN', C: 'DIST', R: 'DEST ', l: plan.origin || BOX.repeat(4), c: total == null ? '----' : String(Math.round(total)), r: plan.dest || BOX.repeat(4) };
-      if (line === 1) return { L: ' ROUTE', R: 'ALTN ', l: '----------', r: plan.altn || '----' };
+      if (line === 1) return { L: ' ROUTE', R: 'ALTN ', l: plan.name || '----------', r: plan.altn || '----' };
       return { R: 'ORIG RWY ', r: plan.origRwy ? `RW${plan.origRwy}` : '' };
     });
-    if (which === 'sec') {
+    // A route named on the ROUTE line is asked for before it is loaded. ESTIMATE: the question's
+    // wording and where it is drawn; no publication or recording on hand shows it.
+    if (st.routeAsk) {
+      body.push({ L: [['---- LOAD NEW ROUTE ----', 'c']], l: '<YES', r: 'NO>' });
+      body.push(which === 'sec' ? { l: '<SEC LEGS' } : { l: st.mod ? '<CANCEL MOD' : '<SEC FPLN' });
+    } else if (which === 'sec') {
       body.push({ L: DASH, l: '<ROUTE MENU', r: plan.origin ? 'ACTIVATE>' : '' });
       body.push({ l: '<SEC LEGS' });
     } else {
@@ -783,6 +788,12 @@ PAGES.FPLN = {
       if (which === 'sec') return go(st, 'LEGS', { which: 'sec' });
       return st.mod ? cancelMod(st) : go(st, 'FPLN', { which: 'sec' });
     }
+    if (n === 5 && st.routeAsk) {
+      const r = routesOf(st).find((x) => x.name === st.routeAsk);
+      const made = side === 'L' && r ? r.plan || planFromRoute(r, ctx.f) : null;
+      if (!made) return { ...st, routeAsk: null };
+      return which === 'sec' ? { ...st, routeAsk: null, sec: made } : { ...st, routeAsk: null, mod: made, keyT: ctx.ac.t || 0 };
+    }
     if (n === 5) {
       // ACTIVATE: the second plan becomes a modification of the active one, shown on LEGS.
       if (which === 'sec' && side === 'L') return go(st, 'ROUTEMENU');
@@ -794,6 +805,11 @@ PAGES.FPLN = {
     const k = fplnSlots(st, ctx)[n - 1];
     if (k == null) {
       const field = n === 1 ? (side === 'L' ? 'origin' : 'dest') : n === 2 && side === 'R' ? 'altn' : null;
+      // ROUTE: a route of the pilot route list by its name.
+      if (n === 2 && side === 'L') {
+        if (!text) return plan.name ? { ...st, scratch: plan.name } : st;
+        return routesOf(st).some((x) => x.name === text) ? used({ ...st, routeAsk: text }) : bad(st, 'NOT IN DATA BASE');
+      }
       if (!field) return st;
       if (!text) return plan[field] ? { ...st, scratch: plan[field] } : st;
       if (text === 'DELETE') return used(edit(st, which, (p) => (field === 'origin' ? emptyPlan() : { ...p, [field]: null })));
@@ -1590,7 +1606,16 @@ export function fmsRoute(st, ctx) {
       lines.push({ pts: path.flatMap((e) => (e.k === 'arc' ? arcPts(e) : [e.a, e.b])), kind: g.seg === 'missed' ? 'missed' : 'hold', mod: !!st.mod });
     }
   });
-  return { lines, points };
+  // The second plan, drawn apart from the active one.
+  const sec = { lines: [], points: [] };
+  const Q = placesOf(ctx.f, st.sec.legs);
+  st.sec.legs.forEach((g, i) => {
+    if (!Q[i] || g.t === 'hold' || g.t === 'dir') return;
+    sec.points.push({ id: g.id, at: Q[i] });
+    const a = prevPlace(st.sec.legs, Q, i);
+    if (a) sec.lines.push({ pts: [a, Q[i]] });
+  });
+  return { lines, points, sec };
 }
 
 // ---- Loading a plan whole (the page's ready-made starts).

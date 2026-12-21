@@ -397,7 +397,8 @@ const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).p
 // active leg, the TO waypoint and its name are green; the other legs and waypoints white; the
 // missed approach, the holds and a modification not yet executed dashed. Under the plan, every
 // airport of the data base is a magenta circle and every navaid a cyan one, each with its ident
-// (`places`, fmsDb's mapPlaces), but one that is a waypoint of the plan. `route` is fms.js
+// (`places`, fmsDb's mapPlaces), but one that is a waypoint of the plan. The second flight plan
+// is dashed cyan under the active one (ESTIMATE: from memory of the aircraft, no recording). `route` is fms.js
 // fmsRoute's, in the frame the aircraft `s` is flown in.
 const STAR = 'M0 -9L2.5 -2.5L9 0L2.5 2.5L0 9L-2.5 2.5L-9 0L-2.5 -2.5Z';
 const NAVAID = 'M-7 0L-3.5 -6H3.5L7 0L3.5 6H-3.5Z';
@@ -417,6 +418,18 @@ function RouteMap({ route, places, s, range }) {
           <g key={`${p.kind}${p.id}`} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${s.hdg})`}>
             {p.kind === 'apt' ? <circle r={6} fill="none" stroke={color} strokeWidth={2} /> : <path d={NAVAID} fill="none" stroke={color} strokeWidth={2} />}
             <text x={11} y={5} className="bi-pfd-s" fill={color}>{p.id}</text>
+          </g>
+        );
+      })}
+      {route && route.sec && route.sec.lines.map((l, n) => (
+        <polyline key={`s${n}`} points={l.pts.map((p) => xy(p).map((v) => v.toFixed(1)).join(',')).join(' ')} fill="none" stroke={CYAN} strokeWidth={2} strokeDasharray="7 5" />
+      ))}
+      {route && route.sec && route.sec.points.filter((p) => near(p.at) && !onPlan.has(p.id)).map((p, n) => {
+        const [x, y] = xy(p.at);
+        return (
+          <g key={`s${p.id}${n}`} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${s.hdg})`}>
+            <path d={STAR} fill="none" stroke={CYAN} strokeWidth={2} />
+            <text x={12} y={5} className="bi-pfd-s" fill={CYAN}>{p.id}</text>
           </g>
         );
       })}

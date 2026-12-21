@@ -525,4 +525,19 @@ describe('the pilot route list', () => {
     st = press(st, ctx, 'MYRTE', 'L6', 'L6');
     expect(st.stored.map((x) => x.name)).toEqual(['MYRTE']);
   });
+  test('a route named on the ROUTE line is asked for, then loaded: a modification on the active plan', () => {
+    let st = press(fmsInit({ date: DAY }), ctx, 'FPLN', 'CENT', 'L2');
+    expect(screen(st, ctx).join('|')).toMatch(/LOAD NEW ROUTE/);
+    expect(press(st, ctx, 'R5').mod).toBeNull();
+    st = press(st, ctx, 'L5');
+    expect(st.mod.legs.map((g) => g.id)).toEqual(['KNGP', 'CRP05', 'CRP01', 'CRP04', 'CRP06', 'CRP05']);
+    expect(text(fmsRead(st, ctx).rows[1].l)).toBe('CENT');
+    expect(fmsRoute(st, ctx).lines.every((l) => l.mod)).toBe(true);
+    expect(press(fmsInit({ date: DAY }), ctx, 'FPLN', 'NOPE', 'L2').err).toBe('NOT IN DATA BASE');
+  });
+  test('the second plan is on the map apart from the active one', () => {
+    const st = press(fmsInit({ date: DAY }), ctx, 'IDX', 'NEXT', 'R1', 'L1', 'L1');
+    expect(fmsRoute(st, ctx).lines).toHaveLength(0);
+    expect(fmsRoute(st, ctx).sec.lines.length).toBeGreaterThan(3);
+  });
 });
