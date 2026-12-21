@@ -55,6 +55,11 @@ export function apprsOf(icao, rnavOk = () => true) {
   return all.map((a) => ({ ...a, name: a.kind + a.rw + (count[a.kind + a.rw] > 1 ? a.letter : '') }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
+// The runways themselves follow the approaches on the ARRIVAL page, each a visual approach:
+// RW13, a leg to the runway. ESTIMATE: the names and that the leg is the runway alone, with no
+// extended centreline fix and no missed approach; no publication or recording on hand shows one.
+export const visualsOf = (icao) => runwaysOf(icao).map((rw) => ({ key: `VIS ${icao} ${rw}`, kind: 'RW', rw, letter: '', trans: [], name: `RW${rw}`, visual: true }));
+export const arrivalsOf = (icao, rnavOk) => [...apprsOf(icao, rnavOk), ...visualsOf(icao)];
 const apprRec = (key) => FMSDATA.approaches[key] || NAVDATA.procedures[key] || null;
 
 const altOf = (g) => {
@@ -106,6 +111,11 @@ const tagged = (legs, via) => legs.map((g, n) => ({ ...g, via: n === 0 ? 'DIRECT
 // An approach's legs from a transition (or the final alone, VECTORS): the final to the runway,
 // then the missed approach.
 export function apprLegs(key, trans, name) {
+  if (key.startsWith('VIS ')) {
+    const [, icao, rw] = key.split(' ');
+    const r = runway(icao, rw);
+    return r ? tagged([{ seg: 'appr', t: 'rwy', id: `RW${rw}`, lat: r.lat, lon: r.lon, alt: null, ang: null }], name || `RW${rw}`) : [];
+  }
   const p = apprRec(key);
   if (!p) return [];
   const feed = trans && p.transitions[trans] ? p.transitions[trans] : [];

@@ -17,7 +17,7 @@ import { angleDiff, bearing, distance, norm360 } from '../inav/inavModel';
 import { along, latLonIn, placeIn } from './navdb';
 import { PILOT_ROUTES, routeTokens } from './fmsRoutes';
 import {
-  airport, airwayBetween, apprLegs, apprsOf, isAirway, lookup, navaidOf, runway, runwaysOf, sidLegs, sidOf, sidsOf, starLegs,
+  airport, airwayBetween, apprLegs, arrivalsOf, isAirway, lookup, navaidOf, runway, runwaysOf, sidLegs, sidOf, sidsOf, starLegs,
   pilotWpt, starOf, starsOf,
 } from './fmsDb';
 
@@ -215,7 +215,7 @@ function withSid(plan) {
   return { ...plan, legs: splice(legs, 1, sidLegs(plan.origin, plan.sid, plan.sidTrans, plan.origRwy)) };
 }
 const apprRw = (plan, icao) => {
-  const a = plan.appr && apprsOf(icao).find((x) => x.key === plan.appr);
+  const a = plan.appr && arrivalsOf(icao).find((x) => x.key === plan.appr);
   return a ? a.rw : null;
 };
 function withStar(plan, icao) {
@@ -227,7 +227,7 @@ function withStar(plan, icao) {
 function withAppr(plan, icao) {
   const legs = without(plan.legs, ['appr', 'missed']);
   if (!plan.appr) return { ...plan, legs };
-  const a = apprsOf(icao).find((x) => x.key === plan.appr);
+  const a = arrivalsOf(icao).find((x) => x.key === plan.appr);
   return { ...plan, legs: splice(legs, legs.length, apprLegs(plan.appr, plan.apprTrans, a ? a.name : null)) };
 }
 
@@ -1067,7 +1067,7 @@ function arrLists(st) {
     if (!all.length) left.push({ text: ' NONE' });
     all.forEach((s) => left.push({ text: s, pick: { star: s, starTrans: null } }));
   }
-  const apprs = apprsOf(icao, rnavOk.fn);
+  const apprs = arrivalsOf(icao, rnavOk.fn);
   const right = [];
   const sel = mine && plan.appr ? apprs.find((a) => a.key === plan.appr) : null;
   if (sel) {
@@ -1596,7 +1596,7 @@ export function fmsRoute(st, ctx) {
   const points = [];
   plan.legs.forEach((g, i) => {
     if (!P[i]) return;
-    if (g.t !== 'dir' && g.t !== 'hold') points.push({ id: g.id, at: P[i], to: i === 1, kind: g.t, alt: g.alt });
+    if (g.t !== 'dir' && g.t !== 'hold') points.push({ id: g.id, at: P[i], to: i === 1 && !st.mod, kind: g.t, alt: g.alt });
     const a = prevPlace(plan.legs, P, i);
     if (a && g.t !== 'hold') lines.push({ pts: [a, P[i]], kind: g.seg === 'missed' ? 'missed' : i === 1 ? 'active' : 'leg', mod: !!st.mod });
     if (g.t === 'hold') {

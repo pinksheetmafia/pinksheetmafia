@@ -262,6 +262,8 @@ def main(src, out):
 # Corpus Christi VORTAC, the airports' SIDs and STARs, and their RNAV (GPS) approaches (route
 # types R and P; not H, RNP AR). Legs are the same records as the approaches above.
 FMS_AIRPORTS = AIRPORTS + ['KSAT']
+# Fields with no procedures of their own: where they are and their runways (Cabaniss).
+FMS_FIELDS = ['KNGW']
 FMS_FINALS = set('RP')
 FMS_REACH = 250  # NM
 FMS_CENTRE = (27.9037, -97.4449)
@@ -320,6 +322,7 @@ def fms(src, out):
     far = lambda at: nm_between(at, FMS_CENTRE)
     near = lambda at: at[0] is not None and far(at) <= FMS_REACH
     plan_apts, plan_ids, plan_spans = plan_needs()
+    plan_apts = plan_apts | set(FMS_FIELDS)
     # The airway fixes between the two a coded plan names.
     ways = {}
     for l in lines:

@@ -1,5 +1,5 @@
 import { planFromRoute, fmsGoAround, fmsInit, fmsKey, fmsLoad, fmsNav, fmsRead, fmsRoute, fmsStep, fmsVnav, entryKind, placesOf } from './fms';
-import { airport, apprLegs, apprsOf, airwayBetween, lookup, runwaysOf, starsOf } from './fmsDb';
+import { airport, apprLegs, apprsOf, arrivalsOf, airwayBetween, lookup, runwaysOf, starsOf } from './fmsDb';
 import { frameOf, placeIn } from './navdb';
 import { PILOT_ROUTES, routeTokens } from './fmsRoutes';
 import CODED from './codedPlans.json';
@@ -539,5 +539,19 @@ describe('the pilot route list', () => {
     const st = press(fmsInit({ date: DAY }), ctx, 'IDX', 'NEXT', 'R1', 'L1', 'L1');
     expect(fmsRoute(st, ctx).lines).toHaveLength(0);
     expect(fmsRoute(st, ctx).sec.lines.length).toBeGreaterThan(3);
+  });
+  test('a plan not yet executed has no green on the map', () => {
+    const st = press(fmsInit({ date: DAY }), ctx, 'FPLN', 'CENT', 'L2', 'L5');
+    expect(fmsRoute(st, ctx).points.some((p) => p.to)).toBe(false);
+    expect(fmsRoute(press(st, ctx, 'EXEC'), ctx).points.filter((p) => p.to).map((p) => p.id)).toEqual(['CRP05']);
+  });
+  test('Cabaniss is in the data base, and the runways follow the approaches as visual approaches', () => {
+    expect(airport('KNGW')).toBeTruthy();
+    expect(runwaysOf('KNGW').length).toBeGreaterThan(1);
+    const names = arrivalsOf('KCRP').map((a) => a.name);
+    expect(names.indexOf('RW13')).toBeGreaterThan(names.indexOf('ILS13'));
+    expect(names.slice(-runwaysOf('KCRP').length).every((n) => n.startsWith('RW'))).toBe(true);
+    expect(arrivalsOf('KNGW').map((a) => a.name)).toEqual(runwaysOf('KNGW').map((r) => `RW${r}`));
+    expect(apprLegs('VIS KNGW 13', null).map((g) => g.id)).toEqual(['RW13']);
   });
 });
