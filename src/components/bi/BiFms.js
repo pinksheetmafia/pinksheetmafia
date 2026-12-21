@@ -380,6 +380,7 @@ export default function BiFms({ pattern, menu, opt, setOpt }) {
                 wind={wind}
                 min={av.min}
                 route={route}
+                wow={deck}
                 places={mapPlaces(ctx.f)}
                 onSlew={playing || deck ? null : (h) => slew({ hdg: h })}
               />

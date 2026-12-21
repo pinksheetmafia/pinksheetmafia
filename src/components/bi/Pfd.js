@@ -197,6 +197,8 @@ function Airspeed({ ias, accel, bug, iss, vspeeds }) {
             {k % 20 === 0 && <text x={84} y={y(k)} className="bi-pfd-m" textAnchor="end" dominantBaseline="central">{k}</text>}
           </g>
         ))}
+        {/* With weight on wheels (`wow`) there is no low speed cue, and the readout is not red
+            for it. */}
         {/* The low speed cue: a red and black checkerboard column from the foot of the tape up to
             the impending stall speed. */}
         {y(iss) < CY + 136 && (
@@ -600,7 +602,7 @@ function Key({ side, row, onKey }) {
     />
   );
 }
-export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, brgs = [], track, wind, hints = NO_HINTS, task, radial, arcLo, min, onSlew, av, route = null, places = null, vnavAlt = null }) {
+export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, brgs = [], track, wind, hints = NO_HINTS, task, radial, arcLo, min, onSlew, av, route = null, places = null, vnavAlt = null, wow = false }) {
   // The map is the arc with the flight plan in it, where the page has the FMS.
   const map = !!av && av.format === 'map';
   const arc = map || (!!av && av.format === 'arc');
@@ -662,7 +664,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
       <rect x={150} y={12} width={300} height={30} fill={NAVY} />
       {fgs && <ModeBand fgs={fgs} />}
       <Adi nose={s.nose} bank={s.bank} fd={fgs && fgs.bars} />
-      <Airspeed ias={s.ias} accel={s.accel} bug={iasBug} iss={issOf(s)} vspeeds={av ? av.vspeeds : null} />
+      <Airspeed ias={s.ias} accel={s.accel} bug={iasBug} iss={wow ? 0 : issOf(s)} vspeeds={av ? av.vspeeds : null} />
       <Altitude alt={s.alt} bug={altBug} alert={!!min} vnavAlt={vnavAlt} />
       <Vsi vs={s.vsi} />
       {nav && vdev !== undefined && <Glideslope gs={vdev} fms={fmsNav} />}
