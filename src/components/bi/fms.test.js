@@ -1,5 +1,5 @@
 import { planFromRoute, fmsGoAround, fmsInit, fmsKey, fmsLoad, fmsNav, fmsRead, fmsRoute, fmsStep, fmsVnav, entryKind, placesOf } from './fms';
-import { airport, apprLegs, apprsOf, arrivalsOf, airwayBetween, lookup, runwaysOf, starsOf } from './fmsDb';
+import { airport, apprLegs, apprsOf, arrivalsOf, airwayBetween, lookup, runway, runwaysOf, starsOf } from './fmsDb';
 import { frameOf, placeIn } from './navdb';
 import { PILOT_ROUTES, routeTokens } from './fmsRoutes';
 import CODED from './codedPlans.json';
@@ -552,6 +552,10 @@ describe('the pilot route list', () => {
     expect(names.indexOf('RW13')).toBeGreaterThan(names.indexOf('ILS13'));
     expect(names.slice(-runwaysOf('KCRP').length).every((n) => n.startsWith('RW'))).toBe(true);
     expect(arrivalsOf('KNGW').map((a) => a.name)).toEqual(runwaysOf('KNGW').map((r) => `RW${r}`));
-    expect(apprLegs('VIS KNGW 13', null).map((g) => g.id)).toEqual(['RW13']);
+    const [rx, rw] = apprLegs('VIS KNGW 13', null);
+    expect([rx.id, rw.id]).toEqual(['RX13', 'RW13']);
+    expect(distance(placeIn(f, rx), placeIn(f, rw))).toBeCloseTo(5, 1);
+    const off = bearing(placeIn(f, rx), placeIn(f, rw)) - bearing(placeIn(f, rw), placeIn(f, runway('KNGW', '31')));
+    expect(Math.abs(((off + 540) % 360) - 180)).toBeLessThan(0.5);
   });
 });

@@ -56,8 +56,21 @@ export function apprsOf(icao, rnavOk = () => true) {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 // The runways themselves follow the approaches on the ARRIVAL page, each a visual approach:
-// RW13, a leg to the runway. ESTIMATE: the names and that the leg is the runway alone, with no
-// extended centreline fix and no missed approach; no publication or recording on hand shows one.
+// RX13, a point 5 NM out on the extended centreline, then RW13, the runway. ESTIMATE: the names,
+// the 5 NM and that there is no missed approach; no publication or recording on hand shows one.
+// The centreline is the line through the runway's two ends.
+const VISUAL_FINAL = 5; // NM
+const otherEnd = (rw) => {
+  const n = ((parseInt(rw, 10) + 17) % 36) + 1;
+  return String(n).padStart(2, '0') + ({ L: 'R', R: 'L', C: 'C' }[rw.slice(2)] || '');
+};
+// The point `nm` past `b` on the line from `a` through `b` (a flat earth over these few miles).
+const beyond = (a, b, nm) => {
+  const k = Math.cos(b.lat * Math.PI / 180);
+  const dx = (b.lon - a.lon) * k; const dy = b.lat - a.lat;
+  const d = Math.hypot(dx, dy);
+  return { lat: b.lat + (dy / d) * (nm / 60), lon: b.lon + (dx / d) * (nm / 60) / k };
+};
 export const visualsOf = (icao) => runwaysOf(icao).map((rw) => ({ key: `VIS ${icao} ${rw}`, kind: 'RW', rw, letter: '', trans: [], name: `RW${rw}`, visual: true }));
 export const arrivalsOf = (icao, rnavOk) => [...apprsOf(icao, rnavOk), ...visualsOf(icao)];
 const apprRec = (key) => FMSDATA.approaches[key] || NAVDATA.procedures[key] || null;
@@ -114,7 +127,12 @@ export function apprLegs(key, trans, name) {
   if (key.startsWith('VIS ')) {
     const [, icao, rw] = key.split(' ');
     const r = runway(icao, rw);
-    return r ? tagged([{ seg: 'appr', t: 'rwy', id: `RW${rw}`, lat: r.lat, lon: r.lon, alt: null, ang: null }], name || `RW${rw}`) : [];
+    if (!r) return [];
+    const rwy = { seg: 'appr', t: 'rwy', id: `RW${rw}`, lat: r.lat, lon: r.lon, alt: null, ang: null };
+    const far = runway(icao, otherEnd(rw));
+    if (!far) return tagged([rwy], name || `RW${rw}`);
+    const x = beyond(far, r, VISUAL_FINAL);
+    return tagged([{ seg: 'appr', t: 'wp', id: `RX${rw}`, lat: x.lat, lon: x.lon, alt: null }, rwy], name || `RW${rw}`);
   }
   const p = apprRec(key);
   if (!p) return [];
