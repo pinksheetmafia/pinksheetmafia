@@ -15094,6 +15094,30 @@ text.bi-grid,
   flex: 1 1 100%;
 }
 
+/* The FMS page: torque, controls and bugs in three columns; the radios under the bugs in the
+   right column, the wind and map options under the left two. */
+@media (min-width: 900px) {
+  .bi-under--fms {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .bi-under--fms > .bi-panel.bi-rtu {
+    grid-column: 3;
+    grid-row: 2 / span 2;
+    align-self: start;
+  }
+
+  .bi-under--fms > .bi-fold-toggle,
+  .bi-under--fms > .bi-navopts {
+    grid-column: 1 / 3;
+  }
+
+  .bi-under--fms > .bi-fold-toggle {
+    align-self: start;
+  }
+}
+
 .bi-under-col {
   display: flex;
   flex: 0 0 auto;

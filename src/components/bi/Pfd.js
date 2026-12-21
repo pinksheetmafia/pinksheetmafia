@@ -345,9 +345,12 @@ const HDG_SHOWN = 5000; // ESTIMATE
 const ADI_FOOT = 370; // the foot of the attitude indicator (its clip, y 40 to 370)
 const HY = 552;
 const R = 148;
-const AY = 650;
-const RA = 235;
-const ARC_HALF = 52;
+// The arc, as the cockpit poster's right PFD draws it: 120 degrees across, its marks and
+// numbers outside the line, the range ring whole above the bottom line.
+const AY = 622;
+const RA = 200;
+const ARC_HALF = 60;
+const ARC_FOOT = 724;
 const NAMES = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 const ROSE = (() => {
   const out = [];
@@ -363,9 +366,9 @@ function ArcCard({ hdg }) {
   const lo = Math.ceil((hdg - ARC_HALF) / 5) * 5;
   for (let d = lo; d <= hdg + ARC_HALF; d += 5) {
     const n = norm360(d);
-    out.push(<path key={n} d={seg(n, RA, RA - (n % 10 ? 10 : 18))} stroke={W} strokeWidth={2} />);
-    if (n % 30 === 0 && Math.abs(d - hdg) <= ARC_HALF - 4) {
-      out.push(<text key={`n${n}`} y={-RA + 34} transform={`rotate(${n})`} className="bi-pfd-l" textAnchor="middle" dominantBaseline="central">{NAMES[n] || n / 10}</text>);
+    out.push(<path key={n} d={seg(n, RA, RA + (n % 10 ? 6 : 10))} stroke={W} strokeWidth={2} />);
+    if (n % 30 === 0 && Math.abs(d - hdg) <= ARC_HALF - 3) {
+      out.push(<text key={`n${n}`} y={-RA - 21} transform={`rotate(${n})`} className="bi-pfd-l" textAnchor="middle" dominantBaseline="central">{NAMES[n] || n / 10}</text>);
     }
   }
   return out;
@@ -381,16 +384,15 @@ const ARC_FIXED = (() => {
   const [x2, y2] = at(ARC_HALF, RA);
   return (
     <g fill="none" stroke={W} strokeWidth={2}>
-      <path d={`M${x1} ${y1}A${RA} ${RA} 0 0 1 ${x2} ${y2}`} />
-      {[45, -45].map((d) => <path key={d} d={`M0 ${-RA - 4}l-7 -12h14Z`} transform={`rotate(${d})`} />)}
+      <path d={`M${x1} ${y1}A${RA} ${RA} 0 0 1 ${x2} ${y2}`} strokeWidth={3} />
     </g>
   );
 })();
-// What the arc's pointers are drawn within: its circle, down to the bottom line.
+// What the arc's pointers and map are drawn within: its circle, cut off above the bottom line.
 const ARC_CLIP = (() => {
-  const dy = 734 - AY;
+  const dy = ARC_FOOT - AY;
   const dx = Math.sqrt(RA * RA - dy * dy);
-  return `M${300 - dx} 734A${RA} ${RA} 0 1 1 ${300 + dx} 734Z`;
+  return `M${300 - dx} ${ARC_FOOT}A${RA} ${RA} 0 1 1 ${300 + dx} ${ARC_FOOT}Z`;
 })();
 
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
@@ -679,7 +681,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
       {arc && <clipPath id="bi-arc-clip"><path d={ARC_CLIP} /></clipPath>}
       <g clipPath={arc ? 'url(#bi-arc-clip)' : undefined}>
       <g transform={`translate(300 ${cy})`}>
-        {arc ? ARC_FIXED : FIXED}
+        {!arc && FIXED}
         <g
           ref={card}
           transform={`rotate(${-s.hdg})`}
@@ -690,26 +692,41 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
           onPointerCancel={up}
         >
           {onSlew && <circle r={cr} fill="transparent" />}
-          {arc ? <ArcCard hdg={s.hdg} /> : ROSE}
+          {!arc && ROSE}
           {map && <RouteMap route={route} places={places} s={s} range={av.range} />}
           <CardHints under hints={hints} arcLo={arcLo} r={cr} arcInside />
           {brgs.map((b, n) => b && <BearingPointer key={n} n={n} bearing={b.bearing} r={cr} />)}
           {map ? null : nav && !nav.invalid ? <CoursePointer nav={nav} r={cr} /> : <path d={courseOf(cr)} transform={`rotate(${nav ? nav.crs : course})`} fill="none" stroke={GREEN} strokeWidth={3} />}
           {task && <CardHints hints={hints} s={s} task={task} course={nav ? nav.crs : course} radial={radial} hdg={s.hdg} r={cr} />}
-          <path d={`M-12 ${-cr - 1}v-11h6l6 7l6 -7h6v11Z`} transform={`rotate(${hdgBug})`} fill={CYAN} />
+          {!arc && <path d={`M-12 ${-cr - 1}v-11h6l6 7l6 -7h6v11Z`} transform={`rotate(${hdgBug})`} fill={CYAN} />}
         </g>
         {/* The drift angle pointer: under the lubber line with no drift. */}
-        <circle cy={-cr + 8} r={6} transform={`rotate(${drift})`} fill="none" stroke={GREEN} strokeWidth={2} />
+        {!arc && <circle cy={-cr + 8} r={6} transform={`rotate(${drift})`} fill="none" stroke={GREEN} strokeWidth={2} />}
         {map ? <path d={MAP_AIRCRAFT} transform="scale(0.85)" fill="#000" stroke={W} strokeWidth={2.5} strokeLinejoin="round" /> : <path d="M0 -22V20M-22 4L0 -6L22 4M-9 18L0 13L9 18" stroke={W} strokeWidth={3} fill="none" />}
         {map && (
           <g>
-            <circle r={RA / 2} fill="none" stroke={DIM} strokeWidth={1.5} />
+            <circle r={RA / 2} fill="none" stroke={W} strokeWidth={1.5} />
             <text x={-RA / 2 - 6} y={-4} className="bi-pfd-s" textAnchor="end">{av.range / 2}</text>
           </g>
         )}
       </g>
       </g>
-      {map && <text x={300 - RA * Math.sin(ARC_HALF * RAD) - 4} y={AY - RA * Math.cos(ARC_HALF * RAD) + 22} className="bi-pfd-s" textAnchor="end">{av.range}</text>}
+      {/* The arc itself, its marks, the heading bug and the drift pointer: outside the line, so
+          never cut off with what is inside it. */}
+      {arc && (
+        <g transform={`translate(300 ${AY})`}>
+          {ARC_FIXED}
+          <g transform={`rotate(${-s.hdg})`}>
+            <ArcCard hdg={s.hdg} />
+            {hdgBug != null && Math.abs(((hdgBug - s.hdg + 540) % 360) - 180) <= ARC_HALF - 2 && <path d={`M-12 ${-RA - 1}v-11h6l6 7l6 -7h6v11Z`} transform={`rotate(${hdgBug})`} fill={CYAN} />}
+          </g>
+          <g transform={`rotate(${drift})`} fill="none" stroke={GREEN} strokeWidth={2}>
+            <path d={`M0 ${-RA}v-5`} />
+            <circle cy={-RA - 10} r={5} />
+          </g>
+        </g>
+      )}
+      {map && <text x={300 - RA * Math.sin(ARC_HALF * RAD) - 18} y={AY - RA * Math.cos(ARC_HALF * RAD) + 22} className="bi-pfd-s" textAnchor="end">{av.range}</text>}
       {hdgShown && hdgBug != null && (
         <text x={300 - (cr + 16) * Math.SQRT1_2} y={ADI_FOOT + 18} className="bi-pfd-m" textAnchor="middle" fill={CYAN}>{`HDG ${fmt3(hdgBug)}`}</text>
       )}

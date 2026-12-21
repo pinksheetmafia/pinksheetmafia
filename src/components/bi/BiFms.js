@@ -392,7 +392,7 @@ export default function BiFms({ pattern, menu, opt, setOpt }) {
         <div className="bi-side bi-side--cdu">
           <Cdu view={view} onKey={(k) => fms.key(k, live.current.s)} />
         </div>
-        <div className="bi-under">
+        <div className="bi-under bi-under--fms">
           <div className="bi-under-col">
             <div className="bi-lamps">
               <span className={`bi-lamp${warning.warn ? ' bi-lamp--on' : ''}`} role="status" aria-label={warning.warn ? 'Stall warning on' : 'Stall warning off'}>STALL<br />WARNING</span>
