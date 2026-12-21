@@ -18,7 +18,7 @@ import { along, latLonIn, placeIn } from './navdb';
 import { PILOT_ROUTES, routeTokens } from './fmsRoutes';
 import {
   airport, airwayBetween, apprLegs, apprsOf, isAirway, lookup, navaidOf, runway, runwaysOf, sidLegs, sidOf, sidsOf, starLegs,
-  starOf, starsOf,
+  pilotWpt, starOf, starsOf,
 } from './fmsDb';
 
 const RAD = Math.PI / 180;
@@ -293,7 +293,7 @@ export function planFromRoute(r, f) {
     else if (t.radials) add(numbered(crossing(f, t.radials[0], t.radials[1]), t.radials[0][0]));
     else if (t.place) add(numbered(named(`${t.place}${String(t.brg).padStart(3, '0')}/${t.dist}`, f), t.place));
     else {
-      const pbd = t.fix.match(/^([A-Z]{3,5})\d{3}\//);
+      const pbd = t.fix.match(/^([A-Z]{3,5})\d{3}(?:\.\d)?\//);
       add(pbd ? numbered(named(t.fix, f), pbd[1]) : named(t.fix, f) || pointOf(t.fix));
       // An arrival is the data base's of that name, whatever its number has become since printing.
       const star = t.star && starsOf(r.dest).find((id) => id.replace(/\d+$/, '') === t.star.replace(/\d+$/, ''));
@@ -1455,6 +1455,18 @@ PAGES.DATABASE = {
   view: (st) => {
     const r = st.dbIdent && lookup(st.dbIdent);
     const nav = r && navaidOf(r.id);
+    const own = r && pilotWpt(r.id);
+    // A pilot waypoint, as NATOPS Fig. 20.3-30: PILOT WPT, and the place, bearing and distance
+    // that made it.
+    if (own) {
+      return { title: cy('DATA BASE'), rows: [
+        { L: ' IDENT', l: st.dbIdent, c: 'PILOT WPT' },
+        { L: ' LOCATION', l: posText(r) },
+        { L: own.place ? ' PLACE BRG / DIST' : '', l: own.place ? `${own.place} ${own.radial.toFixed(1).padStart(5, '0')}${DEG}/${own.dme.toFixed(1)}` : '' },
+        {}, {},
+        { L: DASH, l: '<INDEX' },
+      ] };
+    }
     return { title: cy('DATA BASE'), rows: [
       { L: ' IDENT', l: st.dbIdent || '-----', c: nav ? nav.kind : r ? (r.kind === 'apt' ? 'AIRPORT' : 'WAYPOINT') : '' },
       { L: ' LOCATION', R: nav && nav.decl != null ? 'MAG VAR ' : '', l: r ? posText(r) : '', r: nav && nav.decl != null ? `${nav.decl >= 0 ? 'E' : 'W'}${Math.abs(Math.round(nav.decl))}` : '' },

@@ -11,6 +11,7 @@
 
 import FMSDATA from './fmsdata';
 import NAVDATA from './navdata';
+import { PILOT_WPTS } from './pilotWpts';
 
 export const DB_CYCLE = FMSDATA.cycle;
 const rec = (id, r, kind) => ({ id, lat: r.lat, lon: r.lon, kind, decl: r.decl == null ? null : r.decl });
@@ -18,6 +19,7 @@ const rec = (id, r, kind) => ({ id, lat: r.lat, lon: r.lon, kind, decl: r.decl =
 // A waypoint, navaid or airport by ident, or null.
 export function lookup(id) {
   if (!id) return null;
+  if (PILOT_WPTS[id]) return { id, lat: PILOT_WPTS[id].lat, lon: PILOT_WPTS[id].lon, kind: 'pilot', decl: null };
   if (FMSDATA.navaids[id]) return rec(id, FMSDATA.navaids[id], 'navaid');
   if (FMSDATA.waypoints[id]) return { id, lat: FMSDATA.waypoints[id][0], lon: FMSDATA.waypoints[id][1], kind: 'wp', decl: null };
   if (FMSDATA.airports[id]) return rec(id, FMSDATA.airports[id], 'apt');
@@ -25,6 +27,7 @@ export function lookup(id) {
   if (NAVDATA.fixes[id]) return rec(id, NAVDATA.fixes[id], 'wp');
   return null;
 }
+export const pilotWpt = (id) => PILOT_WPTS[id] || null;
 export const navaidOf = (id) => FMSDATA.navaids[id] || NAVDATA.navaids[id] || null;
 export const airport = (id) => FMSDATA.airports[id] || null;
 export const runwaysOf = (icao) => Object.keys(FMSDATA.runways).filter((k) => k.startsWith(`${icao} `)).map((k) => k.slice(5)).sort();

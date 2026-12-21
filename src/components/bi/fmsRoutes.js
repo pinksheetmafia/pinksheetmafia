@@ -1,11 +1,11 @@
 // The routes kept in the FMS's pilot route list (NATOPS §20.3.2, Pilot Route List Page): the
 // course rules departures to the working areas, and the IFR coded flight plans.
 //
-// The working areas: from Navy Corpus direct to the first point of the area's boundary the course
-// rules lead to (Corpus Course Rules Manual, Beachline Transitions and the areas' entries). North
-// Seagull is entered by the CRP 100/26 toward the CRP 100/33; Central and South by the CRP 130R,
-// contact no later than 33.8 DME; Cheetah is its GPS point 1; Foxtrot its southern boundary, at
-// the corner the beach line reaches (the course rules map's own).
+// The working areas: from Navy Corpus to the first point of the area's boundary the course rules
+// lead to (North Seagull by the CRP 100/26 toward the CRP 100/33; Central and South by the CRP
+// 130R, 33.8 DME; Cheetah and Foxtrot down and up the beach line), then round the points that
+// bound it. The points are the data base's pilot waypoints (pilotWpts.js). Cheetah goes round
+// both its halves.
 //
 // The coded flight plans are the In Flight Guide's (Coded Flight Plans 1/3 to 3/3), in
 // codedPlans.json as printed: a route is fixes and airways, `LEMIG.LEMIG1` a fix and its arrival,
@@ -16,11 +16,11 @@
 import CODED from './codedPlans.json';
 
 const AREAS = [
-  { name: 'NORTH', origin: 'KNGP', dest: 'KNGP', route: 'CRP100/33' },
-  { name: 'CENT', origin: 'KNGP', dest: 'KNGP', route: 'CRP130/33.8' },
-  { name: 'SOUTH', origin: 'KNGP', dest: 'KNGP', route: 'CRP130/33.8' },
-  { name: 'CHEETAH', origin: 'KNGP', dest: 'KNGP', route: 'N2655.39W09721.31' },
-  { name: 'FOXTROT', origin: 'KNGP', dest: 'KNGP', route: 'N2805.58W09645.70' },
+  { name: 'NORTH', origin: 'KNGP', dest: 'KNGP', route: 'SEA01 SEA02 SEA03 SEA04' },
+  { name: 'CENT', origin: 'KNGP', dest: 'KNGP', route: 'SEA05 SEA01 SEA04 SEA06' },
+  { name: 'SOUTH', origin: 'KNGP', dest: 'KNGP', route: 'SEA05 SEA06 SEA07 SEA08' },
+  { name: 'CHEETAH', origin: 'KNGP', dest: 'KNGP', route: 'CHE01 CHE02 CHE04 CHE06 CHE05 CHE03' },
+  { name: 'FOXTROT', origin: 'KNGP', dest: 'KNGP', route: 'FOX01 FOX02 FOX03 FOX04' },
 ];
 
 export const PILOT_ROUTES = [

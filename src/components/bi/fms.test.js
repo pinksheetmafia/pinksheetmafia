@@ -451,20 +451,32 @@ describe('the pilot route list', () => {
   const ids = (p) => p.legs.map((g) => g.id);
   const route = (name) => planFromRoute(PILOT_ROUTES.find((r) => r.name === name), f);
   const crp = placeIn(f, lookup('CRP'));
-  const fromCrp = (p) => { const q = placeIn(f, p.legs[1]); return { r: bearing(crp, q) - (lookup('CRP').decl - f.magvar), d: distance(crp, q) }; };
-  test('the Seagull routes go to the boundary point the course rules lead to', () => {
-    expect(ids(route('NORTH'))).toEqual(['KNGP', 'CRP01']);
-    expect(fromCrp(route('NORTH')).d).toBeCloseTo(33, 1);
-    expect(fromCrp(route('NORTH')).r).toBeCloseTo(100, 0);
-    ['CENT', 'SOUTH'].forEach((n) => {
-      expect(fromCrp(route(n)).d).toBeCloseTo(33.8, 1);
-      expect(fromCrp(route(n)).r).toBeCloseTo(130, 0);
-    });
+  const norm = (b) => ((b % 360) + 360) % 360;
+  const fromCrp = (g) => { const q = placeIn(f, g); return [norm(bearing(crp, q) - (lookup('CRP').decl - f.magvar)), distance(crp, q)]; };
+  const near = (legs, want) => legs.forEach((g, i) => {
+    const [r, d] = fromCrp(g);
+    expect([i, Math.abs(r - want[i][0]) < 0.5, Math.abs(d - want[i][1]) < 0.15]).toEqual([i, true, true]);
   });
-  test('Cheetah and Foxtrot go to a latitude and longitude', () => {
-    expect(route('CHEETAH').legs[1].lat).toBeCloseTo(26 + 55.39 / 60, 4);
-    expect(route('CHEETAH').legs[1].lon).toBeCloseTo(-(97 + 21.31 / 60), 4);
-    expect(route('FOXTROT').legs).toHaveLength(2);
+  test('the Seagull routes go round the pilot waypoints that bound the area, from the one the course rules lead to', () => {
+    expect(ids(route('NORTH'))).toEqual(['KNGP', 'SEA01', 'SEA02', 'SEA03', 'SEA04']);
+    expect(ids(route('CENT'))).toEqual(['KNGP', 'SEA05', 'SEA01', 'SEA04', 'SEA06']);
+    expect(ids(route('SOUTH'))).toEqual(['KNGP', 'SEA05', 'SEA06', 'SEA07', 'SEA08']);
+    near(route('NORTH').legs.slice(1), [[100, 33], [72, 50], [76.7, 60], [100, 60]]);
+    near(route('SOUTH').legs.slice(1), [[130, 33.8], [130, 60], [156, 60], [141, 39]]);
+    // North's far corner is where the THX 100R meets the CRP 60 DME arc.
+    const thx = placeIn(f, lookup('THX'));
+    expect(Math.abs(norm(bearing(thx, placeIn(f, lookup('SEA03'))) - (lookup('THX').decl - f.magvar)) - 100)).toBeLessThan(0.5);
+  });
+  test('Cheetah is its six GPS points and Foxtrot four corners, all in the data base', () => {
+    expect(ids(route('CHEETAH'))).toEqual(['KNGP', 'CHE01', 'CHE02', 'CHE04', 'CHE06', 'CHE05', 'CHE03']);
+    expect(lookup('CHE01').lat).toBeCloseTo(26 + 55.39 / 60, 4);
+    expect(lookup('CHE01').lon).toBeCloseTo(-(97 + 21.31 / 60), 4);
+    expect(ids(route('FOXTROT'))).toEqual(['KNGP', 'FOX01', 'FOX02', 'FOX03', 'FOX04']);
+    // A pilot waypoint is typed like any other, and DATA BASE shows what made it.
+    let st = press(fmsInit({ date: DAY }), ctx, 'IDX', 'NEXT', 'R2', 'SEA05', 'L1');
+    expect(screen(st, ctx).join('|')).toMatch(/PILOT WPT[\s\S]*CRP 130\.0.\/33\.8/);
+    st = press(loaded(), ctx, 'DIR', 'SEA01', 'L1');
+    expect(st.mod.legs.map((g) => g.id)).toContain('SEA01');
   });
   test('every coded flight plan is in the list, and every fix it names is in its route', () => {
     expect(CODED).toHaveLength(73);
