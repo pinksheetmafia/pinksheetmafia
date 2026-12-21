@@ -1482,8 +1482,9 @@ PAGES.DEFAULTS = {
 // from the scratchpad goes on the line, and the key then stores that plan under it, for this
 // flight. The list's names are the routes' own (the figure's are origin and destination).
 // ESTIMATE: the DISK ROUTE LIST, which no figure shows, is drawn empty.
-const routesOf = (st) => [...PILOT_ROUTES.filter((r) => !st.stored.some((x) => x.name === r.name)), ...st.stored].sort((a, b) => (a.name < b.name ? -1 : 1));
-const storeName = (st, which) => st.storeAs[which] || `${planOf(st, which).origin || ''}${planOf(st, which).dest || ''}`;
+const storedOf = (st) => st.stored || [];
+const routesOf = (st) => [...PILOT_ROUTES.filter((r) => !storedOf(st).some((x) => x.name === r.name)), ...storedOf(st)].sort((a, b) => (a.name < b.name ? -1 : 1));
+const storeName = (st, which) => (st.storeAs || {})[which] || `${planOf(st, which).origin || ''}${planOf(st, which).dest || ''}`;
 PAGES.ROUTEMENU = {
   view: () => ({ title: [['       ROUTE MENU', 'c']], rows: [{ l: '<PILOT ROUTE LIST' }, { l: '<DISK ROUTE LIST' }, {}, {}, {}, {}] }),
   lsk: (st, side, n) => (side !== 'L' || n > 2 ? st : go(st, n === 1 ? 'PILOTROUTES' : 'DISKROUTES')),
@@ -1511,7 +1512,7 @@ PAGES.PILOTROUTES = {
       const plan = planOf(st, which);
       const name = storeName(st, which);
       if (!plan.origin || !name) return bad(st);
-      return { ...st, storeAs: { ...st.storeAs, [which]: '' }, stored: [...st.stored.filter((x) => x.name !== name), { name, plan: { ...plan, name } }] };
+      return { ...st, storeAs: { ...st.storeAs, [which]: '' }, stored: [...storedOf(st).filter((x) => x.name !== name), { name, plan: { ...plan, name } }] };
     }
     const r = routesOf(st)[(st.page.n - 1) * 8 + (side === 'L' ? 0 : 4) + n - 1];
     if (!r) return st;
