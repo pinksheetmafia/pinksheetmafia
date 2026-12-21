@@ -1,0 +1,442 @@
+import { fmsGoAround, fmsInit, fmsKey, fmsLoad, fmsNav, fmsRead, fmsRoute, fmsStep, fmsVnav, entryKind, placesOf } from './fms';
+import { airport, apprLegs, apprsOf, airwayBetween, lookup, runwaysOf, starsOf } from './fmsDb';
+import { frameOf, placeIn } from './navdb';
+import { bearing, distance } from '../inav/inavModel';
+
+const f = frameOf('KNGP');
+const at = (id) => placeIn(f, lookup(id));
+const ctxOf = (over = {}) => {
+  const ac = { x: at('KNGP').x, y: at('KNGP').y, hdg: 131, alt: 18, ias: 0, t: 0, ...(over.ac || {}) };
+  return { f, gs: 0, track: ac.hdg, onGround: true, pre: 3000, vert: null, ...over, ac };
+};
+const air = (p, hdg, alt = 3000, t = 100, over = {}) => ctxOf({ onGround: false, gs: 180, track: hdg, ...over, ac: { x: p.x, y: p.y, hdg, alt, ias: 170, t } });
+// Keys: a function key or line key by name, anything else typed a character at a time.
+const NAMES = /^(L[1-6]|R[1-6]|EXEC|CLR|MSG|NEXT|PREV|FPLN|LEGS|IDX|DIR|DEPARR|PERF|TUN|MFDMENU)$/;
+const press = (st, ctx, ...keys) => keys.reduce((s, k) => (NAMES.test(k) ? fmsKey(s, k, ctx) : [...k].reduce((a, ch) => fmsKey(a, ch, ctx), s)), st);
+const text = (runs) => runs.map((r) => r.t).join('');
+const screen = (st, ctx) => {
+  const v = fmsRead(st, ctx);
+  return [`${text(v.title)} ${v.pageNo}`, ...v.rows.flatMap((r) => [`${text(r.L)}|${text(r.C)}|${text(r.R)}`, `${text(r.l)}|${text(r.c)}|${text(r.r)}`]), `[${v.scratch}] ${v.msg}${v.exec ? ' EXEC' : ''}`];
+};
+const ids = (st, which = 'act') => (which === 'mod' ? st.mod : st[which]).legs.map((g) => (g.t === 'hold' ? `HOLD ${g.id}` : g.id));
+// Fly the active leg: the aircraft put on the path each step, as the flight guidance would hold it.
+function fly(st0, ctx0, secs, onStep) {
+  let st = st0;
+  let { ac } = ctx0;
+  let ctx = ctx0;
+  for (let t = 0; t < secs; t += 1) {
+    const nav = fmsNav(st, ctx);
+    if (nav.invalid) { st = fmsStep(st, ctx, 1); break; }
+    const want = nav.crs + Math.max(-45, Math.min(45, nav.xtk * 60));
+    const turn = Math.max(-3, Math.min(3, ((want - ac.hdg + 540) % 360) - 180));
+    const hdg = (ac.hdg + turn + 360) % 360;
+    const d = ctx.gs / 3600;
+    ac = { ...ac, hdg, x: ac.x + Math.sin(hdg * Math.PI / 180) * d, y: ac.y + Math.cos(hdg * Math.PI / 180) * d, t: ac.t + 1 };
+    ctx = { ...ctx, ac, track: hdg };
+    st = fmsStep(st, ctx, 1);
+    if (onStep) onStep(st, ctx);
+  }
+  return { st, ctx };
+}
+
+describe('the database', () => {
+  test('names what the recordings use', () => {
+    expect(lookup('CRP').kind).toBe('navaid');
+    expect(lookup('SKIDS')).toBeTruthy();
+    expect(lookup('KSAT').kind).toBe('apt');
+    expect(lookup('ZZZZZ')).toBeNull();
+    expect(runwaysOf('KNGP')).toEqual(expect.arrayContaining(['13R', '31L', '13L', '18']));
+    expect(starsOf('KSAT')).toContain('LEMIG2');
+    expect(apprsOf('KCRP').map((a) => a.name)).toEqual(expect.arrayContaining(['ILS13', 'GPS13']));
+  });
+  test('the RNAV 13 at KCRP from SKIDS reads as the trainer LEGS page does', () => {
+    const legs = apprLegs('KCRP R13-Y', 'SKIDS', 'GPS13');
+    expect(legs.map((g) => g.id)).toEqual(['SKIDS', 'JAGRU', 'CEVUS', 'RW13', '(500)', 'SOLON', 'SOLON']);
+    expect(legs.map((g) => g.alt && `${g.alt.a}${g.alt.d}`)).toEqual([null, '2100A', '1700A', '96', '500A', '2000A', '2000A']);
+    expect(legs[3].ang).toBe(3);
+    expect(legs[6].t).toBe('hold');
+  });
+  test('airways run both ways', () => {
+    const out = airwayBetween('V13', 'CRP', 'BRO') || airwayBetween('V163', 'CRP', 'BRO');
+    expect(out === null || out[out.length - 1] === 'BRO').toBe(true);
+  });
+});
+
+describe('preflight, as the Before Takeoff recording', () => {
+  const ctx = ctxOf();
+  let st = fmsInit({ cold: true });
+  test('STATUS: the out-of-date data base is swapped', () => {
+    expect(screen(st, ctx)[0]).toMatch(/STATUS/);
+    expect(fmsRead(st, ctx).rows[1].l[0].c).toBe('y');
+    expect(fmsRead(press(st, ctx, 'L2'), ctx).scratch).toBe('INVALID ENTRY');
+    st = press(st, ctx, 'L3', 'L2');
+    expect(fmsRead(st, ctx).rows[1].l[0].c).toBe('w');
+    expect(text(fmsRead(st, ctx).rows[1].l)).toBe('02DEC21 29DEC21');
+  });
+  test('POS INIT: the position is set to the GPS', () => {
+    st = press(st, ctx, 'R6');
+    expect(screen(st, ctx)[0]).toMatch(/POS INIT 1\/2/);
+    expect(st.posSet).toBe(false);
+    st = press(st, ctx, 'R4', 'R5');
+    expect(st.posSet).toBe(true);
+    expect(text(fmsRead(st, ctx).rows[0].l)).toMatch(/^N27°41\.\d\d W097°17\.\d\d$/);
+  });
+  test('FPLN: origin, destination, runway, arrival and approach, then EXEC', () => {
+    st = press(st, ctx, 'R6');
+    expect(screen(st, ctx)[0]).toMatch(/ACT FPLN/);
+    st = press(st, ctx, 'KNGP', 'L1');
+    expect(screen(st, ctx)[0]).toMatch(/MOD FPLN/);
+    st = press(st, ctx, 'KSAT', 'R1');
+    expect(text(fmsRead(st, ctx).rows[0].c)).toBe('127');
+    st = press(st, ctx, 'DEPARR');
+    expect(screen(st, ctx)[0]).toMatch(/KNGP DEPART/);
+    expect(text(fmsRead(st, ctx).rows[0].l)).toBe(' NONE');
+    const rw = fmsRead(st, ctx).rows.findIndex((r) => text(r.r) === 'RW13R');
+    st = press(st, ctx, `R${rw + 1}`);
+    expect(st.mod.origRwy).toBe('13R');
+    expect(text(fmsRead(st, ctx).rows[0].r)).toBe('<SEL> RW13R');
+    st = press(st, ctx, 'L6');
+    expect(screen(st, ctx)[0]).toMatch(/DEP\/ARR INDEX/);
+    st = press(st, ctx, 'R2');
+    expect(screen(st, ctx)[0]).toMatch(/KSAT ARRIVAL/);
+    const star = fmsRead(st, ctx).rows.findIndex((r) => text(r.l) === 'LEMIG2');
+    st = press(st, ctx, `L${star + 1}`);
+    expect(text(fmsRead(st, ctx).rows[0].l)).toBe('LEMIG2 <SEL>');
+    const trans = fmsRead(st, ctx).rows.findIndex((r) => text(r.l) === 'CRP');
+    st = press(st, ctx, `L${trans + 1}`);
+    // The arrival does not join the runway: a discontinuity, as on the trainer.
+    expect(ids(st, 'mod')).toEqual(['RW13R', 'DISC', 'CRP', 'SKIDS', 'SLENA', 'WELLN', 'LEMIG', 'WENDL', 'ELKAY']);
+    st = press(st, ctx, 'EXEC');
+    expect(st.mod).toBeNull();
+    expect(text(fmsRead(st, ctx).rows[0].l)).toBe('LEMIG2 <ACT>');
+    const fp = screen(press(st, ctx, 'FPLN'), ctx);
+    expect(fp[8]).toBe('-----||□□□□□');
+    expect(screen(press(st, ctx, 'FPLN', 'NEXT'), ctx).slice(1, 3)).toEqual(['---- DISCONTINUITY ----||', '||CRP']);
+    st = press(st, ctx, 'LEGS');
+    const open = fmsRead(st, ctx);
+    expect(text(open.rows[1].L)).toBe(' THEN');
+    expect(text(open.rows[1].l)).toBe('□□□□□ - DISCONTINUITY -');
+    expect(open.rows[0].r.find((r) => r.t === 'INHIBIT').c).toBe('g');
+    expect(fmsRead(fmsStep(st, ctx, 1), ctx).msg).toBe('FPLN DISCONTINUITY');
+    // CRP copied down and pressed onto the boxes closes it.
+    st = press(st, ctx, 'L3', 'L2');
+    expect(screen(st, ctx)[0]).toMatch(/MOD LEGS/);
+    st = press(st, ctx, 'EXEC');
+    expect(ids(st)).toEqual(['RW13R', 'CRP', 'SKIDS', 'SLENA', 'WELLN', 'LEMIG', 'WENDL', 'ELKAY']);
+    expect(fmsRead(st, ctx).rows[0].r.find((r) => r.t === 'AUTO').c).toBe('g');
+    const s = screen(st, ctx);
+    expect(s[0]).toMatch(/ACT LEGS 1\/2/);
+    expect(s[2]).toMatch(/^RW13R\|\|AUTO\/INHIBIT$/);
+    expect(s[3]).toMatch(/^ 3\d\d° +1\d\.\dNM/);
+    expect(s[4]).toMatch(/^CRP\|/);
+    expect(s[12]).toMatch(/^<RWY UPDATE\|\|LEG WIND>$/);
+  });
+  test('the FPLN page groups the arrival under its name', () => {
+    const v = screen(press(st, ctx, 'FPLN'), ctx);
+    expect(v[0]).toMatch(/ACT FPLN 1\/2/);
+    expect(v[2]).toMatch(/^KNGP\|1\d\d\|KSAT$/);
+    expect(v[6]).toBe('||RW13R');
+    expect(v[7]).toBe(' VIA||TO ');
+    expect(v[8]).toBe('DIRECT||CRP');
+    expect(v[10]).toBe('<COPY ACTIVE||');
+    expect(v[12]).toBe('<SEC FPLN||PERF INIT>');
+    const p2 = screen(press(st, ctx, 'FPLN', 'NEXT'), ctx);
+    expect(p2[2]).toBe('CRP.LEMIG2||ELKAY');
+    // In the air both rows are on the first page, with the offset.
+    const up = screen(press(st, ctx, 'FPLN'), air(at('KNGP'), 320));
+    expect(up[6]).toBe('DIRECT||CRP');
+    expect(up[8]).toBe('CRP.LEMIG2||ELKAY');
+    expect(up[12]).toBe('<SEC FPLN||---');
+  });
+  test('an unexecuted change is called after fifteen seconds', () => {
+    let s2 = press(st, ctx, 'LEGS', 'SKIDS', 'L2');
+    expect(s2.mod).toBeTruthy();
+    s2 = fmsStep(s2, ctxOf({ ac: { t: 20 } }), 1);
+    expect(fmsRead(s2, ctx).msg).toBe('EXEC FPLN MOD');
+    s2 = press(s2, ctx, 'L6');
+    expect(s2.mod).toBeNull();
+    expect(fmsStep(s2, ctx, 1).msgs).toEqual([]);
+  });
+});
+
+const loaded = () => fmsLoad(fmsInit(), { origin: 'KNGP', rwy: '13R', dest: 'KSAT', star: 'LEMIG2', starTrans: 'CRP' });
+
+describe('in flight', () => {
+  test('the active leg is flown and the legs sequence', () => {
+    const st = loaded();
+    const start = air({ x: at('KNGP').x + 2, y: at('KNGP').y - 2 }, 320);
+    const nav = fmsNav(st, start);
+    expect(nav.source).toBe('FMS');
+    expect(nav.ident).toBe('CRP');
+    const { st: after } = fly(st, start, 400);
+    expect(ids(after).slice(0, 2)).toEqual(['CRP', 'SKIDS']);
+  });
+  test('a turn is begun before its waypoint', () => {
+    const st = loaded();
+    let seen = null;
+    fly(st, air({ x: at('KNGP').x + 2, y: at('KNGP').y - 2 }, 320), 900, (s, c) => { if (!seen && s.act.legs[0].id === 'CRP') seen = distance(c.ac, at('CRP')); });
+    // The lead is the turn's radius times the tangent of half the course change.
+    const turn = Math.abs(((bearing(at('CRP'), at('SKIDS')) - bearing(at('KNGP'), at('CRP')) + 540) % 360) - 180);
+    const lead = ((180 * 180) / (11.26 * Math.tan(25 * Math.PI / 180)) / 6076) * Math.tan((turn / 2) * Math.PI / 180);
+    expect(lead).toBeGreaterThan(0.05);
+    expect(seen).toBeGreaterThan(lead - 0.15);
+    expect(seen).toBeLessThan(lead + 0.25);
+  });
+  test('direct to a waypoint of the plan: (DIR), then EXEC', () => {
+    const ctx = air({ x: at('CRP').x + 8, y: at('CRP').y + 3 }, 250);
+    let st = press(loaded(), ctx, 'LEGS', 'SLENA', 'L1');
+    expect(screen(st, ctx)[0]).toMatch(/MOD LEGS/);
+    expect(ids(st, 'mod').slice(0, 3)).toEqual(['(DIR)', 'SLENA', 'WELLN']);
+    expect(screen(st, ctx)[11]).toMatch(/INTC CRS/);
+    expect(screen(st, ctx)[12]).toMatch(/^<CANCEL MOD\|\|\d{3}°>$/);
+    st = press(st, ctx, 'EXEC');
+    expect(st.act.legs[0].lat).toBeCloseTo(27.9 + 3 / 60, 0);
+    const nav = fmsNav(st, ctx);
+    expect(nav.ident).toBe('SLENA');
+    expect(Math.abs(nav.xtk)).toBeLessThan(0.01);
+    expect(nav.crs).toBeCloseTo(bearing(ctx.ac, at('SLENA')), 0);
+  });
+  test('direct to a waypoint off the plan leaves a discontinuity after it', () => {
+    const ctx = air({ x: at('CRP').x + 8, y: at('CRP').y + 3 }, 250);
+    let st = press(loaded(), ctx, 'LEGS', 'ROKKI', 'L1', 'EXEC');
+    expect(ids(st).slice(0, 4)).toEqual(['(DIR)', 'ROKKI', 'DISC', 'CRP']);
+    const s = screen(st, ctx);
+    expect(s[5]).toMatch(/^ THEN/);
+    expect(s[6]).toMatch(/□□□□□ - DISCONTINUITY -/);
+    // Flown to it, the plan stops there and says so.
+    const { st: after } = fly(st, ctx, 1500);
+    expect(ids(after)[1]).toBe('DISC');
+    expect(fmsRead(after, ctx).msg).toBe('FPLN DISCONTINUITY');
+    expect(fmsNav(after, ctx).invalid).toBe(true);
+    // The next waypoint entered over the boxes closes it.
+    st = press(after, ctx, 'LEGS', 'L3');
+    expect(st.scratch).toBe('CRP');
+    st = press(st, ctx, 'L2', 'EXEC');
+    expect(ids(st).slice(0, 2)).toEqual(['ROKKI', 'CRP']);
+  });
+  test('an intercept course is flown into the waypoint', () => {
+    const ctx = air({ x: at('CRP').x + 8, y: at('CRP').y + 3 }, 250);
+    const st = press(loaded(), ctx, 'LEGS', 'CRP', 'L1', '270', 'R6', 'EXEC');
+    const nav = fmsNav(st, ctx);
+    expect(nav.crs).toBeCloseTo(270, 0);
+    expect(Math.abs(nav.xtk)).toBeCloseTo(3, 0);
+  });
+  test('a leg is deleted, and a restriction entered', () => {
+    const ctx = air(at('KNGP'), 320);
+    let st = press(loaded(), ctx, 'LEGS', 'CLR', 'L3', 'EXEC');
+    expect(ids(st).slice(0, 3)).toEqual(['RW13R', 'CRP', 'SLENA']);
+    st = press(st, ctx, '/4000A', 'R3', 'EXEC');
+    expect(st.act.legs[2].alt).toEqual({ a: 4000, d: 'A' });
+    expect(screen(st, ctx)[6]).toMatch(/---\/ 4000A$/);
+    expect(fmsRead(press(st, ctx, 'XX', 'R3'), ctx).scratch).toBe('INVALID ENTRY');
+    expect(fmsRead(press(st, ctx, 'QQQQQ', 'L3'), ctx).scratch).toBe('NOT IN DATA BASE');
+  });
+});
+
+describe('holds', () => {
+  test('entries by the track to the fix', () => {
+    expect(entryKind(349, true, 349)).toBe('direct');
+    expect(entryKind(349, true, 349 - 150)).toBe('parallel');
+    expect(entryKind(349, true, 349 + 150)).toBe('teardrop');
+    expect(entryKind(349, false, 349 + 150)).toBe('parallel');
+  });
+  test('HOLD from the index asks where, and opens FPLN HOLD', () => {
+    const ctx = air({ x: at('CRP').x + 3, y: at('CRP').y - 9 }, 340);
+    let st = press(loaded(), ctx, 'IDX', 'R4');
+    expect(screen(st, ctx)[11]).toMatch(/HOLD AT/);
+    st = press(st, ctx, 'CRP', 'L6');
+    const s = screen(st, ctx);
+    expect(s[0]).toMatch(/MOD FPLN HOLD/);
+    expect(s[2]).toMatch(/^CRP +DIRECT\|\|FAA\/ICAO$/);
+    expect(s[4]).toMatch(/\|\|175$/);
+    expect(s[6]).toMatch(/^\d{3}°\/R TURN/);
+    expect(s[8]).toMatch(/^1\.0 MIN/);
+    expect(s[10]).toMatch(/^3\.0 NM/);
+    expect(ids(st, 'mod').slice(0, 3)).toEqual(['RW13R', 'CRP', 'HOLD CRP']);
+    st = press(st, ctx, '090/L', 'L3');
+    expect(screen(st, ctx)[6]).toMatch(/^090°\/L TURN/);
+    st = press(st, ctx, '5', 'L5');
+    expect(screen(st, ctx)[10]).toMatch(/^5\.0 NM/);
+    expect(screen(st, ctx)[8]).toMatch(/^1\.7 MIN/);
+  });
+  test('a hold is entered, flown round and left on EXIT HOLD', () => {
+    const start = air({ x: at('CRP').x + 3, y: at('CRP').y - 9 }, 340);
+    let st = press(loaded(), start, 'IDX', 'R4', 'CRP', 'L6', 'EXEC');
+    let overFix = 0;
+    let wasNear = false;
+    const run = fly(st, start, 1500, (s, c) => {
+      const near = distance(c.ac, at('CRP')) < 0.3;
+      if (near && !wasNear) overFix += 1;
+      wasNear = near;
+    });
+    expect(ids(run.st).slice(0, 2)).toEqual(['CRP', 'HOLD CRP']);
+    expect(overFix).toBeGreaterThanOrEqual(3);
+    expect(screen(press(run.st, run.ctx, 'LEGS'), run.ctx)[12]).toMatch(/^<EXIT HOLD/);
+    st = press(run.st, run.ctx, 'LEGS', 'L6');
+    expect(screen(st, run.ctx)[12]).toMatch(/^<CANCEL EXIT/);
+    const out = fly(st, run.ctx, 600);
+    expect(ids(out.st).some((x) => x.startsWith('HOLD'))).toBe(false);
+    expect(ids(out.st)[1]).not.toBe('CRP');
+  });
+  test('the route drawn for the map has the racetrack', () => {
+    const ctx = air({ x: at('CRP').x + 3, y: at('CRP').y - 9 }, 340);
+    const st = press(loaded(), ctx, 'IDX', 'R4', 'CRP', 'L6', 'EXEC');
+    const r = fmsRoute(st, ctx);
+    expect(r.lines.some((l) => l.kind === 'hold' && l.pts.length > 20)).toBe(true);
+    expect(r.points.find((p) => p.to).id).toBe('CRP');
+  });
+});
+
+describe('the second flight plan and the RNAV 13 at KCRP, as the recording', () => {
+  const ctx = air({ x: at('CRP').x - 2, y: at('CRP').y + 14 }, 200, 3000);
+  let st = loaded();
+  test('SEC FPLN is built apart from the active plan', () => {
+    st = press(st, ctx, 'IDX', 'R6');
+    expect(screen(st, ctx)[0]).toMatch(/SEC FPLN/);
+    st = press(st, ctx, 'KNGP', 'L1', 'KCRP', 'R1', 'DEPARR');
+    expect(st.mod).toBeNull();
+    st = press(st, ctx, 'L6', 'R4');
+    expect(screen(st, ctx)[0]).toMatch(/KCRP ARRIVAL/);
+    const row = fmsRead(st, ctx).rows.findIndex((r) => text(r.r) === 'GPS13');
+    st = press(st, ctx, `R${row + 1}`);
+    const tr = fmsRead(st, ctx).rows.findIndex((r) => text(r.r) === 'SKIDS');
+    st = press(st, ctx, `R${tr + 1}`);
+    expect(ids(st, 'sec')).toEqual(['KNGP', 'DISC', 'SKIDS', 'JAGRU', 'CEVUS', 'RW13', '(500)', 'SOLON', 'HOLD SOLON']);
+    expect(ids(st)[1]).toBe('CRP');
+  });
+  test('ACTIVATE then direct to SKIDS', () => {
+    st = press(st, ctx, 'R6');
+    expect(screen(st, ctx)[0]).toMatch(/SEC FPLN/);
+    st = press(st, ctx, 'R5');
+    expect(screen(st, ctx)[0]).toMatch(/MOD LEGS/);
+    st = press(st, ctx, 'EXEC');
+    expect(ids(st).slice(0, 3)).toEqual(['KNGP', 'DISC', 'SKIDS']);
+    st = press(st, ctx, 'SKIDS', 'L1', 'EXEC');
+    const s = screen(st, ctx);
+    expect(s.slice(2, 11).filter((_, i) => i % 2 === 0).map((l) => l.split('|')[0])).toEqual(['(DIR)', 'SKIDS', 'JAGRU', 'CEVUS', 'RW13']);
+    expect(s[6]).toMatch(/---\/ 2100A$/);
+    expect(s[8]).toMatch(/---\/ 1700A$/);
+    expect(s[7]).toMatch(/3\.0°/);
+    expect(s[10]).toMatch(/---\/ {3}RWY$/);
+    const p2 = screen(press(st, ctx, 'NEXT'), ctx);
+    expect(p2[1]).toMatch(/MISSED APPR$/);
+    expect(p2[2]).toMatch(/^\(500\).*500A$/);
+    expect(p2[4]).toMatch(/^SOLON.*2000A$/);
+    expect(p2[5]).toMatch(/HOLD AT/);
+  });
+  test('the path to the next altitude, and the glidepath inside the final approach fix', () => {
+    const v = fmsVnav(st, ctx);
+    expect(v.id).toBe('JAGRU');
+    expect(v.alt).toBe(2100);
+    expect(v.tod).toBeGreaterThan(0);
+    expect(fmsNav(st, ctx).gsFt).toBeUndefined();
+    // At CEVUS on the final course at 1,700 ft the aircraft is near the 3° path to the runway.
+    let s2 = st;
+    while (s2.act.legs[1].id !== 'RW13') s2 = { ...s2, act: { ...s2.act, legs: s2.act.legs.slice(1) } };
+    const P = placesOf(f, s2.act.legs);
+    const nav = fmsNav(s2, air(P[0], bearing(P[0], P[1]), 1700));
+    expect(nav.ident).toBe('RW13');
+    expect(nav.gsDeg).toBe(3);
+    expect(Math.abs(nav.gsFt)).toBeLessThan(150);
+    expect(nav.scale).toBe(0.3);
+  });
+  test('the runway is held until the go-around, then the missed approach is flown to its hold', () => {
+    let s2 = st;
+    while (s2.act.legs[1].id !== 'RW13') s2 = { ...s2, act: { ...s2.act, legs: s2.act.legs.slice(1) } };
+    const P = placesOf(f, s2.act.legs);
+    const start = air(P[0], bearing(P[0], P[1]), 1700, 100, { gs: 120 });
+    const past = fly(s2, start, 200);
+    expect(ids(past.st)[1]).toBe('RW13');
+    const ga = fly(fmsGoAround(past.st), { ...past.ctx, ac: { ...past.ctx.ac, alt: 600 } }, 30);
+    expect(ids(ga.st)[1]).toBe('SOLON');
+    expect(ga.st.act.legs[0].id).toBe('(DIR)');
+    const hold = fly(ga.st, ga.ctx, 900);
+    expect(ids(hold.st)[1]).toBe('HOLD SOLON');
+    expect(hold.st.hold).toBeTruthy();
+  });
+});
+
+describe('other pages', () => {
+  const ctx = air({ x: at('CRP').x, y: at('CRP').y - 5 }, 355);
+  test('INDEX leads to each page and back', () => {
+    const st = press(loaded(), ctx, 'IDX');
+    expect(screen(st, ctx).filter((_, i) => i % 2 === 0 && i > 0).slice(0, 6)).toEqual([
+      '<STATUS||GPS POS>', '<POS INIT||FREQUENCY>', '<VORDME CTL||FIX>', '<GPS CTL||HOLD>', '<FMS CTL||PROG>', '||SEC FPLN>',
+    ]);
+    expect(screen(press(st, ctx, 'NEXT'), ctx)[2]).toBe('||ROUTE MENU>');
+    expect(screen(press(st, ctx, 'R5'), ctx)[0]).toMatch(/PROGRESS 1\/2/);
+    expect(screen(press(st, ctx, 'R1'), ctx)[0]).toMatch(/GPS/);
+  });
+  test('GPS CONTROL: the approach RAIM prediction is pending, then available', () => {
+    let st = press(loaded(), ctx, 'IDX', 'L4', 'R4');
+    expect(screen(st, ctx)[8]).toMatch(/^KSAT {2}REQ PENDING/);
+    st = fmsStep(st, air(at('CRP'), 355, 3000, 120), 1);
+    expect(screen(st, ctx)[8]).toMatch(/^KSAT {2}AVAILABLE/);
+  });
+  test('the scratchpad: CLR DEL, DELETE and the message page', () => {
+    let st = press(loaded(), ctx, 'AB', 'CLR');
+    expect(st.scratch).toBe('A');
+    st = press(st, ctx, 'CLR', 'CLR');
+    expect(st.scratch).toBe('DELETE');
+    st = press(st, ctx, 'CLR', 'MSG');
+    expect(screen(st, ctx)[0]).toMatch(/MESSAGES/);
+    expect(press(st, ctx, 'MSG').page.id).toBe('LEGS');
+  });
+  test('PERF INIT works out the gross weight', () => {
+    const st = press(loaded(), ctx, 'PERF', 'L1', '2', 'L2', '2000', 'L4');
+    expect(screen(st, ctx)[10]).toMatch(/^10300 LB/);
+  });
+  test('TUNE sends a NAV frequency to the radios', () => {
+    const st = press(loaded(), ctx, 'TUN', '115.5', 'L3');
+    expect(st.out).toEqual([{ type: 'nav1', freq: '115.50' }]);
+  });
+  test('every page draws within the screen', () => {
+    const pages = ['STATUS', 'POSINIT', 'INDEX', 'FPLN', 'LEGS', 'DIR', 'DEPARR', 'HOLD', 'HOLDLIST', 'PROG', 'GPSCTL', 'GPSPOS', 'FIX', 'PERF', 'PERFINIT', 'VNAVSETUP', 'FUELMGMT', 'FLTLOG', 'MSG', 'TUNE', 'DISPLAY', 'DATABASE', 'DEFAULTS', 'VORDME', 'ARRDATA'];
+    pages.forEach((id) => {
+      [1, 2].forEach((n) => {
+        const v = fmsRead({ ...loaded(), page: { id, n, which: 'act', icao: 'KSAT' } }, ctx);
+        expect(v.rows).toHaveLength(6);
+        v.rows.forEach((r) => {
+          const wide = (a, b, c) => text(a).length + text(b).length + text(c).length;
+          if (wide(r.L, r.C, r.R) > 24 || wide(r.l, r.c, r.r) > 24) throw new Error(`${id} ${n}: "${text(r.L)}|${text(r.C)}|${text(r.R)}" / "${text(r.l)}|${text(r.c)}|${text(r.r)}"`);
+        });
+      });
+    });
+  });
+});
+
+// Every RNAV (GPS) approach the FMS offers, against the figures read from its plate (plates.js).
+describe('the RNAV (GPS) plates', () => {
+  // eslint-disable-next-line global-require
+  const { RNAV_PLATES } = require('./plates');
+  // eslint-disable-next-line global-require
+  const FMSDATA = require('./fmsdata').default;
+  const R = Math.PI / 180;
+  const brg = (a, b) => {
+    const y = Math.sin((b.lon - a.lon) * R) * Math.cos(b.lat * R);
+    const x = Math.cos(a.lat * R) * Math.sin(b.lat * R) - Math.sin(a.lat * R) * Math.cos(b.lat * R) * Math.cos((b.lon - a.lon) * R);
+    return ((Math.atan2(y, x) / R) + 360) % 360;
+  };
+  test('every coded RNAV approach at the eight airports has its plate, and no plate lacks its procedure', () => {
+    expect(RNAV_PLATES.map((p) => p.rnav).sort()).toEqual(Object.keys(FMSDATA.approaches).sort());
+    expect(new Set(RNAV_PLATES.map((p) => p.plate)).size).toBe(RNAV_PLATES.length);
+  });
+  test.each(RNAV_PLATES.map((p) => [p.rnav, p]))('%s: the final approach fix, its altitude and the course are the plate\'s', (key, p) => {
+    const proc = FMSDATA.approaches[key];
+    expect(proc.airport).toBe(p.icao);
+    const faf = proc.final.find((g) => (g.desc || '')[3] === 'F');
+    expect(faf.fix).toBe(p.faf);
+    expect(faf.alt1).toBe(p.fafAlt);
+    const legs = apprLegs(key, null);
+    const at = legs.find((g) => g.id === p.faf);
+    const rw = legs.find((g) => g.t === 'rwy');
+    const mag = (brg(at, rw) - airport(p.icao).magvar + 360) % 360;
+    expect(Math.abs(((mag - p.crs + 540) % 360) - 180)).toBeLessThan(1.5);
+    // The minimums as printed: a DA or MDA above its height above touchdown.
+    Object.values(p.min).filter(Boolean).forEach((m) => {
+      expect(m.alt).toBeGreaterThan(m.hat);
+      expect(m.vis).toBeTruthy();
+    });
+    expect(p.amdt).toMatch(/^(Orig(-[A-Z])?|Amdt \d+[A-Z]?) \d\d[A-Z]{3}\d\d$/);
+  });
+});

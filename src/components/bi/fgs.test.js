@@ -245,3 +245,99 @@ describe('automatic disengage', () => {
     expect(fgsStep(engaged(a), { ...a, bank: 27, t: 1 }, bugs(), false, 0.1).ap).toBe(true);
   });
 });
+
+// The FMS as the NAV source: the RNAV (GPS) Y 13 at KCRP from SKIDS flown coupled, with the mode
+// band read as it goes (the avionics trainer's recording of the same approach).
+describe('flight guidance on the FMS', () => {
+  /* eslint-disable global-require */
+  const { fmsInit, fmsKey, fmsLoad, fmsNav, fmsStep, fmsVnav, placesOf } = require('./fms');
+  const { frameOf } = require('./navdb');
+  const { tasOf } = require('./biModel');
+  const { bearing } = require('../inav/inavModel');
+  const { along } = require('./navdb');
+  const f = frameOf('KCRP');
+
+  function setUp() {
+    let fms = fmsLoad(fmsInit(), { origin: 'KNGP', dest: 'KCRP', appr: 'KCRP R13-Y', apprTrans: 'SKIDS' });
+    const P = placesOf(f, fms.act.legs);
+    const iSkids = fms.act.legs.findIndex((g) => g.id === 'SKIDS');
+    const crs = bearing(P[iSkids], P[iSkids + 1]);
+    const at = along(along(P[iSkids], crs + 180, 4), crs + 90, 1.5);
+    const a = s0({ x: at.x, y: at.y, hdg: crs - 30, alt: 3000, ias: 150 });
+    const ctx = { f, ac: a, gs: 170, track: a.hdg, onGround: false, pre: 3000 };
+    fms = ['S', 'K', 'I', 'D', 'S', 'L1', 'EXEC'].reduce((st, k) => fmsKey(st, k, ctx), fms);
+    return { fms, a };
+  }
+  function run(state, secs, b, speed) {
+    let { fms, a, st } = state;
+    const seen = state.seen || [];
+    for (let t = 0; t < secs; t += 0.1) {
+      const ctx = { f, ac: a, gs: st.gsKt || tasOf(a.ias, a.alt), track: a.hdg + (st.drift || 0), onGround: false, pre: b.alt };
+      const all = { ...b, nav: fmsNav(fms, ctx), vnav: fmsVnav(fms, ctx) };
+      st = fgsStep(st, a, all, false, 0.1);
+      const read = fgsRead(st, a, all);
+      const line = `${read.lat ? read.lat.text : ''}/${read.vert ? read.vert.text : ''} [${read.latArmed ? read.latArmed.text : ''}|${read.armed.map((x) => x.text).join(',')}]`;
+      if (seen[seen.length - 1] !== line) seen.push(line);
+      fms = fmsStep(fms, { ...ctx, vert: read.vert && read.vert.text }, 0.1);
+      const torque = speed ? holdTorque({ ...a, nose: st.cmd.nose }, speed, false) : a.torque;
+      a = step(a, { torque, bank: st.cmd.bank, nose: st.cmd.nose }, 0.1, false);
+    }
+    return { fms, a, st, seen };
+  }
+
+  it('arms and captures FMS, flies the path to each altitude, then the glidepath', () => {
+    const { fms, a } = setUp();
+    let st = fgsPress(fgsPress(fgsPress(fgsInit(), 'AP', a), 'HDG', a), 'ALT', a);
+    const nav0 = fmsNav(fms, { f, ac: a, gs: 170, track: a.hdg, onGround: false, pre: 3000 });
+    expect(nav0.ident).toBe('SKIDS');
+    st = fgsPress(st, 'NAV', a, 0, 3000, nav0);
+    const b = { hdg: a.hdg, alt: 3000, spd: 150 };
+    expect(fgsRead(st, a, { ...b, nav: nav0 }).latArmed.text).toBe('FMS');
+    let r = run({ fms, a, st }, 90, b, 150);
+    expect(r.st.lat).toBe('NAV');
+    expect(fgsRead(r.st, r.a, { ...b, nav: fmsNav(r.fms, { f, ac: r.a, gs: 170 }) }).lat.text).toBe('FMS');
+    // VNAV and APPR pushed, the preselect set down: the path arms, then is flown.
+    const navNow = fmsNav(r.fms, { f, ac: r.a, gs: 170 });
+    r.st = fgsPress(fgsPress(r.st, 'VNAV', r.a, 0, 3000, navNow), 'APPR', r.a, 0, 3000, navNow);
+    const low = { ...b, alt: 600 };
+    r = run({ ...r, seen: [] }, 1200, low, 130);
+    const modes = r.seen.join(' > ');
+    expect(modes).toMatch(/APPR FMS\/VALT \[\|.*PATH/);
+    expect(modes).toMatch(/APPR FMS\/VPATH \[\|ALTV/);
+    expect(modes).toMatch(/VALTV/);
+    expect(modes).toMatch(/\[\|.*GP\]/);
+    expect(modes).toMatch(/APPR FMS\/VGP/);
+    const order = ['VPATH', 'VALTV', 'VGP'].map((m) => modes.indexOf(m));
+    expect(order).toEqual([...order].sort((x, y) => x - y));
+    expect(r.fms.msgs.map((m) => m.text)).not.toContain('NO VPATH-PILOT CMD');
+  });
+
+  it('holds the glidepath and the final course to the runway', () => {
+    const { fms, a } = setUp();
+    let st = fgsPress(fgsPress(fgsPress(fgsInit(), 'AP', a), 'HDG', a), 'ALT', a);
+    const nav0 = fmsNav(fms, { f, ac: a, gs: 170, track: a.hdg, onGround: false, pre: 3000 });
+    st = fgsPress(fgsPress(st, 'APPR', a, 0, 3000, nav0), 'VNAV', a, 0, 3000, nav0);
+    let r = { fms, a, st };
+    let worstX = 0;
+    let worstV = 0;
+    for (let i = 0; i < 1500 && !(r.fms.act.legs[1].id === 'RW13' && fmsNav(r.fms, { f, ac: r.a, gs: 130 }).dist < 1); i += 1) {
+      r = run(r, 1, { hdg: a.hdg, alt: 600, spd: 150 }, 130);
+      const nav = fmsNav(r.fms, { f, ac: r.a, gs: 130 });
+      if (r.st.vert === 'GS' && nav.dist < 4) {
+        worstX = Math.max(worstX, Math.abs(nav.xtk));
+        worstV = Math.max(worstV, Math.abs(nav.gsFt));
+      }
+    }
+    expect(r.st.vert).toBe('GS');
+    expect(r.fms.act.legs[1].id).toBe('RW13');
+    expect(worstX).toBeLessThan(0.05);
+    expect(worstV).toBeLessThan(40);
+    expect(r.a.alt).toBeGreaterThan(300);
+    expect(r.a.alt).toBeLessThan(520);
+  });
+
+  it('without the FMS as the NAV source VNAV is not valid', () => {
+    const st = fgsPress(fgsInit(), 'VNAV', s0());
+    expect(fgsRead(st, s0(), bugs()).armed).toEqual([{ text: 'VNAV', bad: true }]);
+  });
+});

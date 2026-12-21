@@ -449,7 +449,7 @@ export const TOOL_PAGES = [
   '/primary/systems/obogs', '/primary/systems/fuel', '/primary/jetlog',
   '/t44c/about', '/t44c/eps-limits', '/t44c/eps-limits/limits', '/t44c/eps-limits/hollywood',
   '/t44c/eps-limits/cases', '/t44c/docs', '/t44c/briefs', '/t44c/briefs/told', '/t44c/practice',
-  '/t44c/pattern', '/t44c/bi', '/t44c/bi/patterns', '/t44c/bi/maneuvers', '/t44c/bi/approaches',
+  '/t44c/pattern', '/t44c/bi', '/t44c/bi/patterns', '/t44c/bi/maneuvers', '/t44c/bi/approaches', '/t44c/bi/fms',
   '/t54a/about', '/t54a/eps-limits', '/t54a/eps-limits/limits', '/t54a/briefs',
   '/th73a/about', '/th73a/eps-limits', '/th73a/eps-limits/limits', '/th73a/briefs',
 ];

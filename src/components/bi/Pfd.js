@@ -133,9 +133,34 @@ function ModeBand({ fgs }) {
 // mark and two dots above and below at the ADI's right edge, the diamond where the glidepath is
 // (above: fly up). `gs` is dots, or null where it is not valid: a red GS in its place.
 const GS_DOT = 26;
-function Glideslope({ gs }) {
+const FMS_CROSS = 'M-3 -10h6v7h7v6h-7v7h-6v-7h-7v-6h7Z';
+// The FMS's lateral deviation, on a strip at the foot of the attitude indicator (the avionics
+// trainer's PFD): two dots either side and the green cross where the leg is (right: fly right).
+const LAT_DOT = 30;
+function LateralDev({ dots }) {
+  const y = 356;
+  return (
+    <g>
+      <rect x={CX - 78} y={y - 11} width={156} height={22} fill="#1b1d21" />
+      {[-2, -1, 1, 2].map((k) => <circle key={k} cx={CX + k * LAT_DOT} cy={y} r={3.5} fill="none" stroke={W} strokeWidth={1.5} />)}
+      <path d={FMS_CROSS} transform={`translate(${CX + Math.max(-2, Math.min(2, dots)) * LAT_DOT} ${y}) scale(0.9)`} fill={GREEN} />
+    </g>
+  );
+}
+function Glideslope({ gs, fms }) {
   const x = 434;
   if (gs == null) return <text x={x} y={CY} className="bi-pfd-m" textAnchor="middle" dominantBaseline="central" fill={RED}>GS</text>;
+  // The FMS's vertical deviation (its path, or an approach's glidepath) is a green cross on the
+  // same scale, as the avionics trainer draws it.
+  if (fms) {
+    return (
+      <g>
+        {[-2, -1, 1, 2].map((k) => <circle key={k} cx={x} cy={CY + k * GS_DOT} r={4} fill="none" stroke={W} strokeWidth={1.5} />)}
+        <path d={`M${x - 9} ${CY}h18`} stroke={W} strokeWidth={2} />
+        <path d={FMS_CROSS} transform={`translate(${x} ${CY - gs * GS_DOT})`} fill={GREEN} />
+      </g>
+    );
+  }
   return (
     <g>
       {[-2, -1, 1, 2].map((k) => <circle key={k} cx={x} cy={CY + k * GS_DOT} r={4} fill="none" stroke={W} strokeWidth={1.5} />)}
@@ -226,7 +251,7 @@ const feet = (f) => (
 // The altitude tape (NATOPS Figure 20.3-5): a mark and a number every 100 feet and nothing between,
 // the readout's last two digits on a drum, the preselect bug right of the numbers. At the minimums
 // (`alert`) the bug and the preselect readout over the tape turn yellow and blink.
-function Altitude({ alt, bug, alert }) {
+function Altitude({ alt, bug, alert, vnavAlt }) {
   const bugColor = alert ? YELLOW : CYAN;
   const blink = alert ? 'bi-pfd-flash' : undefined;
   const PXF = 0.58;
@@ -264,6 +289,8 @@ function Altitude({ alt, bug, alert }) {
         <path d={`M516 ${by - 24}H533V${by - 13}L524 ${by}L533 ${by + 13}V${by + 24}H516`} fill="none" stroke={bugColor} strokeWidth={2.5} className={blink} />
       </g>
       <text x={522} y={CY - 145} textAnchor="end" fill={bugColor} className={blink}>{feet(bug)}</text>
+      {/* The FMS's next altitude, magenta, over the preselect (the avionics trainer's PFD). */}
+      {vnavAlt != null && <text x={590} y={CY - 168} className="bi-pfd-m" textAnchor="end" fill={MAGENTA}>{vnavAlt}</text>}
       <text x={533} y={366} className="bi-pfd-m" textAnchor="end" fill={CYAN}>29.92IN</text>
     </g>
   );
@@ -364,6 +391,41 @@ const ARC_CLIP = (() => {
 })();
 
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+
+// The map format with the FMS (the avionics trainer's PFD): the flight plan drawn to scale about
+// the aircraft, heading up, inside the arc; `range` NM at the arc and a ring at half of it. The
+// legs white, the missed approach and the holds dashed, the TO waypoint and its name green, the
+// others white. `route` is fms.js fmsRoute's, in the frame the aircraft `s` is flown in.
+const STAR = 'M0 -9L2.5 -2.5L9 0L2.5 2.5L0 9L-2.5 2.5L-9 0L-2.5 -2.5Z';
+function RouteMap({ route, s, range }) {
+  const k = RA / range;
+  const xy = (p) => [(p.x - s.x) * k, -(p.y - s.y) * k];
+  const near = (p) => Math.hypot(p.x - s.x, p.y - s.y) < range * 1.6;
+  return (
+    <g>
+      {route.lines.map((l, n) => (
+        <polyline
+          key={n}
+          points={l.pts.map((p) => xy(p).map((v) => v.toFixed(1)).join(',')).join(' ')}
+          fill="none"
+          stroke={W}
+          strokeWidth={2}
+          strokeDasharray={l.kind === 'missed' || l.kind === 'hold' || l.mod ? '7 5' : undefined}
+        />
+      ))}
+      {route.points.filter((p) => near(p.at)).map((p, n) => {
+        const [x, y] = xy(p.at);
+        const color = p.to ? GREEN : W;
+        return (
+          <g key={`${p.id}${n}`} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${s.hdg})`}>
+            <path d={STAR} fill="none" stroke={color} strokeWidth={2} />
+            <text x={12} y={5} className="bi-pfd-s" fill={color}>{p.id}</text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
 
 // The course pointer with no valid source: its head and its tail.
 const courseOf = (r) => `M0 ${-r + 4}l10 26h-20ZM0 ${-r + 30}V-76M0 76V${r - 4}`;
@@ -508,8 +570,12 @@ function Key({ side, row, onKey }) {
     />
   );
 }
-export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, brgs = [], track, wind, hints = NO_HINTS, task, radial, arcLo, min, onSlew, av }) {
-  const arc = !!av && av.format === 'arc';
+export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, brgs = [], track, wind, hints = NO_HINTS, task, radial, arcLo, min, onSlew, av, route = null, vnavAlt = null }) {
+  // The map is the arc with the flight plan in it, where the page has the FMS.
+  const map = !!av && av.format === 'map';
+  const arc = map || (!!av && av.format === 'arc');
+  const fmsNav = !!nav && !!nav.fms;
+  const vdev = nav && (nav.gs !== undefined ? nav.gs : nav.vdev);
   const cr = arc ? RA : R;
   const cy = arc ? AY : HY;
   const menu = av ? av.menu : null;
@@ -567,9 +633,10 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
       {fgs && <ModeBand fgs={fgs} />}
       <Adi nose={s.nose} bank={s.bank} fd={fgs && fgs.bars} />
       <Airspeed ias={s.ias} accel={s.accel} bug={iasBug} iss={issOf(s)} vspeeds={av ? av.vspeeds : null} />
-      <Altitude alt={s.alt} bug={altBug} alert={!!min} />
+      <Altitude alt={s.alt} bug={altBug} alert={!!min} vnavAlt={vnavAlt} />
       <Vsi vs={s.vsi} />
-      {nav && nav.gs !== undefined && <Glideslope gs={nav.gs} />}
+      {nav && vdev !== undefined && <Glideslope gs={vdev} fms={fmsNav} />}
+      {fmsNav && !nav.invalid && nav.dots != null && <LateralDev dots={nav.dots} />}
       {min && (
         <g>
           <rect x={398} y={CY + 96} width={44} height={22} fill="#000" stroke={YELLOW} strokeWidth={1.5} />
@@ -591,17 +658,25 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
         >
           {onSlew && <circle r={cr} fill="transparent" />}
           {arc ? <ArcCard hdg={s.hdg} /> : ROSE}
+          {map && route && <RouteMap route={route} s={s} range={av.range} />}
           <CardHints under hints={hints} arcLo={arcLo} r={cr} arcInside />
           {brgs.map((b, n) => b && <BearingPointer key={n} n={n} bearing={b.bearing} r={cr} />)}
-          {nav && !nav.invalid ? <CoursePointer nav={nav} r={cr} /> : <path d={courseOf(cr)} transform={`rotate(${nav ? nav.crs : course})`} fill="none" stroke={GREEN} strokeWidth={3} />}
+          {map ? null : nav && !nav.invalid ? <CoursePointer nav={nav} r={cr} /> : <path d={courseOf(cr)} transform={`rotate(${nav ? nav.crs : course})`} fill="none" stroke={GREEN} strokeWidth={3} />}
           {task && <CardHints hints={hints} s={s} task={task} course={nav ? nav.crs : course} radial={radial} hdg={s.hdg} r={cr} />}
           <path d={`M-12 ${-cr - 1}v-11h6l6 7l6 -7h6v11Z`} transform={`rotate(${hdgBug})`} fill={CYAN} />
         </g>
         {/* The drift angle pointer: under the lubber line with no drift. */}
         <circle cy={-cr + 8} r={6} transform={`rotate(${drift})`} fill="none" stroke={GREEN} strokeWidth={2} />
         <path d="M0 -22V20M-22 4L0 -6L22 4M-9 18L0 13L9 18" stroke={W} strokeWidth={3} fill="none" />
+        {map && (
+          <g>
+            <circle r={RA / 2} fill="none" stroke={DIM} strokeWidth={1.5} />
+            <text x={-RA / 2 - 6} y={-4} className="bi-pfd-s" textAnchor="end">{av.range / 2}</text>
+          </g>
+        )}
       </g>
       </g>
+      {map && <text x={300 - RA * Math.sin(ARC_HALF * RAD) - 4} y={AY - RA * Math.cos(ARC_HALF * RAD) + 22} className="bi-pfd-s" textAnchor="end">{av.range}</text>}
       {hdgShown && hdgBug != null && (
         <text x={300 - (cr + 16) * Math.SQRT1_2} y={ADI_FOOT + 18} className="bi-pfd-m" textAnchor="middle" fill={CYAN}>{`HDG ${fmt3(hdgBug)}`}</text>
       )}
@@ -640,7 +715,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
         // The active course display (Fig. 20.3-12 item 5): source and frequency, course, station, distance.
         <g>
           <text x={14} y={414} className="bi-pfd-l" dominantBaseline="central" fill={GREEN}>{nav.source}<tspan className="bi-pfd-m" dx={10}>{nav.freq}</tspan></text>
-          <text x={14} y={438} className="bi-pfd-s" fill={GREEN}>{`CRS ${fmt3(nav.crs)}`}</text>
+          <text x={14} y={438} className="bi-pfd-s" fill={GREEN}>{`${fmsNav ? 'DTK' : 'CRS'} ${fmt3(nav.crs)}`}</text>
           <text x={14} y={454} className="bi-pfd-s" fill={GREEN}>{nav.ident}</text>
           {nav.dist != null && <text x={14} y={470} className="bi-pfd-s" fill={GREEN}>{`${nav.dist.toFixed(1)}NM`}</text>}
           {/* The leads' figures in the hint yellow, under the distance they are read against. */}

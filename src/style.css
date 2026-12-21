@@ -14910,3 +14910,231 @@ text.bi-grid,
     display: none;
   }
 }
+
+/* The FMS's control display unit (NATOPS Fig. 20.3-14): hardware, the same in both themes, as the
+   PFD's bezel and the DCP. The screen's colours are the unit's own: cyan titles and labels, white
+   data, green the active waypoint, magenta the VNAV figures, yellow the messages. */
+.bi-cdu {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 10px;
+  border-radius: 12px;
+  background: #2a2d31;
+}
+
+.bi-cdu:focus-visible,
+.bi-cdu:focus-within {
+  outline: 2px solid #19a7f0;
+  outline-offset: 2px;
+}
+
+.bi-cdu-screen {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bi-cdu-glass {
+  fill: #000;
+  stroke: #15171a;
+  stroke-width: 2;
+}
+
+.bi-cdu-text {
+  font: 500 16.5px/1 "Roboto Mono", "DejaVu Sans Mono", Consolas, "Courier New", monospace;
+  letter-spacing: 0;
+}
+
+.bi-cdu-text--label {
+  font-size: 12.5px;
+}
+
+.bi-cdu-c { fill: #35d6ef; }
+.bi-cdu-w { fill: #f2f4f5; }
+.bi-cdu-g { fill: #3be25c; }
+.bi-cdu-m { fill: #ef62e6; }
+.bi-cdu-y { fill: #f5d93b; }
+
+.bi-cdu-exec {
+  fill: none;
+  stroke: #f2f4f5;
+  stroke-width: 1.2;
+}
+
+.bi-cdu-lsk-mark {
+  stroke: #f2f4f5;
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.bi-cdu-lsk-dot {
+  fill: #f2f4f5;
+  pointer-events: none;
+}
+
+/* The keys, placed as on the unit: MSG and EXEC at the screen's foot, the row of ten function
+   keys, then IDX and TUN, the keypad in its frame, and CLR DEL and BRT DIM. */
+.bi-cdu-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -40px;
+  pointer-events: none;
+}
+
+.bi-cdu-ends .bi-cdu-key {
+  width: 9%;
+  pointer-events: auto;
+}
+
+.bi-cdu-fn {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.bi-cdu-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 9fr) minmax(0, 1fr);
+  gap: 4px;
+  align-items: start;
+}
+
+.bi-cdu-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 5px;
+}
+
+.bi-cdu-pad {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #15171a;
+  border-radius: 6px;
+}
+
+.bi-cdu-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 32px;
+  padding: 2px 0;
+  border: 1px solid #0c0d0f;
+  border-radius: 3px;
+  background: #17191c;
+  color: #f2f4f5;
+  font: 600 10px/1.1 Arial, Helvetica, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bi-cdu-key--round,
+.bi-cdu-key--letter {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.bi-cdu-key--round {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  min-height: 0;
+}
+
+.bi-cdu-key--tall {
+  min-height: 46px;
+  cursor: default;
+}
+
+.bi-cdu-key:hover {
+  background: #2b2f34;
+}
+
+.bi-cdu-key:active {
+  background: #000;
+}
+
+.bi-cdu-key:focus-visible {
+  outline: 2px solid #19a7f0;
+  outline-offset: 1px;
+}
+
+.bi-cdu-tip {
+  margin: 0;
+  color: #c9cdd1;
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (hover: none) {
+  .bi-cdu-tip {
+    display: none;
+  }
+}
+
+/* The cockpit with the CDU beside the PFD (the FMS tab, and Local Approaches with FMS chosen):
+   the flying controls, the bugs and the radios go in a row of panels under both. */
+.bi-side--cdu {
+  justify-content: flex-start;
+}
+
+.bi-under {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bi-under > .bi-panel {
+  flex: 1 1 300px;
+  min-width: 0;
+  justify-content: space-evenly;
+}
+
+/* The radios keep the grid they have in the side column. */
+.bi-under > .bi-panel.bi-rtu {
+  display: grid;
+  grid-template-columns: auto auto auto auto auto minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  gap: 6px 4px;
+}
+
+.bi-under > .bi-fold-toggle,
+.bi-under > .bi-navopts {
+  flex: 1 1 100%;
+}
+
+.bi-under-col {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.bi-under .bi-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.bi-fms-note {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 13px;
+  text-align: center;
+}

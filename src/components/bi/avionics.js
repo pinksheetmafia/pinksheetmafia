@@ -22,11 +22,12 @@ export const NAV_LISTS = {
   brg1: { key: 'R1', items: ['OFF', 'FMS', 'VOR1', 'TCN', 'ADF1'] },
   brg2: { key: 'R3', items: ['OFF', 'FMS', 'VOR2', 'TCN'] },
 };
-const UNAVAILABLE = ['FMS', 'ADF1'];
-const usable = (list) => NAV_LISTS[list].items.filter((i) => !UNAVAILABLE.includes(i));
+// FMS is selectable only on a page that has the FMS (`fms` in the state); there is no ADF.
+const unavailable = (st, id) => id === 'ADF1' || (id === 'FMS' && !st.fms);
+const usable = (st, list) => NAV_LISTS[list].items.filter((i) => !unavailable(st, i));
 // Every selectable line of the menu in MENU ADV's order: down the left, then down the right.
-const NAV_CURSOR = ['source', 'brg1', 'brg2'].flatMap((list) => usable(list).map((id) => ({ list, id })));
-const PRESETS = ['VOR1', 'VOR2', 'TCN'];
+const navCursor = (st) => ['source', 'brg1', 'brg2'].flatMap((list) => usable(st, list).map((id) => ({ list, id })));
+const presets = (st) => (st.fms ? ['FMS', 'VOR1', 'VOR2', 'TCN'] : ['VOR1', 'VOR2', 'TCN']);
 
 // The REFS menu's values: their keys (Figs. 20.3-4 and 20.3-5), a click of the knob, and the value
 // each holds until set, on (cyan) or not.
@@ -59,6 +60,7 @@ export const avInit = (o = {}) => {
     cursor: 0,
     edit: null,
     format: 'rose',
+    range: 10,
     tfc: true, // TFC on (cyan), as on the poster; R3 toggles it. There is no traffic.
     refs: Object.fromEntries(REFS.map((r) => [r.id, { v: r.first, on: !!r.on }])),
     et: { mode: 'off', base: 0, acc: 0 },
@@ -101,10 +103,14 @@ export function avReduce(st, a) {
       if (st.menu === 'navbrg') {
         const list = Object.keys(NAV_LISTS).find((l) => NAV_LISTS[l].key === a.id);
         if (!list) return st;
-        const id = cycle(usable(list), st[list]);
-        return { ...st, [list]: id, cursor: NAV_CURSOR.findIndex((c) => c.list === list && c.id === id) };
+        const id = cycle(usable(st, list), st[list]);
+        return { ...st, [list]: id, cursor: navCursor(st).findIndex((c) => c.list === list && c.id === id) };
       }
-      if (a.id === 'R1') return { ...st, format: st.format === 'rose' ? 'arc' : 'rose' };
+      // FORMAT: the rose, the arc and, with the FMS, the map.
+      if (a.id === 'R1') {
+        const formats = st.fms ? ['rose', 'arc', 'map'] : ['rose', 'arc'];
+        return { ...st, format: formats[(formats.indexOf(st.format) + 1) % formats.length] };
+      }
       if (a.id === 'R3') return { ...st, tfc: !st.tfc };
       if (a.id === 'L2') return { ...st, source: st.preset, preset: st.source };
       return st;
@@ -113,7 +119,7 @@ export function avReduce(st, a) {
     case 'menu': {
       const menu = st.menu === a.menu ? null : a.menu;
       let cursor = 0;
-      if (menu === 'navbrg') cursor = Math.max(0, NAV_CURSOR.findIndex((c) => c.list === 'source' && c.id === st.source));
+      if (menu === 'navbrg') cursor = Math.max(0, navCursor(st).findIndex((c) => c.list === 'source' && c.id === st.source));
       if (menu === 'refs') cursor = Math.max(0, REFS.findIndex((r) => r.id === 'BARO'));
       return { ...st, menu, cursor, edit: null };
     }
@@ -129,8 +135,8 @@ export function avReduce(st, a) {
         }
         return { ...st, cursor: (st.cursor + dir + REFS.length) % REFS.length };
       }
-      if (st.menu === 'navbrg') return { ...st, cursor: (st.cursor + dir + NAV_CURSOR.length) % NAV_CURSOR.length };
-      return { ...st, preset: cycle(PRESETS.filter((p) => p !== st.source), st.preset, dir) };
+      if (st.menu === 'navbrg') return { ...st, cursor: (st.cursor + dir + navCursor(st).length) % navCursor(st).length };
+      return { ...st, preset: cycle(presets(st).filter((p) => p !== st.source), st.preset, dir) };
     }
     // MENU SET: selects what the box is on (a value flashes to be set; a flashing one is set).
     case 'set': {
@@ -139,7 +145,7 @@ export function avReduce(st, a) {
         return editRef(st, REFS[st.cursor].id);
       }
       if (st.menu === 'navbrg') {
-        const c = NAV_CURSOR[st.cursor];
+        const c = navCursor(st)[st.cursor];
         return { ...st, [c.list]: c.id };
       }
       return { ...st, source: st.preset, preset: st.source };
@@ -157,6 +163,11 @@ export function avReduce(st, a) {
     }
     // The RTU's 1/2 button (§20.3.7.1.6 item 15): which NAV radio its line tunes.
     case 'rtu': return { ...st, rtu: st.rtu === 1 ? 2 : 1 };
+    // The DCP's RANGE knob: the map's range.
+    case 'range': {
+      const i = RANGES.indexOf(st.range) + (a.by > 0 ? 1 : -1);
+      return { ...st, range: RANGES[Math.max(0, Math.min(RANGES.length - 1, i))] };
+    }
     case 'swap': {
       const r = st[a.radio];
       return { ...st, [a.radio]: { active: r.preset, preset: r.active } };
@@ -164,6 +175,9 @@ export function avReduce(st, a) {
     default: return st;
   }
 }
+
+// The map's ranges, NM at the arc (ESTIMATE: the trainer shows 10; the others are the usual steps).
+export const RANGES = [5, 10, 25, 50, 100, 200];
 
 // What a NAV source is called on the PFD: VOR or LOC by what its radio is tuned to.
 export const navName = (st, id) => {
@@ -175,17 +189,24 @@ export const navName = (st, id) => {
 // What the PFD shows, for the aircraft `s` in the approach frame, the course `crs` set, at time
 // `t`. `turn` is added to every bearing: a page in another frame gives the difference. `ground`,
 // the elevation under the aircraft, makes the radio altitude. `ctx` is the frame `s` is in and the
-// localizer preferred where two share a frequency (navdb.js receiveIn); CRP's by default.
-export function avRead(st, s, crs, t, turn = 0, ground = 0, ctx = CRP_CTX) {
+// localizer preferred where two share a frequency (navdb.js receiveIn); CRP's by default. `fms`,
+// on a page with the FMS, is what it flies (fms.js fmsNav): the NAV source when FMS is chosen,
+// with the course its own, and a bearing pointer on FMS points at its TO waypoint.
+export function avRead(st, s, crs, t, turn = 0, ground = 0, ctx = CRP_CTX, fms = null) {
   const t1 = tuneNav(st.nav1.active);
   const t2 = tuneNav(st.nav2.active);
   const tt = tuneTacan(st.tacan);
   let nav;
-  if (st.source === 'TCN') nav = receiveIn(ctx, tt, 'TCN', s, crs, st.tacan);
+  if (st.source === 'FMS') nav = fms || { source: 'FMS', fms: true, invalid: true, crs };
+  else if (st.source === 'TCN') nav = receiveIn(ctx, tt, 'TCN', s, crs, st.tacan);
   else if (st.source === 'VOR2') nav = receiveIn(ctx, t2, 2, s, crs, st.nav2.active);
   else nav = receiveIn(ctx, t1, 1, s, crs, st.nav1.active);
   const pointer = (src) => {
     if (src === 'OFF') return null;
+    if (src === 'FMS') {
+      if (!fms || fms.invalid || fms.brg == null) return null;
+      return src === st.source ? { letter: 'F', bearing: fms.brg + turn } : { letter: 'F', bearing: fms.brg + turn, dist: fms.dist, ident: fms.ident };
+    }
     const b = bearingIn(ctx, src === 'TCN' ? tt : src === 'VOR2' ? t2 : t1, s);
     if (!b) return null;
     const letter = src === 'TCN' ? 'T' : 'V';
@@ -197,12 +218,12 @@ export function avRead(st, s, crs, t, turn = 0, ground = 0, ctx = CRP_CTX) {
   let minimum = null;
   if (RA.on) minimum = { v: RA.v, kind: 'RA', reached: agl <= RA.v };
   else if (BARO.on) minimum = { v: BARO.v, kind: 'BARO', reached: s.alt <= BARO.v };
-  const flat = NAV_CURSOR[st.cursor];
+  const flat = navCursor(st)[st.cursor];
   const lists = Object.fromEntries(Object.keys(NAV_LISTS).map((list) => [list, NAV_LISTS[list].items.map((id) => ({
     id,
-    label: UNAVAILABLE.includes(id) ? id : navName(st, id),
+    label: unavailable(st, id) ? id : navName(st, id),
     on: st[list] === id,
-    off: UNAVAILABLE.includes(id),
+    off: unavailable(st, id),
     cursor: st.menu === 'navbrg' && flat && flat.list === list && flat.id === id,
   }))]));
   return {
@@ -214,6 +235,7 @@ export function avRead(st, s, crs, t, turn = 0, ground = 0, ctx = CRP_CTX) {
     pfd: {
       menu: st.menu,
       format: st.format,
+      range: st.range,
       tfc: st.tfc,
       preset: navName(st, st.preset),
       lists,

@@ -13,6 +13,9 @@ import Pfd from './Pfd';
 import { avRead, useAvionics } from './avionics';
 import { Dcp, Rtu } from './Dcp';
 import Fgp from './Fgp';
+import Cdu from './Cdu';
+import { fmsGoAround, fmsInit, fmsLoad, fmsRead, fmsRoute } from './fms';
+import useFms from './useFms';
 import { fgsInit, fgsPress, fgsRead, fgsSlew, fgsStep } from './fgs';
 import Torquemeter from './Torquemeter';
 import { LIMITS, clamp, slewed, stallOf, tasOf } from './biModel';
@@ -47,6 +50,8 @@ const loadSettings = () => {
   }
 };
 const FLAPS = [[0, 'Flaps up'], [0.5, 'Approach'], [1, 'Down']];
+// What the side column shows: the flying controls, or the FMS's CDU.
+const PANELS = [['controls', 'Controls'], ['fms', 'FMS']];
 const WEATHER = [['random', 'Random'], ['out', 'Break out'], ['missed', 'No runway']];
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 const T44C_PLANE = <g transform="rotate(-90) scale(0.054)"><T44C aob={0} /></g>;
@@ -119,7 +124,7 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
   // or MDA, as it is set before the approach.
   const avFor = (st) => {
     const { crs, ...radios } = st.radios;
-    return { ...radios, baroMin: P.min.alt };
+    return { ...radios, baroMin: P.min.alt, fms: true };
   };
   const [avState, avDispatch] = useAvionics(avFor(run.st));
   const [course, setCourse] = useState(run.st.radios.crs);
@@ -139,17 +144,34 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
   avLive.current = avState;
   const courseLive = useRef(course);
   courseLive.current = course;
+  const windLive = useRef(wind);
+  windLive.current = wind;
+  const vertLive = useRef(null);
+  // The FMS (fms.js), worked on the CDU the side column can show in place of the controls: its
+  // position set and a flight plan from Navy Corpus to this airport, with no approach in it yet.
+  const fmsStart = useMemo(() => fmsLoad(fmsInit(), { origin: 'KNGP', dest: plate.icao }), [plate]);
+  const ctxOf = (a) => {
+    const g0 = groundTrack(a.hdg, tasOf(a.ias, a.alt), windLive.current);
+    const st = avLive.current;
+    return {
+      f: P.f, ac: a, gs: g0.gs, track: g0.track, tas: tasOf(a.ias, a.alt), onGround: false, pre: bugsLive.current.alt,
+      vert: vertLive.current, wind: windLive.current, radios: { nav1: st.nav1.active, nav2: st.nav2.active },
+    };
+  };
+  const fms = useFms(fmsStart, ctxOf, (o) => avDispatch({ type: 'tune', radio: o.type, field: 'active', value: o.freq }));
+  const [panel, setPanel] = useState('controls');
   // The NAV source as NAV and APPR fly it (fgs.js): its reading, the course and heading in its
   // frame, and what it is tuned to, so a change of source or frequency drops the mode.
   const navFor = (a) => {
-    const r = avRead(avLive.current, a, courseLive.current, a.t, 0, P.runway.elev, { frame: P.f, prefer: P.loc && P.loc.key }).nav;
     const st = avLive.current;
+    if (st.source === 'FMS') return { ...fms.guide(a).nav, hdg: a.hdg };
+    const r = avRead(avLive.current, a, courseLive.current, a.t, 0, P.runway.elev, { frame: P.f, prefer: P.loc && P.loc.key }).nav;
     const freq = st.source === 'TCN' ? st.tacan : st.source === 'VOR2' ? st.nav2.active : st.nav1.active;
     return { ...r, key: `${st.source}:${freq}`, crs: courseLive.current, hdg: a.hdg };
   };
   bugsLive.current = { hdg: hdgBug, alt: altBug, spd: spdBug };
   const guide = (a, dt) => {
-    const n = fgsStep(fgsLive.current, a, { ...bugsLive.current, nav: navFor(a) }, false, dt);
+    const n = fgsStep(fgsLive.current, a, { ...bugsLive.current, nav: navFor(a), vnav: fms.guide(a).vnav }, false, dt);
     if (n !== fgsLive.current) {
       fgsLive.current = n;
       setFgs(n);
@@ -168,9 +190,11 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
   const fgsDo = (id, by) => {
     const a = live.current.s;
     const nav = navFor(a);
-    const n = fgsStep(fgsPress(fgsLive.current, id, a, by, bugsLive.current.alt, nav), a, { ...bugsLive.current, nav }, false);
+    const n = fgsStep(fgsPress(fgsLive.current, id, a, by, bugsLive.current.alt, nav), a, { ...bugsLive.current, nav, vnav: fms.guide(a).vnav }, false);
     fgsLive.current = n;
     setFgs(n);
+    // Go around: the FMS goes on to the missed approach.
+    if (id === 'GA') fms.set(fmsGoAround(fms.live.current));
     // FLC takes the airspeed it is at as its reference (§20.5.1.1.1 item 3c).
     if (id === 'FLC' && n.vert === 'FLC') setSpdBug(Math.round(a.ias));
   };
@@ -182,13 +206,15 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
   // The ALT row is the ALT knob: the preselected altitude.
   const setPreselect = (v) => {
     setAltBug(v);
+    bugsLive.current = { ...bugsLive.current, alt: v };
     fgsDo('PRESELECT');
   };
   if (live.current.run == null) Object.assign(live.current, { run, prog: null, track, sampled: 0 });
 
 
   // Each step flown: how the approach is going, and the track.
-  live.current.onTick = (v) => {
+  live.current.onTick = (v, from, dt) => {
+    fms.tick(v.s, dt);
     const before = v.prog;
     v.prog = approachProgress(P, v.run.w, v.prog, v.s);
     if (v.prog !== before) {
@@ -214,6 +240,7 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
     setHdgBug(heading360(r.st.hdg));
     setAltBug(r.st.alt);
     fgsReset();
+    fms.set(fmsStart);
     setSpdBug(NAV_IAS);
     setPlaying(false);
     // A new approach or a restart puts the zoomed map back on the aircraft.
@@ -241,7 +268,12 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
     setFgs(fgsLive.current);
   };
 
-  const av = avRead(avState, s, course, s.t, 0, P.runway.elev, { frame: P.f, prefer: P.loc && P.loc.key });
+  const fmsNow = fms.guide(s);
+  const av = avRead(avState, s, course, s.t, 0, P.runway.elev, { frame: P.f, prefer: P.loc && P.loc.key }, fmsNow.nav);
+  const fmsCtx = ctxOf(s);
+  const fgsNow = fgsRead(fgs, s, { hdg: hdgBug, alt: altBug, spd: spdBug, nav: navFor(s), vnav: fmsNow.vnav });
+  vertLive.current = fgsNow.vert ? fgsNow.vert.text : null;
+  const fmsOn = avState.source === 'FMS';
   const pfdAv = { ...av.pfd, key: (id) => avDispatch({ type: 'key', id, t: live.current.s.t }) };
 
   const tas = tasOf(s.ias, s.alt);
@@ -351,12 +383,14 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
             <div className={`bi-instr${warning.buffet && playing ? ' bi-instr--buffet' : ''}`}>
               <Pfd
                 s={s}
-                fgs={fgsRead(fgs, s, { hdg: hdgBug, alt: altBug, spd: spdBug, nav: navFor(s) })}
+                fgs={fgsNow}
                 et={av.et}
                 hdgBug={hdgBug}
                 course={course}
                 iasBug={spdBug}
                 altBug={altBug}
+                vnavAlt={fmsOn && fmsNow.vnav ? fmsNow.vnav.alt : null}
+                route={fmsRoute(fms.st, fmsCtx)}
                 nav={av.nav}
                 brgs={av.brgs}
                 av={pfdAv}
@@ -373,7 +407,36 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
             {optsOpen ? 'Hide wind, map and hints' : 'Wind, map and hints'}
           </button>
         </div>
-        <div className="bi-side">
+        <div className={panel === 'fms' ? 'bi-side bi-side--cdu' : 'bi-side'}>
+          <Choice label="Beside the PFD" value={panel} options={PANELS} onChange={setPanel} />
+          {panel === 'fms' && (
+            <>
+              <Cdu view={fmsRead(fms.st, fmsCtx)} onKey={(k) => fms.key(k, live.current.s)} />
+              <section className="bi-panel bi-panel--nonext">
+                <div className="bi-control" role="group" aria-label="Torque">
+                  <span className="bi-control-name">Torque</span>
+                  <button type="button" className="inav-btn bi-btn" onClick={() => nudge('torque', -1)}>−50</button>
+                  <span className="bi-control-value">{Math.round(s.torque)}</span>
+                  <button type="button" className="inav-btn bi-btn" onClick={() => nudge('torque', 1)}>+50</button>
+                </div>
+                <div className="bi-control" role="group" aria-label="Altitude bug">
+                  <span className="bi-control-name">ALT</span>
+                  <button type="button" className="inav-btn bi-btn" onClick={() => setAlt(-100)}>−100</button>
+                  <NumBox value={altBug} onSet={setPreselect} label="Altitude bug" min={LIMITS.alt[0]} max={LIMITS.alt[1]} step={100} />
+                  <button type="button" className="inav-btn bi-btn" onClick={() => setAlt(100)}>+100</button>
+                </div>
+                <div className="bi-config" role="group" aria-label="Flaps and gear">
+                  <Choice label="Flaps" value={set.flaps} options={FLAPS} onChange={(v) => change({ flaps: v })} />
+                  <button type="button" className="inav-btn bi-btn" aria-pressed={set.gear} onClick={() => change({ gear: !set.gear })}>
+                    {set.gear ? 'Gear up' : 'Gear down'}
+                  </button>
+                  <button type="button" className="inav-btn bi-btn" onClick={() => fgsDo('GA')}>Go around</button>
+                </div>
+              </section>
+            </>
+          )}
+          {panel === 'controls' && (
+          <>
           <div className="bi-lamps">
             <span className={`bi-lamp${warning.warn ? ' bi-lamp--on' : ''}`} role="status" aria-label={warning.warn ? 'Stall warning on' : 'Stall warning off'}>STALL<br />WARNING</span>
           </div>
@@ -436,6 +499,8 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
             </label>
           </section>
           <Rtu av={avState} dispatch={avDispatch} near={apt} />
+          </>
+          )}
         </div>
           {optsOpen && (
             <section className="bi-panel bi-navopts" id="bi-apchopts">

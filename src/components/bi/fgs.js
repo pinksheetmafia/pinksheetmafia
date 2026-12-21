@@ -12,10 +12,16 @@ import { LIMITS, RATES, clamp, holdNose, stallOf, tasOf, vsNose } from './biMode
 // §20.5.1.3.9 and .10): pushed, they arm on it (white) while HDG or ROLL flies, capture it (green)
 // by an all-angle capture, then track the course; a front-course localizer under APPR then arms
 // the glideslope (GS white) and captures it (GS green). Changing the NAV source or its frequency
-// drops them. VNAV needs the FMS's flight plan, which the site does not have: pushed, it shows the
-// yellow lined VNAV NATOPS gives for VNAV not valid (§20.5.1.3.20 item 4). What NATOPS does not
-// give is how hard the modes fly; those figures are marked ESTIMATE. The bank limit is a choice:
-// 27°, half that with 1/2 BANK.
+// drops them. With the FMS as the NAV source (fms.js `fmsNav`) the same two buttons fly its flight
+// plan: FMS, or APPR FMS, steered on the miles off the leg and, in a hold's turns, the turn's own
+// bank. VNAV needs the FMS as the NAV source; without it, pushed, it shows the yellow lined VNAV
+// NATOPS gives for VNAV not valid (§20.5.1.3.20 item 4). With it the vertical modes are the VNAV
+// ones (§20.5.1.3.20; the names as the avionics trainer's mode band shows them): VPTCH, VVS and
+// VFLC, the path to the FMS's next altitude armed (PATH) and flown (VPATH), that altitude armed
+// (ALTV) and held (VALTV) where it comes before the preselect, and on an approach under APPR the
+// glidepath armed (GP) and flown (VGP). What NATOPS does not give is how hard the modes fly, or
+// when a path captures; those are marked ESTIMATE. The bank limit is a choice: 27°, half that
+// with 1/2 BANK.
 
 export const BANK_LIMIT = 27; // a choice, not NATOPS's
 const HDG_GAIN = 1.5; // ESTIMATE: degrees of bank a degree of heading to go
@@ -55,6 +61,11 @@ const GS_FT_GAIN = 5; // fpm a foot off the glidepath
 const GS_TRIM = 0.6; // fpm a foot-second
 const GS_TRIM_MOST = 400;
 const GS_CAPTURE_FT = 40; // feet from the glidepath it captures at (or on crossing it)
+// The FMS's legs: degrees of track a mile off the leg (ESTIMATE), and the VNAV path's capture
+// (feet under it, ESTIMATE) and the most above it a capture is still made (ESTIMATE).
+const XTK_HDG = 40;
+const PATH_CAPTURE_FT = 40;
+const PATH_ABOVE_FT = 300;
 export const DISENGAGE_FLASH = 2; // seconds AP or YD flashes after a manual disengage
 // The autopilot lets go by itself when a stall is detected (the stall warning) or the extreme
 // attitude limits are exceeded (NATOPS §15.22.1.2 items 5 and 6), and its red AP flashes until
@@ -68,7 +79,7 @@ export const fgsInit = () => ({
   lat: null, vert: null, ref: { bank: 0, pitch: 0, vs: 0, alt: 0 }, since: { lat: 0, vert: 0 },
   apOff: null, ydOff: null, cmd: null, bars: null,
   // NAV or APPR: `kind`, the source it was armed on (`key`, source and frequency), captured or not,
-  // the wind correction; the glideslope armed or captured; VNAV pushed (no FMS: never valid).
+  // the wind correction; the glideslope (or the FMS's glidepath) armed or captured; VNAV pushed.
   nav: null, gsArm: false, vnav: false,
 });
 // The NAV source as the flight guidance reads it (the pages' `navFor`): `key` (source and
@@ -123,10 +134,13 @@ export function fgsPress(st, id, s, by = 0, pre = null, nav = null) {
     case 'NAV':
     case 'APPR':
       return navPress(st, id, s, nav);
-    // No FMS, so VNAV is never valid; it is inhibited while the glideslope flies (§20.5.1.3.20).
-    case 'VNAV':
-      if (st.vert === 'GS') return st;
-      return { ...withFd(st, s), vnav: !st.vnav };
+    // VNAV is inhibited while the glideslope flies (§20.5.1.3.20). Turned off on the path, the
+    // pitch it has is held.
+    case 'VNAV': {
+      if (st.vert === 'GS' && !(nav && nav.fms)) return st;
+      const n = { ...withFd(st, s), vnav: !st.vnav };
+      return st.vnav && st.vert === 'PATH' ? pitchMode(n, s) : n;
+    }
     case 'HALF': return { ...st, half: !st.half };
     // The pilot's FD button turns its flight director, and with it the modes, off and on; it does
     // nothing while the autopilot is coupled to it (item 1).
@@ -149,7 +163,7 @@ export function fgsPress(st, id, s, by = 0, pre = null, nav = null) {
       return setVert(n, 'ALT', s, { alt: s.alt });
     }
     // Changing the preselect while tracking it holds the altitude the aircraft is at (item 3h).
-    case 'PRESELECT': return st.vert === 'ALTS' || st.vert === 'ALTS CAP' ? setVert(st, 'ALT', s, { alt: s.alt }) : st;
+    case 'PRESELECT': return (st.vert === 'ALTS' || st.vert === 'ALTS CAP') && st.ref.altv == null ? setVert(st, 'ALT', s, { alt: s.alt }) : st;
     case 'WHEEL': {
       const turned = { ...st, wheel: (st.wheel || 0) + by };
       if (st.vert === 'VS') return { ...turned, ref: { ...st.ref, vs: st.ref.vs + by * WHEEL_VS } };
@@ -187,7 +201,20 @@ export function fgsPress(st, id, s, by = 0, pre = null, nav = null) {
 
 const holdAlt = (s, alt, single, most) => vsNose(s, clamp((alt - s.alt) * CAPTURE, [-most, most]), single);
 // Is the preselected altitude armed: a pitch, climb or descent mode and not on it.
-const armed = (st, s, pre) => ['PTCH', 'VS', 'FLC'].includes(st.vert) && pre != null && Math.abs(pre - s.alt) >= TRACKED;
+const armed = (st, s, pre) => ['PTCH', 'VS', 'FLC', 'PATH'].includes(st.vert) && pre != null && Math.abs(pre - s.alt) >= TRACKED;
+// VNAV is valid with the FMS as the NAV source and a leg to fly.
+const vnavOn = (st, nav) => !!(st.vnav && nav && nav.fms && !nav.invalid);
+// The altitude a climb or descent levels at: the preselect, or under VNAV the FMS's next altitude
+// (`v`, fms.js fmsVnav) where a descent comes to it first. `v` says which.
+function levelAt(st, s, pre, nav, v) {
+  if (!vnavOn(st, nav) || !v || v.alt == null) return { alt: pre, v: false };
+  const down = st.vert === 'PATH' || s.vs < -100 || (pre != null && pre < s.alt - CAPTURE_NEAR);
+  if (down && v.alt <= s.alt + CAPTURE_NEAR && (pre == null || v.alt >= pre)) return { alt: v.alt, v: true };
+  return { alt: pre, v: false };
+}
+// Is the path to that altitude armed: VNAV on, the path ahead, and not already on it or the
+// glidepath.
+const pathArmed = (st, nav, v) => vnavOn(st, nav) && v && v.tod != null && !['PATH', 'GS', 'GA'].includes(st.vert);
 // Does it capture now: flying toward it and as near as its vertical speed's lead, or simply near.
 function captures(s, pre) {
   const toGo = pre - s.alt;
@@ -203,6 +230,9 @@ const toward = (v, to, by) => (Math.abs(to - v) <= by ? to : v + Math.sign(to - 
 // The course the NAV source gives: captured or not, and the heading it asks for.
 const usableNav = (nav) => nav && !nav.invalid && nav.dots != null;
 function navCaptures(nav, s, limit, drift) {
+  // The FMS steers to its leg from wherever the aircraft is, so its NAV captures as it is armed
+  // (ESTIMATE: no recording shows NAV armed on the FMS away from the leg).
+  if (nav.fms) return true;
   if (Math.abs(nav.dots) > CAPTURE_DOTS) return false;
   const off = Math.abs(nav.xtk);
   if (off < 0.05) return true;
@@ -220,12 +250,14 @@ function navCaptures(nav, s, limit, drift) {
 // side to side, and the course is held without it (ESTIMATE).
 const OVERHEAD = 1; // NM
 const steerDots = (nav) => {
+  // The FMS's leg is steered on the miles off it.
+  if (nav.fms) return nav.xtk;
   if (nav.range != null && nav.range < OVERHEAD) return 0;
   const near = nav.loc ? NEAR.LOC : NEAR.VOR;
   return nav.range != null && nav.range < near ? nav.dots * Math.max(nav.range, 0.2) / near : nav.dots;
 };
 const courseHdg = (nav, trim, drift, rate = 0) => nav.crs + trim - drift
-  + clamp((steerDots(nav) + rate * DOT_LEAD) * (nav.loc ? DOT_HDG.LOC : DOT_HDG.VOR), [-INTERCEPT, INTERCEPT]);
+  + clamp((steerDots(nav) + rate * DOT_LEAD) * (nav.fms ? XTK_HDG : nav.loc ? DOT_HDG.LOC : DOT_HDG.VOR), [-INTERCEPT, INTERCEPT]);
 // The drift angle from where the aircraft went over the last step, smoothed (ESTIMATE: 2 s).
 const DRIFT_LAG = 2;
 function withDrift(st, s, dt) {
@@ -260,6 +292,7 @@ export function fgsStep(st, s, bugs, single, dt = 0) {
   if (n.ap && autoDisengages(s)) n = { ...n, ap: false, apOff: s.t, apAuto: true };
   const pre = bugs.alt;
   const nav = bugs.nav || null;
+  const v = bugs.vnav || null;
   // NAV or APPR: dropped if the source or its frequency changed; captured when the needle comes in.
   if (n.nav) {
     if (nav && n.nav.key !== nav.key) n = navOff(n, s);
@@ -270,11 +303,13 @@ export function fgsStep(st, s, bugs, single, dt = 0) {
     }
     if (n.nav && usableNav(nav) && dt > 0) {
       // How fast the needle moves, smoothed.
-      const last = n.nav.lastDots;
+      // A new leg of the FMS's is a new needle: its jump is no rate.
+      const sameLeg = !nav.fms || n.nav.leg === nav.ident;
+      const last = sameLeg ? n.nav.lastDots : null;
       const now = steerDots(nav);
       const raw = last == null ? 0 : (now - last) / dt;
-      const rate = (n.nav.rate || 0) + (raw - (n.nav.rate || 0)) * Math.min(1, dt / DOT_RATE_LAG);
-      n = { ...n, nav: { ...n.nav, lastDots: now, rate } };
+      const rate = sameLeg ? (n.nav.rate || 0) + (raw - (n.nav.rate || 0)) * Math.min(1, dt / DOT_RATE_LAG) : 0;
+      n = { ...n, nav: { ...n.nav, lastDots: now, rate, leg: nav.ident } };
     }
     if (n.nav && n.nav.cap && usableNav(nav) && Math.abs(nav.dots) < 1) {
       const wind = clamp(n.nav.wind + steerDots(nav) * DOT_TRIM * dt, [-TRIM_MOST, TRIM_MOST]);
@@ -282,20 +317,31 @@ export function fgsStep(st, s, bugs, single, dt = 0) {
     }
   }
   const gsFt = nav && nav.gsFt != null ? nav.gsFt : null;
+  // APPR on the FMS arms its glidepath once the approach's final is the active leg.
+  if (n.nav && n.nav.kind === 'APPR' && n.nav.cap && nav && nav.fms && gsFt != null && !n.gsArm && n.vert !== 'GS') n = { ...n, gsArm: true };
+  if (n.gsArm && gsFt == null && nav && nav.fms) n = { ...n, gsArm: false };
   if (n.gsArm && gsFt != null && (Math.abs(gsFt) <= GS_CAPTURE_FT || (n.lastGsFt != null && Math.sign(gsFt) !== Math.sign(n.lastGsFt)))) {
     // Glideslope capture takes the vertical mode and clears VNAV (§20.5.1.3.20 item 3).
-    n = { ...setVert(n, 'GS', s), gsArm: false, vnav: false, gsTrim: 0 };
+    n = { ...setVert(n, 'GS', s), gsArm: false, vnav: nav.fms ? n.vnav : false, gsTrim: 0 };
   }
   n = { ...n, lastGsFt: gsFt };
   if (n.vert === 'GS' && gsFt != null && dt > 0) n = { ...n, gsTrim: clamp((n.gsTrim || 0) + gsFt * GS_TRIM * dt, [-GS_TRIM_MOST, GS_TRIM_MOST]) };
-  if (armed(n, s, pre) && captures(s, pre)) n = setVert(n, 'ALTS CAP', s, { capVs: Math.abs(s.vs) });
-  if (n.vert === 'ALTS CAP' && Math.abs(pre - s.alt) < TRACKED && Math.abs(s.vs) < 100) n = setVert(n, 'ALTS', s);
+  // The VNAV path: captured from under it with the preselect below, then flown down to the
+  // FMS's altitude or the preselect, whichever comes first.
+  if (pathArmed(n, nav, v) && pre != null && pre < s.alt - CAPTURE_NEAR && v.alt < s.alt - CAPTURE_NEAR
+    && v.dev >= -PATH_CAPTURE_FT && v.dev <= PATH_ABOVE_FT) n = setVert(n, 'PATH', s, { altv: null });
+  if (n.vert === 'PATH' && (!vnavOn(n, nav) || !v)) n = pitchMode(n, s);
+  const level = levelAt(n, s, pre, nav, v);
+  if (armed(n, s, level.alt) && captures(s, level.alt)) n = setVert(n, 'ALTS CAP', s, { capVs: Math.abs(s.vs), altv: level.v ? level.alt : null });
+  if (!['ALTS', 'ALTS CAP'].includes(n.vert) && n.ref.altv != null) n = { ...n, ref: { ...n.ref, altv: null } };
+  const held = n.ref.altv != null ? n.ref.altv : pre;
+  if (n.vert === 'ALTS CAP' && Math.abs(held - s.alt) < TRACKED && Math.abs(s.vs) < 100) n = setVert(n, 'ALTS', s);
 
   const limit = n.half ? BANK_LIMIT / 2 : BANK_LIMIT;
   let bank = 0;
   if (n.lat === 'ROLL') bank = clamp(n.ref.bank, [-limit, limit]);
   else if (n.lat === 'HDG') bank = clamp(angleDiff(bugs.hdg, s.hdg) * HDG_GAIN, [-limit, limit]);
-  else if (n.lat === 'NAV' && usableNav(nav)) bank = clamp(angleDiff(courseHdg(nav, n.nav.wind, n.drift || 0, n.nav.rate || 0), nav.hdg) * HDG_GAIN, [-limit, limit]);
+  else if (n.lat === 'NAV' && usableNav(nav)) bank = clamp((nav.bank || 0) + angleDiff(courseHdg(nav, n.nav.wind, n.drift || 0, n.nav.rate || 0), nav.hdg) * HDG_GAIN, [-limit, limit]);
 
   let nose = s.nose;
   if (n.vert === 'PTCH') nose = n.ref.pitch;
@@ -310,8 +356,10 @@ export function fgsStep(st, s, bugs, single, dt = 0) {
     if (way < 0) nose = Math.min(nose, vsNose(s, 0, single));
   }
   else if (n.vert === 'ALT') nose = holdAlt(s, n.ref.alt, single, HOLD_RATE);
-  else if (n.vert === 'ALTS CAP') nose = holdAlt(s, pre, single, Math.max(HOLD_RATE, n.ref.capVs || 0));
-  else if (n.vert === 'ALTS') nose = holdAlt(s, pre, single, HOLD_RATE);
+  else if (n.vert === 'ALTS CAP') nose = holdAlt(s, held, single, Math.max(HOLD_RATE, n.ref.capVs || 0));
+  else if (n.vert === 'ALTS') nose = holdAlt(s, held, single, HOLD_RATE);
+  // Down the VNAV path: its rate at the groundspeed, and a correction a foot off it.
+  else if (n.vert === 'PATH') nose = vsNose(s, v.fpm - clamp(v.dev * GS_FT_GAIN, [-700, 700]), single);
   else if (n.vert === 'GA') nose = GA_PITCH;
   else if (n.vert === 'GS') {
     // Down the glidepath: its rate at the groundspeed, a correction a foot off it, and the trim.
@@ -337,14 +385,23 @@ export function fgsRead(st, s, bugs) {
   // The armed fields, white; a capture inhibited by invalid data (or VNAV with no FMS) yellow,
   // lined through (§20.5.1.3.9 item 3, §20.5.1.3.20 item 4).
   const latArmed = st.fd && st.nav && !st.nav.cap ? { text: navLabel(nav, st.nav.kind), bad: !usableNav(nav) } : null;
+  const v = bugs.vnav || null;
+  const vn = vnavOn(st, nav);
+  const V = vn ? 'V' : '';
+  const level = levelAt(st, s, pre, nav, v);
   const vertArmed = [];
-  if (st.fd && armed(st, s, pre)) vertArmed.push({ text: 'ALTS' });
-  if (st.fd && st.gsArm) vertArmed.push({ text: 'GS', bad: !nav || nav.gs == null });
-  if (st.fd && st.vnav) vertArmed.push({ text: 'VNAV', bad: true });
+  if (st.fd && armed(st, s, level.alt)) vertArmed.push({ text: level.v ? 'ALTV' : 'ALTS' });
+  if (st.fd && pathArmed(st, nav, v)) vertArmed.push({ text: 'PATH' });
+  if (st.fd && st.gsArm) vertArmed.push({ text: nav && nav.fms ? 'GP' : 'GS', bad: !nav || nav.gs == null });
+  if (st.fd && st.vnav && !vn) vertArmed.push({ text: 'VNAV', bad: true });
   const vertText = () => {
-    if (st.vert === 'VS') return { text: `VS ${st.ref.vs >= 0 ? '↑' : '↓'}`, value: String(Math.abs(st.ref.vs)) };
-    if (st.vert === 'FLC') return { text: 'FLC', value: String(bugs.spd) };
-    return { text: st.vert };
+    if (st.vert === 'VS') return { text: `${V}VS ${st.ref.vs >= 0 ? '↑' : '↓'}`, value: String(Math.abs(st.ref.vs)) };
+    if (st.vert === 'FLC') return { text: `${V}FLC`, value: String(bugs.spd) };
+    if (st.vert === 'GS') return { text: nav && nav.fms ? `${V}GP` : 'GS' };
+    if (st.vert === 'PATH') return { text: 'VPATH' };
+    if (st.vert === 'GA') return { text: 'GA' };
+    if (st.ref.altv != null && st.vert.startsWith('ALTS')) return { text: st.vert.replace('ALTS', 'VALTV') };
+    return { text: V + st.vert };
   };
   let apText = null;
   if (st.ap) apText = { text: 'AP', color: 'green' };

@@ -1,6 +1,7 @@
 """Write src/components/bi/navdata.js from the FAA CIFP (FAACIFP18, ARINC 424-18).
 
-    python -I tools/cifp-extract.py "<CIFP folder>/FAACIFP18" src/components/bi/navdata.js
+    python -I tools/cifp-extract.py "<CIFP folder>/FAACIFP18" src/components/bi/navdata.js \
+        src/components/bi/fmsdata.js
 
 The BI page's approaches (bi/plates.js) and radios (bi/radios.js) read it: the airports, their
 runways and localizers, the VHF navaids within reach, the fixes the procedures use, and every
@@ -254,5 +255,151 @@ def main(src, out):
     print(sorted(out_procs))
 
 
+# The FMS's database (bi/fmsdata.js): what a flight plan can name. The airports above and San
+# Antonio, their runways, the enroute waypoints, VHF navaids and airways within FMS_REACH of the
+# Corpus Christi VORTAC, the airports' SIDs and STARs, and their RNAV (GPS) approaches (route
+# types R and P; not H, RNP AR). Legs are the same records as the approaches above.
+FMS_AIRPORTS = AIRPORTS + ['KSAT']
+FMS_FINALS = set('RP')
+FMS_REACH = 250  # NM
+FMS_CENTRE = (27.9037, -97.4449)
+
+
+def leg_of(l):
+    dist = l[74:78].strip()
+    leg = {
+        'pt': l[47:49], 'fix': l[29:34].strip() or None, 'desc': l[39:43],
+        'turn': l[43].strip() or None, 'navaid': l[50:54].strip() or None,
+        'arc': num(l[56:62], 1000), 'theta': num(l[62:66], 10), 'rho': num(l[66:70], 10),
+        'crs': num(l[70:74], 10),
+        'dist': None if not dist else (num(dist[1:], 10) if dist[0] == 'T' else num(dist, 10)),
+        'time': bool(dist) and dist[0] == 'T',
+        'altDesc': l[82].strip() or None, 'alt1': altitude(l[84:89]), 'alt2': altitude(l[89:94]),
+        'speed': num(l[99:102]), 'vangle': num(l[102:106], 100), 'center': l[106:111].strip() or None,
+    }
+    return {k: v for k, v in leg.items() if v not in (None, False, '')}
+
+
+def fms(src, out):
+    lines = open(src, encoding='latin-1').read().splitlines()
+    cycle = next((l for l in lines if l.startswith('HDR') and 'FAACIFP18' in l), None)
+    near = lambda at: at[0] is not None and nm_between(at, FMS_CENTRE) <= FMS_REACH
+    airports, runways, navaids, enroute, terminal, airways = {}, {}, {}, {}, {}, {}
+    appr, sids, stars = {}, {}, {}
+    for l in lines:
+        if len(l) < 100 or l[0] != 'S':
+            continue
+        sec = l[4]
+        if sec == 'D' and l[5] == ' ':
+            ident, cls = l[13:17].strip(), l[27:32]
+            vor, dme = (dms(l[32:41]), dms(l[41:51])), (dms(l[55:64]), dms(l[64:74]))
+            at = vor if vor[0] is not None else dme
+            if cls[1] == 'I' or not near(at):  # an ILS's DME is no waypoint
+                continue
+            freq = num(l[22:27], 100)
+            kind = ('VORTAC' if cls[0] == 'V' and cls[1] in 'TM' else 'VOR/DME' if cls[0] == 'V' and cls[1] == 'D'
+                    else 'VOR' if cls[0] == 'V' else 'TACAN' if cls[1] in 'TM' else 'DME')
+            navaids[ident] = {'lat': at[0], 'lon': at[1], 'kind': kind, 'decl': var(l[74:79]),
+                              'freq': f'{freq:.2f}' if freq else None, 'name': l[93:123].strip().title()}
+        elif sec == 'E' and l[5] == 'A':
+            at = (dms(l[32:41]), dms(l[41:51]))
+            if near(at):
+                enroute[l[13:18].strip()] = at
+        elif sec == 'E' and l[5] == 'R':
+            airways.setdefault(l[13:18].strip(), []).append((l[25:29], l[29:34].strip(), l[36:38]))
+        elif sec == 'P':
+            apt, sub = l[6:10], l[12]
+            if apt not in FMS_AIRPORTS:
+                continue
+            if sub == 'A':
+                airports[apt] = {'icao': apt, 'name': l[93:123].strip().title(), 'lat': dms(l[32:41]), 'lon': dms(l[41:51]),
+                                 'magvar': var(l[51:56]), 'elev': num(l[56:61])}
+            elif sub == 'C':
+                terminal[(apt, l[13:18].strip())] = (dms(l[32:41]), dms(l[41:51]))
+            elif sub == 'G':
+                runways[f'{apt} {l[13:18].strip()[2:]}'] = {
+                    'lat': dms(l[32:41]), 'lon': dms(l[41:51]), 'length': num(l[22:27]), 'crs': num(l[27:31], 10),
+                    'elev': num(l[66:71]), 'tch': num(l[75:77])}
+            elif sub == 'F' and l[13] in FMS_FINALS and l[38] in '01':
+                appr.setdefault((apt, l[13:19].strip()), []).append(l)
+            elif sub in 'DE' and l[38] in '01':
+                (sids if sub == 'D' else stars).setdefault((apt, l[13:19].strip()), []).append(l)
+
+    fixes = {}
+
+    def note(apt, l):
+        for ident, s in ((l[29:34].strip(), l[36:38]), (l[106:111].strip(), l[114:116])):
+            if not ident:
+                continue
+            at = terminal.get((apt, ident)) if s == 'PC' else enroute.get(ident) if s == 'EA' else None
+            if at:
+                fixes[ident] = at
+
+    out_appr = {}
+    for (apt, pid), recs in sorted(appr.items()):
+        routes = {}
+        for l in recs:
+            note(apt, l)
+            routes.setdefault(l[20:25].strip() if l[19] == 'A' else 'final', []).append(leg_of(l))
+        final = routes.pop('final', [])
+        mi = next((i for i, g in enumerate(final) if g.get('desc', '    ')[3] == 'M'), None)
+        out_appr[f'{apt} {pid}'] = {'airport': apt, 'id': pid, 'transitions': routes,
+                                    'final': final if mi is None else final[:mi + 1],
+                                    'missed': [] if mi is None else final[mi + 1:]}
+
+    # SID route types (ARINC 424 5.7): 1 and 4 a runway transition, 2 and 5 the common route, 3 and
+    # 6 an enroute transition. STAR: 1, 4 and 7 enroute, 2, 5 and 8 common, 3, 6 and 9 runway.
+    def routes_of(group, runway_types, common_types):
+        res = {}
+        for (apt, pid), recs in sorted(group.items()):
+            p = {'airport': apt, 'id': pid, 'runways': {}, 'common': [], 'transitions': {}}
+            for l in recs:
+                note(apt, l)
+                kind, name = l[19], l[20:25].strip()
+                if kind in common_types:
+                    p['common'].append(leg_of(l))
+                elif kind in runway_types:
+                    p['runways'].setdefault(name, []).append(leg_of(l))
+                else:
+                    p['transitions'].setdefault(name, []).append(leg_of(l))
+            res[f'{apt} {pid}'] = p
+        return res
+
+    out_ways = {}
+    for name, recs in sorted(airways.items()):
+        runs, run = [], []
+        for _, ident, s in sorted(recs):
+            ok = (ident in enroute) if s == 'EA' else (ident in navaids) if s == 'D ' else False
+            if ok:
+                run.append(ident)
+            else:
+                if len(run) > 1:
+                    runs.append(run)
+                run = []
+        if len(run) > 1:
+            runs.append(run)
+        if runs:
+            out_ways[name] = runs
+    r5 = lambda at: [round(at[0], 5), round(at[1], 5)]
+    data = {
+        'cycle': cycle.strip() if cycle else None, 'airports': airports, 'runways': runways,
+        'navaids': dict(sorted(navaids.items())),
+        'waypoints': {k: r5(v) for k, v in sorted({**enroute, **fixes}.items())},
+        'airways': out_ways, 'approaches': out_appr,
+        'sids': routes_of(sids, '14', '25'), 'stars': routes_of(stars, '369', '258'),
+    }
+    with open(out, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('// Generated by tools/cifp-extract.py from the FAA CIFP (FAACIFP18). Do not edit: rerun it.\n')
+        f.write('// Not for navigation.\n')
+        f.write('/* eslint-disable */\n')
+        f.write('const FMSDATA = ')
+        f.write(json.dumps(data, separators=(',', ':'), ensure_ascii=False))
+        f.write(';\nexport default FMSDATA;\n')
+    print('fms:', len(airports), 'airports', len(navaids), 'navaids', len(data['waypoints']), 'waypoints',
+          len(out_ways), 'airways', len(out_appr), 'approaches', len(data['sids']), 'sids', len(data['stars']), 'stars')
+
+
 if __name__ == '__main__':
     main(sys.argv[1], sys.argv[2])
+    if len(sys.argv) > 3:
+        fms(sys.argv[1], sys.argv[3])

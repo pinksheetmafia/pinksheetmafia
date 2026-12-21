@@ -130,6 +130,14 @@ export function Dcp({ av, dispatch, s, playing, onPause, onSlew }) {
         <Turn label="MENU ADV down" onTurn={() => dispatch({ type: 'adv', by: -1 })}>−</Turn>
       </div>
       <button type="button" className="bi-dcp-btn" aria-pressed={av.menu === 'navbrg'} onClick={() => dispatch({ type: 'menu', menu: 'navbrg' })}>NAV/<br />BRG</button>
+      {/* The RANGE knob, for the map, on a page with the FMS. */}
+      {av.fms && (
+        <div className="bi-dcp-knob" role="group" aria-label="RANGE knob">
+          <span className="bi-dcp-cap">RANGE</span>
+          <Turn label="Range out" onTurn={() => dispatch({ type: 'range', by: 1 })}>+</Turn>
+          <Turn label="Range in" onTurn={() => dispatch({ type: 'range', by: -1 })}>−</Turn>
+        </div>
+      )}
     </div>
   );
 }

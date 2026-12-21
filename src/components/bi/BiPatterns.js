@@ -7,6 +7,9 @@ import useBiControls from './useBiControls';
 import BiNav from './BiNav';
 import { APPROACH_FOLDERS, NAV_TASKS, isApproach, isNav } from './navTask';
 import BiApproach from './BiApproach';
+import BiFms from './BiFms';
+import { FMS_STARTS, isFms } from './fmsStarts';
+import { RNAV_PLATES } from './plates';
 import BiProfile from './BiProfile';
 import Esis from './Esis';
 import Pfd from './Pfd';
@@ -33,7 +36,7 @@ function load() {
   try {
     const v = JSON.parse(localStorage.getItem(STORE) || '{}');
     return {
-      pattern: PATTERNS.some((p) => p.id === v.pattern) || isNav(v.pattern) || isApproach(v.pattern) ? v.pattern : DEFAULT.pattern,
+      pattern: PATTERNS.some((p) => p.id === v.pattern) || isNav(v.pattern) || isApproach(v.pattern) || isFms(v.pattern) ? v.pattern : DEFAULT.pattern,
       firstTurn: v.firstTurn === 'right' ? 'right' : 'left',
       dead: v.dead === 'right' ? 'right' : 'left',
       speed: SPEEDS.includes(v.speed) ? v.speed : 1,
@@ -69,6 +72,8 @@ const TABS = [
   { id: 'maneuvers', label: 'BI Maneuvers', items: PATTERNS.filter((p) => p.free) },
   { id: 'radio-navigation', label: 'Radio Navigation', items: NAV_TASKS },
   { id: 'approaches', label: 'Local Approaches', folders: APPROACH_FOLDERS },
+  // A start that flies an RNAV (GPS) approach is offered once that approach's plate is in.
+  { id: 'fms', label: 'FMS', items: FMS_STARTS.filter((x) => !x.rnav || RNAV_PLATES.some((p) => p.rnav === x.rnav)) },
 ];
 const holds = (tab, pattern) => itemsOf(tab).some((i) => i.id === pattern);
 
@@ -93,6 +98,7 @@ export default function BiPatterns() {
   const menu = <ManeuverMenu value={opt.pattern} group={tab} onChange={(id) => setOpt({ ...opt, pattern: id })} />;
   let trainer = <PatternTrainer key={pattern} opt={opt} setOpt={setOpt} menu={menu} />;
   if (isApproach(pattern)) trainer = <BiApproach key={pattern} pattern={pattern} menu={menu} opt={opt} setOpt={setOpt} />;
+  else if (isFms(pattern)) trainer = <BiFms key={pattern} pattern={pattern} menu={menu} opt={opt} setOpt={setOpt} />;
   else if (isNav(pattern)) trainer = <BiNav pattern={pattern} menu={menu} opt={opt} setOpt={setOpt} />;
   return (
     <>
