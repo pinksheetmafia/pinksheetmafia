@@ -241,9 +241,11 @@ function inPlans(st, text) {
 }
 // RW13 and RX13 alone are the destination's: the runway, and the point 5 NM out on its
 // extended centreline (the visual approach's legs, fmsDb.js).
+const destOf = (st) => cur(st).dest || st.sec.dest;
+const DEST_POINT = /^R[WX]\d\d[LRC]?$/;
 function atDest(st, text) {
   const m = st && text.match(/^R([WX])(\d\d[LRC]?)$/);
-  const dest = m && (cur(st).dest || st.sec.dest);
+  const dest = m && destOf(st);
   if (!dest) return null;
   const g = apprLegs(`VIS ${dest} ${m[2]}`, null).find((x) => x.id === text);
   return g ? { id: g.id, lat: g.lat, lon: g.lon, kind: 'wp', decl: null } : null;
@@ -1329,14 +1331,19 @@ PAGES.GPSPOS = {
 // ESTIMATE: where DIST and ETE are drawn, and that a page holds one fix at a time; FUEL is not
 // worked out.
 const NO_FIX = { ref: null, by: null };
-const fixSlot = (st, n) => (st.fixes || [])[n - 1] || NO_FIX;
+// A fix on the destination's runway (RW13, RX13) is that airport's: with another destination it
+// is gone (ESTIMATE).
+const fixSlot = (st, n) => {
+  const x = (st.fixes || [])[n - 1];
+  return x && !(x.dest && x.dest !== destOf(st)) ? x : NO_FIX;
+};
 const setFix = (st, n, v) => {
   const fixes = Array.from({ length: Math.max(n, (st.fixes || []).length) }, (_, i) => fixSlot(st, i + 1));
   fixes[n - 1] = v;
   return { ...st, fixes };
 };
 // A page for every reference made, and a blank one after the last. ESTIMATE: no limit is known.
-const fixPages = (st) => (st.fixes || []).reduce((m, x, i) => (x && x.ref ? i + 1 : m), 0) + 1;
+const fixPages = (st) => (st.fixes || []).reduce((m, x, i) => (fixSlot(st, i + 1).ref ? i + 1 : m), 0) + 1;
 const fixRef = (st, n) => (fixSlot(st, n).ref ? known(st, fixSlot(st, n).ref) : null);
 // The plan ahead as segments in the frame, the first from the aircraft, each with the miles
 // flown before it.
@@ -1423,7 +1430,7 @@ PAGES.FIX = {
     if (n === 1) {
       if (text === 'DELETE') return used(setFix(st, pg, NO_FIX));
       if (!text) return st;
-      return known(st, text) ? used(setFix(st, pg, { ref: text, by: null })) : bad(st, 'NOT IN DATA BASE');
+      return known(st, text) ? used(setFix(st, pg, { ref: text, by: null, dest: DEST_POINT.test(text) ? destOf(st) : null })) : bad(st, 'NOT IN DATA BASE');
     }
     if (!slot.ref) return st;
     if (n === 2 || n === 3) {

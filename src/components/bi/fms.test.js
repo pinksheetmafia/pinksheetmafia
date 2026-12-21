@@ -596,6 +596,9 @@ describe('the pilot route list', () => {
     st = press(st, ctx, 'NEXT', 'KNGW', 'L1', '2', 'L3');
     expect(fmsRoute(st, ctx).fixes.map((x) => x.radius)).toEqual([1, 1, 2]);
     expect(fmsRead(st, ctx).pageNo).toBe('3/4');
+    // Another destination: the runway fixes go, the airport's stays.
+    const moved = { ...st, act: { ...st.act, dest: 'KCRP' } };
+    expect(fmsRoute(moved, ctx).fixes.map((x) => x.radius)).toEqual([2]);
     st = press(st, ctx, 'DIR', 'RX13', 'L1');
     expect(st.mod.legs.map((g) => g.id)).toContain('RX13');
     st = press(fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', dest: 'KNGW' }), ctx, 'IDX', 'R3', 'KNGW', 'L1', '2', 'L3');
