@@ -592,7 +592,10 @@ describe('the pilot route list', () => {
     expect(fixes.map((x) => x.radius)).toEqual([1, 1]);
     expect(distance(fixes[0].ref, placeIn(f, runway('KNGW', '13')))).toBeLessThan(0.01);
     expect(distance(fixes[1].ref, placeIn(f, runway('KNGW', '31')))).toBeLessThan(0.01);
-    expect(fmsRead(st, ctx).pageNo).toBe('2/2');
+    expect(fmsRead(st, ctx).pageNo).toBe('2/3');
+    st = press(st, ctx, 'NEXT', 'KNGW', 'L1', '2', 'L3');
+    expect(fmsRoute(st, ctx).fixes.map((x) => x.radius)).toEqual([1, 1, 2]);
+    expect(fmsRead(st, ctx).pageNo).toBe('3/4');
     st = press(st, ctx, 'DIR', 'RX13', 'L1');
     expect(st.mod.legs.map((g) => g.id)).toContain('RX13');
     st = press(fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', dest: 'KNGW' }), ctx, 'IDX', 'R3', 'KNGW', 'L1', '2', 'L3');

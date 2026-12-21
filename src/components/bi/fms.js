@@ -575,7 +575,7 @@ const PAGE_COUNT = {
   DEP: (st) => Math.max(1, Math.ceil(Math.max(depLists(st).left.length, depLists(st).right.length) / 5)),
   ARR: (st) => Math.max(1, Math.ceil(Math.max(arrLists(st).left.length, arrLists(st).right.length) / 5)),
   MSG: () => 1,
-  FIX: () => 2,
+  FIX: (st) => fixPages(st),
   PILOTROUTES: (st) => Math.max(1, Math.ceil(routesOf(st).length / 8)),
 };
 const pagesOf = (st, ctx) => (PAGE_COUNT[st.page.id] ? PAGE_COUNT[st.page.id](st, ctx) : 1);
@@ -1324,12 +1324,19 @@ PAGES.GPSPOS = {
 // abeam it (ABEAM REF). For the fix: its radial and distance from the reference, its position,
 // and the distance and time to it along the plan. DELETE on RAD CROSS clears the fix, on REF the
 // page. A distance's circle is drawn on the map whether or not the plan crosses it. There are
-// two FIX pages ("A second Fix Page is available"), each with its own reference and fix.
+// further FIX pages ("A second Fix Page is available"; here another follows each one made),
+// each with its own reference and fix.
 // ESTIMATE: where DIST and ETE are drawn, and that a page holds one fix at a time; FUEL is not
 // worked out.
 const NO_FIX = { ref: null, by: null };
 const fixSlot = (st, n) => (st.fixes || [])[n - 1] || NO_FIX;
-const setFix = (st, n, v) => { const fixes = [fixSlot(st, 1), fixSlot(st, 2)]; fixes[n - 1] = v; return { ...st, fixes }; };
+const setFix = (st, n, v) => {
+  const fixes = Array.from({ length: Math.max(n, (st.fixes || []).length) }, (_, i) => fixSlot(st, i + 1));
+  fixes[n - 1] = v;
+  return { ...st, fixes };
+};
+// A page for every reference made, and a blank one after the last. ESTIMATE: no limit is known.
+const fixPages = (st) => (st.fixes || []).reduce((m, x, i) => (x && x.ref ? i + 1 : m), 0) + 1;
 const fixRef = (st, n) => (fixSlot(st, n).ref ? known(st, fixSlot(st, n).ref) : null);
 // The plan ahead as segments in the frame, the first from the aircraft, each with the miles
 // flown before it.
@@ -1725,7 +1732,7 @@ export function fmsRoute(st, ctx) {
   });
   // The FIX INFO page's fix (NATOPS, Fix Info): the reference, the fix on the plan, and for a
   // distance its circle.
-  const fixes = [1, 2].map((n) => fmsFix(st, ctx, n)).filter((x) => x && x.by && (x.hit || x.by.kind === 'dis'))
+  const fixes = (st.fixes || []).map((_, i) => fmsFix(st, ctx, i + 1)).filter((x) => x && x.by && (x.hit || x.by.kind === 'dis'))
     .map((x) => ({ ref: x.ref, at: x.hit ? x.hit.at : null, radius: x.by.kind === 'dis' ? x.by.v : null }));
   return { lines, points, sec, fixes };
 }

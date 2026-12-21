@@ -456,7 +456,7 @@ function RouteMap({ route, places, s, range }) {
         return (
           <g key={`fix${n}`} fill="none" strokeWidth={2}>
             {x.radius
-              ? <circle cx={rx} cy={ry} r={x.radius * k} stroke={GREEN} />
+              ? <circle cx={rx} cy={ry} r={x.radius * k} stroke={GREEN} strokeDasharray="5 4" />
               : <path d={`M${rx.toFixed(1)} ${ry.toFixed(1)}L${fx.toFixed(1)} ${fy.toFixed(1)}`} stroke={GREEN} strokeDasharray="5 4" />}
             {!x.radius && <circle cx={rx} cy={ry} r={7} stroke={GREEN} />}
             {x.at && <circle cx={fx} cy={fy} r={5} stroke={W} />}
