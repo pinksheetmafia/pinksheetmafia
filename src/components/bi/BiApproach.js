@@ -14,6 +14,7 @@ import { avRead, useAvionics } from './avionics';
 import { Dcp, Rtu } from './Dcp';
 import Fgp from './Fgp';
 import Cdu from './Cdu';
+import { mapPlaces } from './fmsDb';
 import { fmsGoAround, fmsInit, fmsLoad, fmsRead, fmsRoute } from './fms';
 import useFms from './useFms';
 import { fgsInit, fgsPress, fgsRead, fgsSlew, fgsStep } from './fgs';
@@ -391,6 +392,7 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
                 altBug={altBug}
                 vnavAlt={fmsOn && fmsNow.vnav ? fmsNow.vnav.alt : null}
                 route={fmsRoute(fms.st, fmsCtx)}
+                places={mapPlaces(fmsCtx.f)}
                 nav={av.nav}
                 brgs={av.brgs}
                 av={pfdAv}

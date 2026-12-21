@@ -12,7 +12,7 @@ import { Dcp, Rtu } from './Dcp';
 import Fgp from './Fgp';
 import { fgsInit, fgsPress, fgsRead, fgsSlew, fgsStep } from './fgs';
 import { fmsGoAround, fmsInit, fmsKey, fmsLoad, fmsRead, fmsRoute, placesOf } from './fms';
-import { airport, runway } from './fmsDb';
+import { airport, mapPlaces, runway } from './fmsDb';
 import { fmsStartOf } from './fmsStarts';
 import Torquemeter from './Torquemeter';
 import { LIMITS, clamp, slewed, stallOf, tasOf } from './biModel';
@@ -379,7 +379,8 @@ export default function BiFms({ pattern, menu, opt, setOpt }) {
                 track={ctx.track}
                 wind={wind}
                 min={av.min}
-                route={deck ? null : route}
+                route={route}
+                places={mapPlaces(ctx.f)}
                 onSlew={playing || deck ? null : (h) => slew({ hdg: h })}
               />
             </div>

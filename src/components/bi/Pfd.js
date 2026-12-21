@@ -394,26 +394,43 @@ const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).p
 
 // The map format with the FMS (the avionics trainer's PFD): the flight plan drawn to scale about
 // the aircraft, heading up, inside the arc; `range` NM at the arc and a ring at half of it. The
-// legs white, the missed approach and the holds dashed, the TO waypoint and its name green, the
-// others white. `route` is fms.js fmsRoute's, in the frame the aircraft `s` is flown in.
+// active leg, the TO waypoint and its name are green; the other legs and waypoints white; the
+// missed approach, the holds and a modification not yet executed dashed. Under the plan, every
+// airport of the data base is a magenta circle and every navaid a cyan one, each with its ident
+// (`places`, fmsDb's mapPlaces), but one that is a waypoint of the plan. `route` is fms.js
+// fmsRoute's, in the frame the aircraft `s` is flown in.
 const STAR = 'M0 -9L2.5 -2.5L9 0L2.5 2.5L0 9L-2.5 2.5L-9 0L-2.5 -2.5Z';
-function RouteMap({ route, s, range }) {
+const NAVAID = 'M-7 0L-3.5 -6H3.5L7 0L3.5 6H-3.5Z';
+// The aircraft on the map: a filled plan view, broader than the compass formats' line symbol.
+const MAP_AIRCRAFT = 'M0 -24C3 -24 4.5 -18 4.5 -12V-5L24 6V11L4.5 6V15L11 20V24L0 21L-11 24V20L-4.5 15V6L-24 11V6L-4.5 -5V-12C-4.5 -18 -3 -24 0 -24Z';
+function RouteMap({ route, places, s, range }) {
   const k = RA / range;
   const xy = (p) => [(p.x - s.x) * k, -(p.y - s.y) * k];
   const near = (p) => Math.hypot(p.x - s.x, p.y - s.y) < range * 1.6;
+  const onPlan = new Set(route ? route.points.map((p) => p.id) : []);
   return (
     <g>
-      {route.lines.map((l, n) => (
+      {(places || []).filter((p) => near(p.at) && !onPlan.has(p.id)).map((p) => {
+        const [x, y] = xy(p.at);
+        const color = p.kind === 'apt' ? MAGENTA : CYAN;
+        return (
+          <g key={`${p.kind}${p.id}`} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${s.hdg})`}>
+            {p.kind === 'apt' ? <circle r={6} fill="none" stroke={color} strokeWidth={2} /> : <path d={NAVAID} fill="none" stroke={color} strokeWidth={2} />}
+            <text x={11} y={5} className="bi-pfd-s" fill={color}>{p.id}</text>
+          </g>
+        );
+      })}
+      {route && route.lines.map((l, n) => (
         <polyline
           key={n}
           points={l.pts.map((p) => xy(p).map((v) => v.toFixed(1)).join(',')).join(' ')}
           fill="none"
-          stroke={W}
+          stroke={l.kind === 'active' && !l.mod ? GREEN : W}
           strokeWidth={2}
           strokeDasharray={l.kind === 'missed' || l.kind === 'hold' || l.mod ? '7 5' : undefined}
         />
       ))}
-      {route.points.filter((p) => near(p.at)).map((p, n) => {
+      {route && route.points.filter((p) => near(p.at)).map((p, n) => {
         const [x, y] = xy(p.at);
         const color = p.to ? GREEN : W;
         return (
@@ -570,7 +587,7 @@ function Key({ side, row, onKey }) {
     />
   );
 }
-export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, brgs = [], track, wind, hints = NO_HINTS, task, radial, arcLo, min, onSlew, av, route = null, vnavAlt = null }) {
+export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, brgs = [], track, wind, hints = NO_HINTS, task, radial, arcLo, min, onSlew, av, route = null, places = null, vnavAlt = null }) {
   // The map is the arc with the flight plan in it, where the page has the FMS.
   const map = !!av && av.format === 'map';
   const arc = map || (!!av && av.format === 'arc');
@@ -658,7 +675,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
         >
           {onSlew && <circle r={cr} fill="transparent" />}
           {arc ? <ArcCard hdg={s.hdg} /> : ROSE}
-          {map && route && <RouteMap route={route} s={s} range={av.range} />}
+          {map && <RouteMap route={route} places={places} s={s} range={av.range} />}
           <CardHints under hints={hints} arcLo={arcLo} r={cr} arcInside />
           {brgs.map((b, n) => b && <BearingPointer key={n} n={n} bearing={b.bearing} r={cr} />)}
           {map ? null : nav && !nav.invalid ? <CoursePointer nav={nav} r={cr} /> : <path d={courseOf(cr)} transform={`rotate(${nav ? nav.crs : course})`} fill="none" stroke={GREEN} strokeWidth={3} />}
@@ -667,7 +684,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
         </g>
         {/* The drift angle pointer: under the lubber line with no drift. */}
         <circle cy={-cr + 8} r={6} transform={`rotate(${drift})`} fill="none" stroke={GREEN} strokeWidth={2} />
-        <path d="M0 -22V20M-22 4L0 -6L22 4M-9 18L0 13L9 18" stroke={W} strokeWidth={3} fill="none" />
+        {map ? <path d={MAP_AIRCRAFT} transform="scale(0.85)" fill={W} /> : <path d="M0 -22V20M-22 4L0 -6L22 4M-9 18L0 13L9 18" stroke={W} strokeWidth={3} fill="none" />}
         {map && (
           <g>
             <circle r={RA / 2} fill="none" stroke={DIM} strokeWidth={1.5} />

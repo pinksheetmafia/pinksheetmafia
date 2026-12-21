@@ -12,6 +12,7 @@
 import FMSDATA from './fmsdata';
 import NAVDATA from './navdata';
 import { PILOT_WPTS } from './pilotWpts';
+import { placeIn } from './navdb';
 
 export const DB_CYCLE = FMSDATA.cycle;
 const rec = (id, r, kind) => ({ id, lat: r.lat, lon: r.lon, kind, decl: r.decl == null ? null : r.decl });
@@ -141,3 +142,16 @@ export function airwayBetween(name, from, to) {
   return null;
 }
 export const isAirway = (name) => !!FMSDATA.airways[name];
+
+// Every airport and navaid of the data base placed in a frame, for the PFD's map: { id, at, kind }
+// with kind 'apt' or 'nav'. Worked out once a frame.
+const PLACED = new WeakMap();
+export function mapPlaces(f) {
+  if (!PLACED.has(f)) {
+    PLACED.set(f, [
+      ...Object.entries(FMSDATA.airports).map(([id, a]) => ({ id, at: placeIn(f, a), kind: 'apt' })),
+      ...Object.entries(FMSDATA.navaids).map(([id, n]) => ({ id, at: placeIn(f, n), kind: 'nav' })),
+    ]);
+  }
+  return PLACED.get(f);
+}
