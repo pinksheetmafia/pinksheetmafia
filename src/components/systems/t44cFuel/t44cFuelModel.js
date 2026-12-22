@@ -16,6 +16,9 @@ export const FLOAT_ON_GAL = 42;                   // §2.9: transfer starts
 export const FLOAT_OFF_GAL = 51;                  // §2.9: transfer stops
 export const FLOAT_UPPER_GAL = 59;                // §2.9: upper level float switch
 export const TRAPPED_GAL = 28;                    // §2.9: center section fuel that will not gravity feed
+// Ch. 3: each system's tanks hold 193 gallons, of which 192 are usable.
+// ESTIMATE: the unusable gallon is kept in the center section tank, below the transfer pump.
+export const UNUSABLE_GAL = 1;
 export const GRAVITY_AT = 3 / 8;                  // §2.9: nacelle "approximately three-eighths full"
 export const NO_TRANSFER_DELAY_S = 30;            // §2.9.4
 export const TRANSFER_PPH = 500;                  // Figure 2.9-1 note: each transfer pump's rating
@@ -82,7 +85,7 @@ export const transferRunning = (s, k = 'L') => {
 };
 
 // Fuel is moving up the transfer line.
-export const transferring = (s, k = 'L') => transferRunning(s, k) && s[k].wing > 0;
+export const transferring = (s, k = 'L') => transferRunning(s, k) && s[k].wing > UNUSABLE_GAL;
 
 // The one crossfeed valve, in the left system, is fed by the No. 1 fuel bus and by the hot
 // battery bus (§2.9.6): it opens with the switch at OPEN whatever the pressure sensing does
@@ -208,7 +211,7 @@ export function step(s0, dt, pph = ENGINE_PPH) {
     // Transfer. Past full, the overfill goes back to the wing through the vent line, so the
     // wing loses only what stays in the nacelle tank.
     if (transferring(s, k)) {
-      const pumped = Math.min(was.wing, (TRANSFER_PPH * hours) / LB_PER_GAL);
+      const pumped = Math.min(was.wing - UNUSABLE_GAL, (TRANSFER_PPH * hours) / LB_PER_GAL);
       const kept = Math.min(pumped, NACELLE_GAL - t.nacelle);
       t.nacelle += kept;
       t.wing = was.wing - kept;

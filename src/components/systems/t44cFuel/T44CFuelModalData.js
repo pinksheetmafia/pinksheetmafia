@@ -26,13 +26,15 @@ export const T44C_FUEL_NUMBERS = {
     { value: '384 gal', label: 'Usable, 192 gallons each system', highlight: false },
     { value: '61 gal', label: 'Each nacelle tank', highlight: false },
     { value: '132 gal', label: 'Four interconnected wing tanks each side: 40, 25 and 23 gallons outboard, 44 gallons center section', highlight: false },
+    { value: '5 drains', label: 'Each side: the firewall-mounted fuel filter drain and four others (nacelle tank fuel pump, center section tank transfer pump, wheelwell, inboard end of the wing leading edge tank)', highlight: false },
 
     { section: 'Fuel Transfer' },
-    { value: '42 gal', label: 'Nacelle tank float switch: transfer pump ON', highlight: false },
+    { value: '42 gal', label: 'Nacelle tank float switch: transfer pump ON. Also the least in the nacelle tank for a proper test of its transfer pump', highlight: false },
     { value: '51 gal', label: 'Nacelle tank float switch: transfer pump OFF', highlight: false },
     { value: '59 gal', label: 'Upper level float switch: stops the pump if the 51-gallon switch does not', highlight: false },
     { value: '500 lb/hr', label: 'Pumping rate each transfer pump is rated for', highlight: false },
     { value: '30 seconds', label: 'Delay after the transfer line loses pressure before the pump stops and NO FUEL TRANSFER illuminates', highlight: true },
+    { value: '3 psi', label: 'Transfer line pressure below which, for 30 seconds with the pump told to run, NO FUEL TRANSFER illuminates', highlight: false },
     { value: '3/8 full', label: 'Nacelle tank level, approximately, where the gravity feed port opens', highlight: false },
     { value: '150 lb', label: 'Approximate nacelle tank quantity while gravity feeding, below the yellow arcs', highlight: true },
     { value: '28 gal', label: 'Stays in each center section tank on gravity feed', highlight: 'warning' },
@@ -42,6 +44,11 @@ export const T44C_FUEL_NUMBERS = {
     { value: '5 psi', label: 'Boost pressure at which the relay lights FUEL PRESSURE and, in AUTO, opens the crossfeed valve', highlight: true },
     { value: '10 hours', label: 'Limit on the engine-driven pump without boost pressure (suction lift) throughout its TBO period', highlight: 'warning' },
     { value: '13,000 ft', label: 'Approximate altitude where suction lift in a rapid climbout begins a gradual power loss', highlight: true },
+
+    { section: 'Fueling' },
+    { value: '150 hours', label: 'Limit on aviation gasoline as an emergency fuel (approximately 6,750 gallons) during any one engine overhaul period', highlight: 'warning' },
+    { value: '10 feet', label: 'Minimum distance of the fueling vehicle from any part of the aircraft', highlight: true },
+    { value: '20 feet', label: 'Minimum distance between the fueling vehicle and the fuel filler point', highlight: true },
 
     { section: 'Fuel Quantity' },
     { value: '100 lb', label: 'Max fuel split, total', highlight: true },
@@ -90,6 +97,15 @@ export const T44C_FUEL_EPS = {
       procedure: [
         'Condition lever — FUEL CUTOFF.',
         'Emergency Shutdown Checklist — Execute.',
+      ],
+    },
+    {
+      title: 'FUEL SIPHONING',
+      subtitle: 'If fuel filler cap siphoning occurs. Extreme nose-low attitudes will aggravate the fuel siphoning condition.',
+      memory: false,
+      procedure: [
+        'Airspeed — 140 KIAS.',
+        'Land as soon as practicable.',
       ],
     },
     {
@@ -173,7 +189,10 @@ export const T44C_FUEL_INFO = {
       '40, 25 and 23 gallons. With the 44-gallon center section tank, the four interconnected wing tanks total 132 gallons.',
       'Rubberized bladder type, interconnected for supplying fuel and for venting.',
       'Fuel is gravity fed from the three outboard tanks to the center section tank.',
-      'Filled through a filler cap on the wing.',
+      'Fuel is gravity fed into the fuel tanks through four fuel filler caps: one on each wing and one on each nacelle.',
+    ],
+    photos: [
+      { src: '/systems/t44cfuel/wing-tank-cap.webp', caption: 'Wing tank cap' },
     ],
   },
 
@@ -182,7 +201,6 @@ export const T44C_FUEL_INFO = {
     items: [
       '44 gallons. The submerged transfer pump moves its fuel to the nacelle tank.',
       'Only 28 of the 44 gallons will not gravity feed to the nacelle tank.',
-      'On gravity feed, all fuel except 28 gallons from each center section tank will transfer.',
     ],
   },
 
@@ -191,9 +209,6 @@ export const T44C_FUEL_INFO = {
     items: [
       '61 gallons. Fuel is used from here until the 42-gallon float switch starts fuel transfer.',
       'Kept between 42 and 51 gallons by automatic transfer until all fuel is used from the wing tanks.',
-      'Holds the submerged boost pump.',
-      'Overfill fuel flows back into the wing tanks through the vent lines.',
-      'Filled through its own filler cap.',
     ],
   },
 
@@ -204,7 +219,6 @@ export const T44C_FUEL_INFO = {
       '51 gallons: transfer pump OFF.',
       '59 gallons: upper level, stops the pump if the 51-gallon switch does not.',
       'If neither the 51- nor the 59-gallon switch stops it, operation stabilizes into a continuous fuel transfer loop. A continuously full nacelle tank on the fuel quantity gauge indicates it.',
-      'OVERRIDE bypasses the transfer pump shutoff circuits on the float switches.',
     ],
   },
 
@@ -215,7 +229,7 @@ export const T44C_FUEL_INFO = {
       'As the nacelle tank fuel reaches approximately three-eighths full, a gravity feed port in the nacelle tank opens.',
       'The valve has holes behind the check valve to allow flow at a reduced rate for gravity feeding.',
       'The nacelle tank will have approximately 150 pounds of fuel, below the yellow arcs.',
-      'Up to 28 gallons stay trapped in the wing.',
+      'All fuel except 28 gallons from each center section tank will transfer during gravity feed.',
     ],
   },
 
@@ -227,8 +241,10 @@ export const T44C_FUEL_INFO = {
       'Submerged in the center section tank. Transfers fuel to the nacelle tank.',
       'Rated for a 500 lb/hr pumping rate.',
       'On the No. 1 fuel bus (left) or No. 2 fuel bus (right) alone, through the TRANSFER PUMP circuit breaker on the fuel management panel.',
-      'AUTO: energized and deenergized by the nacelle tank float switches.',
-      'OVERRIDE: runs until the switch is positioned to AUTO or OFF.',
+      'TRANSFER PUMP switch: OVERRIDE, AUTO and OFF. A three-position lever lock toggle: pull the lever outward to move it.',
+      'AUTO: normal. The pump is controlled by the quantity sensor in the nacelle tank.',
+      'OVERRIDE: refills the nacelle tank to capacity while fuel remains in the wing tanks. The float switch shutoff circuits are bypassed.',
+      'OFF: extinguishes the NO FUEL TRANSFER light.',
     ],
   },
 
@@ -237,6 +253,7 @@ export const T44C_FUEL_INFO = {
     items: [
       'A pressure sensing switch in the fuel transfer line.',
       'When all wing tank fuel has been used it senses the drop in pressure and, after a 30-second delay, terminates transfer pump operation and illuminates NO FUEL TRANSFER.',
+      'The warning occurs if the pressure switch detects less than 3 psi for 30 seconds and the pump is told to run.',
     ],
   },
 
@@ -249,6 +266,7 @@ export const T44C_FUEL_INFO = {
       'Powered by both its fuel bus and the hot battery bus.',
       'Fuel bus protection: the BOOST PUMP circuit breaker on the fuel management panel. Hot battery bus protection: fuses under the right wing root.',
       'Also provides the fuel pressure for crossfeeding.',
+      'BOOST PUMP switch: ON and OFF. A two-position lever lock toggle. Both are ON during normal operation.',
     ],
   },
 
@@ -259,7 +277,7 @@ export const T44C_FUEL_INFO = {
       'The isolated fuel may be supplied to the opposite engine by crossfeed.',
       'Controlled by the guarded FUEL FIREWALL VALVE switch on the fuel management panel.',
       'Powered by its fuel bus and also connected to the hot battery bus.',
-      'Do not use it to shut down an engine except in an emergency: the engine-driven pump is lubricated by fuel flow.',
+      'Do not use it to shut down an engine except in an emergency. The engine-driven high pressure fuel pump obtains essential lubrication from fuel flow, and may be severely damaged (while cavitating) if the firewall valve is closed before the condition lever is moved to FUEL CUTOFF.',
     ],
   },
 
@@ -285,7 +303,7 @@ export const T44C_FUEL_INFO = {
     items: [
       'Between the fuel filter and the oil to fuel heater.',
       'Drives the fuel flow gauge, calibrated in hundreds of pounds per hour.',
-      'The fuel flow indicators are on the No. 1 and No. 2 subpanel buses, not the fuel buses.',
+      'Flow indicators receive electrical dc power from the No. 1 and No. 2 dc subpanel buses.',
     ],
   },
 
@@ -342,7 +360,7 @@ export const T44C_FUEL_INFO = {
     items: [
       'The collector tank, below the engine accessory section, collects residual fuel from the flow divider.',
       'The collector pump automatically transfers it back to the nacelle tank.',
-      'The pump is on a subpanel bus, not a fuel bus.',
+      'Electrical power for the drain collector pumps is derived from the No. 1 and No. 2 bus feeders.',
     ],
   },
 
@@ -352,11 +370,19 @@ export const T44C_FUEL_INFO = {
     title: 'Crossfeed Valve',
     items: [
       'In the left system. Spring loaded closed and electrically opened.',
-      'Crossfeed does not transfer fuel from one tank system to the other. It allows one engine to receive fuel from the opposite tank system.',
       'Normally powered by the No. 1 fuel bus; also connected to the hot battery bus.',
+      'CROSSFEED switch: OPEN, AUTO and CLOSED. Left in AUTO under normal flight conditions.',
       'AUTO: stays closed until boost pressure, LH, RH or both, drops from a nominal 30 psi to 5 psi.',
-      'OPEN: electrically opened regardless of the pressure sensing or pressure warning circuitry.',
-      'Do not operate in OPEN with both boost pumps operating.',
+      'OPEN: electrically opened regardless of the pressure sensing or pressure warning circuitry. Fuel in either system may supply both engines.',
+      'CLOSED: the two halves of the fuel system are separated. With a boost pump inoperative, the engine operates from its own fuel supply on suction lift.',
+      'Do not operate with the crossfeed in the OPEN mode with both boost pumps operating. Fuel may be inadvertently crossfed from either fuel system to both engines because of normal variances in pump pressure.',
+      'Crossfeed does not transfer fuel from one tank system to the other. It allows one engine to receive fuel from the opposite tank system.',
+      'To remedy an imbalance: with the crossfeed switch in the OPEN position, place the boost pump switch for the system with less fuel to the OFF position.',
+      'When crossfeeding, if the feeding tank is run dry, both engines will flame out.',
+      'TW-4 SOP: cross-feed should not be used routinely to balance fuel loads.',
+    ],
+    photos: [
+      { src: '/systems/t44cfuel/crossfeed-valve.webp', caption: 'Crossfeed valve, left wheelwell' },
     ],
   },
 
@@ -384,8 +410,13 @@ export const T44C_FUEL_INFO = {
     items: [
       'A heated extended vent coupled to a recessed ram scoop vent, on the underside of the wing.',
       'The ram scoop is the backup should the heated vent become blocked.',
+      'Both vents are connected to the same vent line and provide ram air pressure to prevent the tanks from collapsing as they lose fuel to the engines.',
+      'As fuel is warmed and expands, it vents through the vent system and flows overboard out of the heated vent.',
       'Heated by the FUEL VENT, LEFT and RIGHT circuit breaker switches on the pilot inboard subpanel.',
       'Overfill fuel from the nacelle tank flows back into the wing tanks through the vent lines.',
+    ],
+    photos: [
+      { src: '/systems/t44cfuel/fuel-vents.webp', caption: 'Fuel ram air and heated fuel vents' },
     ],
   },
 
@@ -393,44 +424,16 @@ export const T44C_FUEL_INFO = {
     title: 'Siphon Break Line',
     items: [
       'Opens when a negative pressure is sensed in the vent system. Air let into the vent system breaks the siphoning action.',
+      'Exterior inspection: Siphon break vent — Clear.',
+    ],
+    photos: [
+      { src: '/systems/t44cfuel/siphon-break-vent.webp', caption: 'Siphon break vent' },
     ],
   },
 
   flamearrestor: { title: 'Flame Arrestor' },
 
   // ── Fuel management panel ──────────────────────────────────────────────────
-
-  transfersw: {
-    title: 'TRANSFER PUMP Switch',
-    items: [
-      'OVERRIDE, AUTO and OFF. A three-position lever lock toggle: pull the lever outward to move it.',
-      'AUTO: normal. The pump is controlled by the quantity sensor in the nacelle tank.',
-      'OVERRIDE: refills the nacelle tank to capacity while fuel remains in the wing tanks. The float switch shutoff circuits are bypassed.',
-      'OFF: extinguishes the NO FUEL TRANSFER light.',
-    ],
-  },
-
-  boostsw: {
-    title: 'BOOST PUMP Switch',
-    items: [
-      'ON and OFF. A two-position lever lock toggle. Both are ON during normal operation.',
-      'To remedy a fuel imbalance: crossfeed switch OPEN, then the boost pump for the system with less fuel OFF.',
-    ],
-  },
-
-  crossfeedsw: {
-    title: 'CROSSFEED Switch',
-    items: [
-      'OPEN, AUTO and CLOSED. Left in AUTO under normal flight conditions.',
-      'AUTO: the valve opens automatically if a drop in line pressure occurs (boost pump failure).',
-      'OPEN: fuel in either system may supply both engines.',
-      'CLOSED: the two halves of the fuel system are separated. With a boost pump inoperative, the engine operates from its own fuel supply on suction lift.',
-      'Crossfeed does not transfer fuel from one tank system to the other. It allows one engine to receive fuel from the opposite tank system.',
-      'To remedy an imbalance: with the crossfeed switch in the OPEN position, place the boost pump switch for the system with less fuel to the OFF position.',
-      'When crossfeeding, if the feeding tank is run dry, both engines will flame out.',
-      'TW-4 SOP: cross-feed should not be used routinely to balance fuel loads.',
-    ],
-  },
 
   qtysw: {
     title: 'FUEL QUANTITY TOTAL-NACELLE Switch',
@@ -463,25 +466,6 @@ export const T44C_FUEL_INFO = {
   },
 
   // ── Lights ─────────────────────────────────────────────────────────────────
-
-  annpressure: {
-    title: 'LH FUEL PRESSURE Light',
-    items: [
-      'Red. Boosted fuel pressure is not available on that side. FAULT WARNING flashes with it.',
-      'With the crossfeed switch in AUTO it rapidly extinguishes as autocrossfeed commences.',
-      'With the No. 1 fuel bus lost it will not illuminate.',
-    ],
-  },
-
-  anntransfer: {
-    title: 'LH NO FUEL TRANSFER Light',
-    items: [
-      'Red. All usable fuel has been transferred from the wing tanks, or the transfer pump has failed.',
-      'Illuminates 30 seconds after the transfer line loses pressure.',
-      'Powered by the No. 1 fuel bus through the transfer pump circuit breaker. If that breaker fails, the pump stops and the light will not illuminate.',
-      'Extinguished by placing the transfer switch to OFF.',
-    ],
-  },
 
   anncrossfeed: {
     title: 'FUEL CROSSFEED Light',
@@ -530,11 +514,24 @@ export const T44C_FUEL_INFO = {
       'Three positions, spring loaded to the center (OFF) position.',
       'Positioned to L or R, it applies power to the selected transfer pump, bypassing the normal automatic circuit.',
       'With the switch held to L or R and that TRANSFER PUMP switch placed from OFF to AUTO, a momentary flash of the red LH or RH NO FUEL TRANSFER light will occur if the system is operating correctly.',
+      'The nacelle tank must contain at least 42 gallons of fuel for a proper test of the respective transfer pump.',
     ],
   },
 
   restrictor: { title: 'Fuel Transfer Pump Restrictor' },
-  drain: { title: 'Drain' },
+  drain: {
+    title: 'Drain',
+    items: [
+      'Open each fuel drain daily to drain off any water or other contamination collected in the low places.',
+      'Along with the drain on the firewall-mounted fuel filter, there are four other drains: the nacelle tank fuel pump drain, center section tank transfer pump drain, wheelwell drain, and the inboard end of the wing leading edge tank drain.',
+    ],
+    photos: [
+      { src: '/systems/t44cfuel/leading-edge-tank-drain.webp', caption: 'Leading edge tank drain' },
+      { src: '/systems/t44cfuel/transfer-pump-drain.webp', caption: 'Transfer pump drain' },
+      { src: '/systems/t44cfuel/low-point-fuel-drain.webp', caption: 'Low point fuel drain, left wheelwell' },
+      { src: '/systems/t44cfuel/boost-pump-drain.webp', caption: 'Boost pump drain' },
+    ],
+  },
 
   hotbus: {
     title: 'Hot Battery Bus',

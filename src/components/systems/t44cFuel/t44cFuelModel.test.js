@@ -43,6 +43,13 @@ describe('automatic transfer', () => {
     expect(s.L.wing).toBeLessThan(WING_GAL);
   });
 
+  test('the transfer pump leaves the unusable gallon in the wing', () => {
+    let s = set(initial(), { wing: 3, nacelle: FLOAT_ON_GAL });
+    for (let i = 0; i < 400; i++) s = step(s, 0.05);
+    expect(s.L.wing).toBeCloseTo(1, 6);
+    expect(noTransferLight(s)).toBe(true);
+  });
+
   test('with the wing empty the pump stops after 30 seconds and the light comes on', () => {
     let s = set(initial(), { wing: 0, nacelle: FLOAT_ON_GAL });
     s = step(s, 0.05);

@@ -177,9 +177,11 @@ function Toggle({ px, py, title, opts, value, onSet, onInfo, side = 1, red = fal
   const dy = (three ? [-8, 0, 8] : [-8, 8])[i];
   return (
     <g>
-      <Hot x={x - 34} y={y - 37} w={68} h={11} r={2} onClick={onInfo}>
-        <text x={x} y={y - 30.5} style={PANEL_TEXT}>{title}</text>
-      </Hot>
+      {onInfo ? (
+        <Hot x={x - 34} y={y - 37} w={68} h={11} r={2} onClick={onInfo}>
+          <text x={x} y={y - 30.5} style={PANEL_TEXT}>{title}</text>
+        </Hot>
+      ) : <text x={x} y={y - 30.5} style={PANEL_TEXT}>{title}</text>}
       {opts.map((o, j) => (
         <g key={o.label} style={{ cursor: 'pointer' }} onClick={() => onSet(o.v)}>
           <rect x={x + at[j][0] - 17} y={y + at[j][1] - 5.5} width={34} height={11} fill="transparent" />
@@ -251,10 +253,10 @@ const QTY_OPTS = [{ v: 'total', label: 'TOTAL' }, { v: 'nacelle', label: 'NACELL
 const PANEL_AT = { x: 16, y: 144, k: 370 / PANEL.w };
 const PANEL_SET = `translate(${PANEL_AT.x - PANEL.x * PANEL_AT.k} ${PANEL_AT.y - PANEL.y * PANEL_AT.k}) scale(${PANEL_AT.k})`;
 
-// The fuel flow bar's ends, pounds an hour each engine: the fuel flow indicator's numbered
-// scale in Figure 2.9-1, 1 to 5 (PPH X100).
+// The fuel flow bar's ends, pounds an hour each engine. The top is kept below the transfer
+// pump's 500 PPH (M.TRANSFER_PPH), so the pump always gains on the engine.
 const PPH_MIN = 100;
-const PPH_MAX = 500;
+const PPH_MAX = 450;
 
 // How fast a quantity needle moves, in pounds a second: about 5 seconds from a full TOTAL to
 // its NACELLE reading. A needle never jumps.
@@ -390,7 +392,7 @@ function T44CFuelDiagram() {
   const refuel = () => { setEmptied({ L: false, R: false }); setS(p => M.refuel(M.refuel(p, 'L'), 'R')); };
   const emptyWing = () => {
     if (emptied[v]) setS(p => M.refuel(p, v));
-    else change({ wing: 0, nacelle: Math.min(me.nacelle, M.FLOAT_ON_GAL + 2) });
+    else change({ wing: M.UNUSABLE_GAL, nacelle: Math.min(me.nacelle, M.FLOAT_ON_GAL + 2) });
     setEmptied(e => ({ ...e, [v]: !e[v] }));
   };
 
@@ -468,15 +470,15 @@ function T44CFuelDiagram() {
           })}
 
           <Toggle px={250} py={262} title="TRANSFER PUMP" opts={XFER_OPTS} value={s.L.xfer} side={-1}
-            onSet={(x) => change({ xfer: x }, 'L')} onInfo={sel('transfersw')} />
+            onSet={(x) => change({ xfer: x }, 'L')} />
           <Toggle px={250} py={408} title="BOOST PUMP" opts={BOOST_OPTS} value={s.L.boost}
-            onSet={(x) => change({ boost: x }, 'L')} onInfo={sel('boostsw')} />
+            onSet={(x) => change({ boost: x }, 'L')} />
           <Toggle px={1355} py={262} title="TRANSFER PUMP" opts={XFER_OPTS} value={s.R.xfer}
-            onSet={(x) => change({ xfer: x }, 'R')} onInfo={sel('transfersw')} />
+            onSet={(x) => change({ xfer: x }, 'R')} />
           <Toggle px={1355} py={408} title="BOOST PUMP" opts={BOOST_OPTS} value={s.R.boost}
-            onSet={(x) => change({ boost: x }, 'R')} onInfo={sel('boostsw')} />
+            onSet={(x) => change({ boost: x }, 'R')} />
           <Toggle px={1355} py={552} title="CROSSFEED" opts={XFEED_OPTS} value={s.crossfeed}
-            onSet={(x) => change({ crossfeed: x })} onInfo={sel('crossfeedsw')} />
+            onSet={(x) => change({ crossfeed: x })} />
           <Toggle px={801} py={445} title="FUEL QUANTITY" opts={QTY_OPTS} value={qtySel} red
             onSet={setQtySel} onInfo={sel('qtysw')} />
 
