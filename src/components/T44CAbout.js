@@ -70,9 +70,9 @@ const CONTENT = {
   },
   '/t44c/systems': {
     icon: 'systems',
-    blurb: 'Two live T-44C schematics: fuel, electrical.',
+    blurb: 'Three live T-44C schematics: fuel, electrical, propeller.',
     more: [
-      'The Systems page features interactive diagrams for T-44C aircraft systems. Explore fuel, electrical, and more systems to come with annotated schematics that let you trace flows, understand relationships between components, and build systems knowledge for your systems briefs.',
+      'The Systems page features interactive diagrams for T-44C aircraft systems. Explore the fuel, electrical and propeller systems on annotated schematics that work from the cockpit controls: move the levers and switches, simulate a failure, trace the flows, and build systems knowledge for your systems briefs.',
     ],
   },
 };

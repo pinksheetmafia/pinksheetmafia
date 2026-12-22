@@ -22,4 +22,5 @@ export const SYSTEM_TABS = [
 export const T44C_SYSTEM_TABS = [
   { id: 'fuel', label: 'Fuel' },
   { id: 'elec', label: 'Electrical' },
+  { id: 'prop', label: 'Propeller' },
 ];

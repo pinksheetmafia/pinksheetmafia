@@ -4,6 +4,7 @@ import { InfoModal } from '../InfoModal';
 import { HotRing } from '../Hot';
 import DiagramShell from '../DiagramShell';
 import { THEME, DIAGRAM_FONT } from '../diagramTheme';
+import { BLADE_AIRFOIL } from '../bladeAirfoil';
 import { El } from '../Notation';
 
 const FONT = DIAGRAM_FONT;
@@ -1260,7 +1261,7 @@ export default function T6BPropDiagram({ engine, fullPage } = {}) {
                3. rotate(bladeRotDeg)   — align chord with blade span direction
                4. translate(HX, HY)     — root at bore centre               */}
           <polygon
-            points="12653.958671,60.214758 12017.922491,-114.348835 11382.390103,-281.48151 10112.458857,-584.133973 8843.913036,-847.742631 7577.130483,-1062.357611 6312.363095,-1215.384137 5049.988714,-1299.139397 3790.511132,-1298.635606 2534.182243,-1206.315899 1908.599728,-1085.280103 1285.158325,-902.655854 974.445205,-781.116267 664.865616,-628.089741 357.679033,-407.303321 205.786037,-243.319339 59.182846,70.290579 225.433887,325.334789 385.513488,404.178086 703.531577,495.238315 1020.164242,544.861732 1336.041219,576.726515 1967.165436,614.258947 2597.030175,620.304439 3855.500175,588.313708 5113.214489,540.075717 6370.676907,480.37648 7627.88743,413.246324 8884.72011,338.433356 10141.426841,257.448947 11398.007625,171.426629 12026.109096,125.83354 12653.958671,80.366399"
+            points={BLADE_AIRFOIL}
             transform={`translate(${HX+40}, ${HY+5}) rotate(${bladeRotDeg.toFixed(2)}) scale(0.01191, -0.01191) translate(-59.182846, 0)`}
             fill="url(#pp-blade)" stroke={C.bladeEdge} strokeWidth={84} opacity={0.6}
           />
