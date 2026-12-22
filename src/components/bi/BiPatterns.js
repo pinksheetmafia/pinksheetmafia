@@ -73,7 +73,8 @@ const TABS = [
   { id: 'radio-navigation', label: 'Radio Navigation', items: NAV_TASKS },
   { id: 'approaches', label: 'Local Approaches', folders: APPROACH_FOLDERS },
   // A start that flies an RNAV (GPS) approach is offered once that approach's plate is in.
-  { id: 'fms', label: 'FMS', items: FMS_STARTS.filter((x) => !x.rnav || RNAV_PLATES.some((p) => p.rnav === x.rnav)) },
+  // Off the bar until it is listed: reached by its address, and shown in the bar while open.
+  { id: 'fms', label: 'FMS', hidden: true, items: FMS_STARTS.filter((x) => !x.rnav || RNAV_PLATES.some((p) => p.rnav === x.rnav)) },
 ];
 const holds = (tab, pattern) => itemsOf(tab).some((i) => i.id === pattern);
 
@@ -103,7 +104,7 @@ export default function BiPatterns() {
   return (
     <>
       <nav className="sub-navbar sub-navbar--scrollable bi-tabs" aria-label="Instrument Sim">
-        {TABS.map((t) => (
+        {TABS.filter((t) => !t.hidden || t === tab).map((t) => (
           <Link key={t.id} to={`/t44c/bi/${t.id}`} className={`sub-navbar-link${t === tab ? ' active' : ''}`} aria-current={t === tab ? 'page' : undefined}>{t.label}</Link>
         ))}
       </nav>

@@ -53,6 +53,8 @@ const loadSettings = () => {
 const FLAPS = [[0, 'Flaps up'], [0.5, 'Approach'], [1, 'Down']];
 // What the side column shows: the flying controls, or the FMS's CDU.
 const PANELS = [['controls', 'Controls'], ['fms', 'FMS']];
+// The Controls | FMS switch is offered only at an address ending ?fms, until the FMS is listed.
+const FMS_OFFERED = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('fms');
 const WEATHER = [['random', 'Random'], ['out', 'Break out'], ['missed', 'No runway']];
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 const T44C_PLANE = <g transform="rotate(-90) scale(0.054)"><T44C aob={0} /></g>;
@@ -410,7 +412,7 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
           </button>
         </div>
         <div className={panel === 'fms' ? 'bi-side bi-side--cdu' : 'bi-side'}>
-          <Choice label="Beside the PFD" value={panel} options={PANELS} onChange={setPanel} />
+          {FMS_OFFERED && <Choice label="Beside the PFD" value={panel} options={PANELS} onChange={setPanel} />}
           {panel === 'fms' && (
             <>
               <Cdu view={fmsRead(fms.st, fmsCtx)} onKey={(k) => fms.key(k, live.current.s)} />
