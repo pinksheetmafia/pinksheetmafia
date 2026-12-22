@@ -68,6 +68,13 @@ const CONTENT = {
       'Fly radial intercepts, point to point, arcs and holding around Corpus Christi. You can also fly several ILS, LOC, VOR and TACAN approaches in the local area, built from the current FAA plates. Tune the radios, set your minimums, and couple the autopilot to practice procedures throughout the entire approach.',
     ],
   },
+  '/t44c/systems': {
+    icon: 'systems',
+    blurb: 'Two live T-44C schematics: fuel, electrical.',
+    more: [
+      'The Systems page features interactive diagrams for T-44C aircraft systems. Explore fuel, electrical, and more systems to come with annotated schematics that let you trace flows, understand relationships between components, and build systems knowledge for your systems briefs.',
+    ],
+  },
 };
 
 function T44CAbout() {

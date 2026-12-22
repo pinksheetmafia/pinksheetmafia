@@ -22,7 +22,6 @@ export const T44C_ELEC_NUMBERS = {
   heading: 'Electrical System Numbers',
   items: [
     { section: 'Sources' },
-    { value: '27.45 to 29.05 V', label: 'Aircraft dc power', highlight: false },
     { value: '28 V / 250 A', label: 'Each of the two engine-driven starter-generators', highlight: false },
     { value: '24 V / 42 Ah', label: 'Lead-acid battery', highlight: false },
     { value: '24 V / 5 Ah', label: 'AUX BATT', highlight: false },
@@ -34,9 +33,8 @@ export const T44C_ELEC_NUMBERS = {
     { value: '0.1', label: 'A loadmeter split greater than this indicates abnormal generator paralleling', highlight: true },
     { value: '30 amps', label: 'A battery charge rate over this with excessive loadmeter indications: Battery OFF', highlight: true },
 
-    { section: 'Protection' },
+    { section: 'Current Limiters' },
     { value: '325 A', label: 'Each of the two current limiters (slow-blow fuses) tying the main buses to the battery bus', highlight: false },
-    { value: '4', label: 'Circuit breakers on the aft side of the battery compartment, for the bus-fed and battery-fed battery relays', highlight: false },
 
     { section: 'Battery' },
     { value: '10 minutes', label: 'Battery power may last as little as this if it is supplying the buses and electrical load is not reduced', highlight: 'warning' },
@@ -59,12 +57,6 @@ export const T44C_ELEC_ANNUNCIATORS = {
       color: 'warning',
       cause: 'Affected generator off line.',
       response: 'GENERATOR FAILURE.',
-    },
-    {
-      label: 'FAULT WARNING',
-      color: 'warning',
-      cause: 'Flashes with a fault condition which requires corrective action.',
-      response: 'Press the face to reset.',
     },
     {
       label: 'AUX ON',
@@ -193,11 +185,12 @@ export const T44C_ELEC_INFO = {
   gen: {
     title: 'Starter-Generator',
     items: [
-      '28 V, 250 A. One on the accessory section of each engine.',
-      'Each feeds its own main bus. The two are paralleled to balance the dc loads.',
-      'When either generator is lost, the other supplies all aircraft dc loads.',
-      'A starter switch that is on takes that side\'s generator off line.',
-      'As a starter it draws from the battery bus, between the current limiters.',
+      'One starter-generator is mounted on each engine accessory section.',
+      'As a generator each unit is capable of 250 A at 28 Vdc.',
+      'The generators are paralleled to balance the dc loads between the two units.',
+      'When either generator is lost, the operating generator will supply power for all aircraft dc loads.',
+      'As a starter it receives power from the battery, external power or the opposite generator.',
+      'The starters draw approximately 700 A initially, then drop rapidly to approximately 300 A as the engine reaches 20% N1.',
     ],
   },
 
@@ -205,7 +198,7 @@ export const T44C_ELEC_INFO = {
     title: 'Generator Control Box',
     items: [
       'Voltage regulation at 28.25 ± 0.8 Vdc and automatic paralleling.',
-      'Overvoltage, undervoltage and reverse current protection: if one is sensed the generator is disabled and its GEN OUT light illuminates.',
+      'Overvoltage, undervoltage and reverse current protection. If one of these is sensed the generator is disabled and its GEN OUT light illuminates.',
       'Under the cabin center aisle, aft of the main spar.',
       'Normal voltage with the GEN switch held in reset means the control box failed, not the generator.',
     ],
@@ -224,10 +217,13 @@ export const T44C_ELEC_INFO = {
   loadmeter: {
     title: 'Volt / Loadmeter',
     items: [
-      'Shows its generator\'s output as a fraction of rated capacity: 1.0 is 250 A.',
+      'Shows its generator\'s output as a fraction of rated capacity. 1.0 is 250 A.',
       'Press and hold the pushbutton to read bus voltage.',
       'Over 1.0 on the operating generator means a discharging battery.',
       'A split greater than 0.1 indicates abnormal paralleling. With the air conditioner or electric heater on, a high left loadmeter may be a failed current limiter.',
+    ],
+    photos: [
+      { src: '/systems/t44celec/dc-meters.webp', caption: 'L GEN and R GEN volt / loadmeters, right of the BATT meter' },
     ],
   },
 
@@ -247,14 +243,23 @@ export const T44C_ELEC_INFO = {
       'Supplying the buses alone, it may last as little as 10 minutes if load is not reduced.',
       'Drained, the hot battery bus is unpowered and fire extinguishing is lost.',
     ],
+    photos: [
+      { src: '/systems/t44celec/battery-access-cover.webp', caption: 'Battery compartment access cover, right wing root' },
+      { src: '/systems/t44celec/battery-scoop.webp', caption: 'Battery scoop' },
+      { src: '/systems/t44celec/battery-drain.webp', caption: 'Battery drain' },
+    ],
   },
 
   battMeter: {
     title: 'Battery Volt / Ammeter',
     items: [
       'Shows battery voltage and whether the battery is charging or discharging.',
-      'The airborne current limiter check: with a generator out, a discharge means the opposite-side limiter has failed.',
+      'Airborne current limiter check: with a generator out, a discharge means the opposite-side limiter has failed.',
       'A charge rate over 30 amps with loadmeters over 1.0: Battery OFF.',
+    ],
+    photos: [
+      { src: '/systems/t44celec/dc-meters.webp', caption: 'BATT volt / ammeter beside the L GEN and R GEN volt / loadmeters' },
+      { src: '/systems/t44celec/battery-voltmeter.webp', caption: 'Battery voltage, on the left scale' },
     ],
   },
 
@@ -265,6 +270,9 @@ export const T44C_ELEC_INFO = {
       'The gangbar, placed down, forces the BATT and both GEN switches to OFF. It is raised when a battery or generator switch is turned on.',
       'Gangbar off shuts off all electrical current except the hot battery bus and the AUX BATT.',
       'Its relay coil is fed from the battery and from the bus side, each through a diode, so external power or a generator can close the relay when the battery cannot.',
+    ],
+    photos: [
+      { src: '/systems/t44celec/master-switches.webp', caption: 'BATT switch under the gangbar, MASTER SWITCHES' },
     ],
   },
 
@@ -283,6 +291,9 @@ export const T44C_ELEC_INFO = {
       'The ground power unit must not exceed 28 Vdc.',
       'It must deliver 300 A continuously, and up to 1,000 A for 0.1 second.',
     ],
+    photos: [
+      { src: '/systems/t44celec/external-power-receptacle.webp', caption: 'External power receptacle, right engine nacelle' },
+    ],
   },
 
   extRelay: {
@@ -297,7 +308,7 @@ export const T44C_ELEC_INFO = {
     title: 'Current Limiter',
     items: [
       '325 A slow-blow fuse. One ties each main bus to the battery bus.',
-      'They tie the main buses and provide fault protection: with one generator lost the buses receive power from the other, and a major short is isolated from the rest of the system.',
+      'Tie the main buses and provide fault protection. With one generator lost the buses receive power from the other and a major short is isolated from the rest of the system.',
       'On deck: BATT switch ON, generators off. A fuel quantity gauge that does not work means that side\'s limiter has failed.',
       'Generator out, no battery discharge, both PFDs powered: both limiters intact.',
       'Generator out and a PFD failed: the same-side limiter has failed. The battery should not discharge.',
@@ -309,7 +320,6 @@ export const T44C_ELEC_INFO = {
     title: 'Battery Bus',
     items: [
       'Between the two current limiters.',
-      'Fed by the battery through the battery relay, and by external power.',
       'Supplies dc power to the starters.',
     ],
   },
@@ -337,8 +347,8 @@ export const T44C_ELEC_INFO = {
   sub1: {
     title: 'Subpanel Bus No. 1',
     items: [
-      'Fed from both main buses through isolation diodes. One main bus lost, it is single powered.',
-      'A tripped feeder circuit breaker indicates a short: do not reset in flight.',
+      'Fed from both main buses through isolation diodes. With a main bus lost it is single powered.',
+      'A tripped feeder circuit breaker indicates a short. Do not reset in flight.',
       'STALL HORN, PLT INST LIGHTS CTL, PED INST LIGHTS CTL, LANDING GEAR POSITION INDICATOR, FLAPS CONTROL AND IND, LH GENERATOR CONTROL, LH IGNITION CONTROL, LH START CONTROL, RH BLEED AIR CONTROL, LH FUEL FLOW, LH OIL TEMP AND PRESS.',
       'LH TORQUEMETER, LH ENGINE TACH, LH PROP TACH, LH ITT, LH CHIP DETECTOR, LH ENGINE AIR INLET HEAT, LH FUEL CONTROL HEAT, LH FUEL VENT HEAT, AVIONICS MASTER CONTROL, LH FUEL DRAIN COLLECTOR PUMP, PROP SYNC.',
       'PROP HEAT, PILOT TURN AND SLIP, ANNUNCIATOR POWER, STROBE LIGHTS, ROTATING BEACONS, FLIGHT INST LIGHTS, ENGINE INST AND RADIO LTS, SUBPANEL AND CONTROL LTS, PROP GOVERNOR, LEFT PITOT HEAT, COCKPIT UTILITY LIGHTS.',
@@ -348,8 +358,8 @@ export const T44C_ELEC_INFO = {
   sub2: {
     title: 'Subpanel Bus No. 2',
     items: [
-      'Fed from both main buses through isolation diodes. One main bus lost, it is single powered.',
-      'A tripped feeder circuit breaker indicates a short: do not reset in flight.',
+      'Fed from both main buses through isolation diodes. With a main bus lost it is single powered.',
+      'A tripped feeder circuit breaker indicates a short. Do not reset in flight.',
       'PFD 1 HEATER, PFD 2 HEATER, ESSENTIAL AVIONICS POWER, CPLT INST LIGHTS CTL, STALL SENSE, RH GENERATOR CONTROL, RH IGNITION CONTROL, RH START CONTROL, LH BLEED AIR CONTROL, RH FUEL FLOW, RH OIL TEMP AND PRESS, RH TORQUEMETER, RH ENGINE TACH.',
       'RH PROP TACH, RH ITT, RH CHIP DETECTOR, RH PITOT HEAT, RH ENGINE AIR INLET HEAT, RH FUEL CONTROL HEAT, RH FUEL VENT, RH FUEL DRAIN COLLECTOR PUMP, AUTOFEATHER, SURFACE DE-ICE, WINDSHIELD WIPERS, LANDING GEAR CONTROL, LANDING GEAR WARN HORN.',
       'FIRE DETECTORS, NAV LIGHTS, TAXI LIGHT, GYRO INST LIGHTS, INDIRECT INST LIGHTS, CABIN LIGHTS, OVHD SIDEPANEL LIGHTS, CABIN PRESSURE CONTROL, CABIN TEMPERATURE CONTROL, G COUNTER, ICE LIGHTS.',
@@ -361,6 +371,9 @@ export const T44C_ELEC_INFO = {
     items: [
       'Controls the power relays of the No. 1, No. 2 and No. 3 avionics buses and the avionics essential bus.',
       'If all avionics power is lost, the switch has possibly failed. Pulling the AVIONICS MASTER POWER circuit breaker on the copilot subpanel may restore it.',
+    ],
+    photos: [
+      { src: '/systems/t44celec/avionics-master.webp', caption: 'AVIONICS MASTER PWR switch' },
     ],
   },
 
@@ -411,6 +424,10 @@ export const T44C_ELEC_INFO = {
       'With both generators lost it can be isolated from the rest of the electrical system as an independent source of 24 Vdc for the avionics essential bus.',
       'Powers "CRANE" for a minimum of 30 minutes.',
     ],
+    photos: [
+      { src: '/systems/t44celec/aux-batt-test.webp', caption: 'AUX BATT switch held at TEST, AUX TEST lit' },
+      { src: '/systems/t44celec/aux-batt-on.webp', caption: 'AUX BATT ON with the battery off' },
+    ],
   },
 
   conv: {
@@ -429,6 +446,9 @@ export const T44C_ELEC_INFO = {
       'LH FIREWALL VALVE, LH BOOST PUMP and CROSSFEED VALVE: dually powered, by this bus and the hot battery bus.',
       'LH TRANSFER PUMP, LH FUEL PRESSURE WARN, LH FUEL QUANTITY IND.',
     ],
+    photos: [
+      { src: '/systems/t44celec/fuel-circuit-breakers.webp', caption: 'FUEL SYSTEM circuit breakers' },
+    ],
   },
 
   fuel2: {
@@ -438,14 +458,20 @@ export const T44C_ELEC_INFO = {
       'RH FIREWALL VALVE and RH BOOST PUMP: dually powered, by this bus and the hot battery bus.',
       'RH TRANSFER PUMP, RH FUEL PRESSURE WARN, RH FUEL QUANTITY IND.',
     ],
+    photos: [
+      { src: '/systems/t44celec/fuel-circuit-breakers.webp', caption: 'FUEL SYSTEM circuit breakers' },
+    ],
   },
 
   fuelQty: {
     title: 'Fuel Quantity Indicator',
     items: [
       'Powered by its own side\'s fuel bus.',
-      'The on-deck current limiter check: BATT switch ON, generators off. A gauge that does not work means that side\'s limiter has failed.',
+      'On-deck current limiter check: BATT switch ON, generators off. A gauge that does not work means that side\'s limiter has failed.',
       'With its fuel bus lost it indicates 0 lbs. Estimate that side\'s fuel from fuel flow.',
+    ],
+    photos: [
+      { src: '/systems/t44celec/fuel-quantity-gauges.webp', caption: 'Fuel quantity indicators, fuel management panel' },
     ],
   },
 

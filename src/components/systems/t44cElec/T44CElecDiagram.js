@@ -106,10 +106,10 @@ function Brk({ x, y, ...rest }) {
 }
 
 // ── Circuit breaker on a vertical wire, its rating beside it ─────────
-function VB({ x, y, live = false, amps, right = false }) {
+function VB({ x, y, live = false, amps, right = false, rev = false }) {
   return (
     <g>
-      <g transform={`rotate(90 ${x} ${y})`}><Brk x={x} y={y} live={live} /></g>
+      <g transform={`rotate(90 ${x} ${y})`}><Brk x={x} y={y} live={live} rev={rev} /></g>
       {amps && <Tx x={right ? x + 13 : x - 6} y={y} size={5.5} anchor={right ? 'start' : 'end'}>{amps}</Tx>}
     </g>
   );
@@ -260,8 +260,9 @@ function Loadmeter({ cx, cy, load, volts, onPress }) {
 }
 
 // ESTIMATE: how far the amps needle moves. No publication gives the battery's charge or
-// discharge current; only the direction is meant.
-const BATT_AMPS_SHOWN = { charging: 10, discharging: -30 };
+// discharge current; only the direction is meant. A battery that is not being charged
+// still feeds the hot battery bus, a small discharge.
+const BATT_AMPS_SHOWN = { charging: 10, discharging: -30, idle: -3, off: -3 };
 
 // ── Battery volt / ammeter, as the cockpit poster draws it ───────────
 // Two needles off one hub: volts on the left scale (10 to 40), amps on the right (60 charge
@@ -396,7 +397,7 @@ function FuelLoad({ x, amps, lines, live, dual }) {
       {dual && (
         <>
           <Wire d={`M ${x} ${HOT_Y} L ${x} ${HOT_Y - 42}`} live />
-          <VB x={x} y={HOT_Y - 16} live amps="5A" />
+          <VB x={x} y={HOT_Y - 16} live rev amps="5A" />
           <Diode x={x} y={HOT_Y - 32} dir="u" />
         </>
       )}
@@ -433,6 +434,7 @@ const PANEL = (
     <line x1={711} y1={111} x2={737} y2={111} stroke={C.muted} strokeWidth={0.6} />
     <Tx x={682.5} y={111} size={4.6} fill={C.text} bold>MASTER SWITCHES</Tx>
     <Tx x={682.5} y={140} size={4.2} fill={C.muted}>OFF</Tx>
+    <path d="M 647 140 L 676 140 M 689 140 L 718 140" stroke={C.muted} strokeWidth={0.6} fill="none" />
     <Tx x={655.7} y={147} size={4.6} fill={C.text} bold>BATT</Tx>
     <Tx x={682.5} y={147} size={4.6} fill={C.text} bold>GEN NO 1</Tx>
     <Tx x={709.3} y={147} size={4.6} fill={C.text} bold>GEN NO 2</Tx>
@@ -612,8 +614,8 @@ export default function T44CElecDiagram({ fullPage } = {}) {
       ]}
     >
       {sel && T44C_ELEC_INFO[sel] && (
-        <InfoModal title={T44C_ELEC_INFO[sel].title} items={T44C_ELEC_INFO[sel].items}
-          photos={[]} onClose={closeInfo} theme={C} />
+        <InfoModal key={sel} title={T44C_ELEC_INFO[sel].title} items={T44C_ELEC_INFO[sel].items}
+          photos={T44C_ELEC_INFO[sel].photos} onClose={closeInfo} theme={C} />
       )}
       <HopLayerContext.Provider value={hopLayer}>
         <svg viewBox={`0 0 ${W_TOTAL} ${HOT_Y + 60 - UP}`} width="100%" style={{ display: 'block' }}>
@@ -654,10 +656,10 @@ export default function T44CElecDiagram({ fullPage } = {}) {
           <rect x={323} y={44} width={12} height={56} fill={C.box} stroke={C.stroke} strokeWidth={0.7} />
           {'SHUNT'.split('').map((ch, i) => <Tx key={i} x={329} y={52 + i * 10} size={5.5}>{ch}</Tx>)}
           <path d="M 335 58 L 368 58 M 335 86 L 368 86" stroke={C.stroke} strokeWidth={0.8} fill="none" />
-          <Wire d="M 329 100 L 329 130" live={battFlows} reverse={charging} />
+          <Wire d="M 329 100 L 329 130" live reverse={charging} />
           <BattMeter cx={397} cy={72} state={s.battery} volts={s.battVolts} onClick={info('battMeter')} />
           <Part x={300} y={130} w={58} h={26} lines="BATTERY" onClick={info('battery')} />
-          <Wire d="M 329 156 L 329 184" live />
+          <Wire d="M 329 156 L 329 184" live reverse={charging} />
           <Wire d="M 329 184 L 329 263" live={battFlows} reverse={charging} />
           <Hot x={317} y={258} w={24} h={24} r={4} onClick={info('battRelay')}>
             <Contact x={329} y={270} v closed={batt} live={battFlows} />
@@ -674,13 +676,13 @@ export default function T44CElecDiagram({ fullPage } = {}) {
           <Diode x={417} y={184} />
           <Wire d="M 329 304 L 502 304 L 502 184 L 483 184" live={batt && L.bb} dim />
           <Wire d="M 473 184 L 450 184" live={batt && L.bb} dim />
-          <Hop x={478} y={184} live={batt && L.bb} dim />
+          <Hop x={478} y={184} live={batt && L.bb} dim rev />
           <Brk x={414} y={304} live={batt && L.bb} dim />
           <Diode x={470} y={304} />
           <Wire d="M 560 74 L 478 74 L 478 245 L 376 245 L 376 264" live={batt} dim />
           <rect x={370} y={264} width={34} height={12} fill={C.box} stroke={C.stroke} strokeWidth={0.7} />
-          <path d="M 398 264 L 398 254 L 455 254" stroke={C.stroke} strokeWidth={1} fill="none" />
-          <GroundDown x={455} y={254} />
+          <path d="M 398 264 L 398 254 L 455 254 L 455 263" stroke={C.stroke} strokeWidth={1} fill="none" />
+          <GroundDown x={455} y={263} />
           <line x1={370} y1={270} x2={337} y2={270} stroke={C.muted} strokeWidth={0.8} strokeDasharray="3 2" />
           <Hot x={516} y={50} w={28} h={18} r={3} onClick={info('battSw')}>
             <Lbl x={530} y={58} lines={['BATT', 'SW']} size={6} lh={7} fill={C.muted} bold={false} />
@@ -692,7 +694,7 @@ export default function T44CElecDiagram({ fullPage } = {}) {
             <circle cx={594} cy={86} r={1.9} fill={C.wireDead} />
           </Hot>
 
-          {/* ═══ Annunciators, top centre ═══ */}
+          {/* ═══ The FAULT WARNING flasher and the GEN OUT annunciators, top centre ═══ */}
           <Lamp x={316} y={3} w={28} h={18} lines={['FAULT', 'WARNING']} on={faultWarning && L.sub} solid flash
             size={4.2} onClick={() => setFaultWarning(false)} />
           <Lamp x={352} y={4} w={42} h={16} lines={['LH GEN', 'OUT']} on={s.lights.lhGenOut} />
@@ -861,8 +863,8 @@ export default function T44CElecDiagram({ fullPage } = {}) {
               <g key={side}>
                 <Wire d={`M ${x} 701 L ${x} 751 L ${side === 'l' ? bx : bx + 56} 751`} live={on} />
                 <VB x={x} y={716} live={on} amps="15A" right={side === 'r'} />
-                <Wire d={`M ${edge} 740 L ${far} 740`} live={on} reverse={side === 'r'} />
-                <Wire d={`M ${edge} 762 L ${far} 762`} live={on} reverse={side === 'r'} />
+                <Wire d={`M ${edge} 740 L ${far} 740`} live={on} />
+                <Wire d={`M ${edge} 762 L ${far} 762`} live={on} />
                 <Brk x={edge + 14 * m} y={740} live={on} rev={side === 'r'} />
                 <Brk x={edge + 14 * m} y={762} live={on} rev={side === 'r'} />
                 <Part x={bx} y={733} w={56} h={36} lines={[side === 'l' ? 'NO.1' : 'NO.2', 'DC-DC', 'CONV']} size={5.6} onClick={info('conv')} />
@@ -891,12 +893,12 @@ export default function T44CElecDiagram({ fullPage } = {}) {
           {[[300, ['L.', 'FIRE', 'EXT']], [335, ['R.', 'FIRE', 'EXT']], [372, ['THRESHOLD', 'LIGHTS']]].map(([x, lines]) => (
             <g key={x}>
               <Wire d={`M ${x} ${HOT_Y} L ${x} ${HOT_Y - 58}`} live />
-              <VB x={x} y={HOT_Y - 24} live />
+              <VB x={x} y={HOT_Y - 24} live rev />
               <Lbl x={x} y={lines.length === 3 ? HOT_Y - 78 : HOT_Y - 72} lines={lines} size={5.2} lh={6.3} fill={C.text} />
             </g>
           ))}
           <Wire d={`M 438 ${HOT_Y} L 438 ${HOT_Y - 40}`} live />
-          <VB x={438} y={HOT_Y - 22} live />
+          <VB x={438} y={HOT_Y - 22} live rev />
           <rect x={396} y={HOT_Y - 82} width={84} height={42} rx={2} fill={C.box} stroke={C.stroke} strokeWidth={0.6} />
           <Lbl x={438} y={HOT_Y - 74} lines={['WING SPAR LIGHT', 'AFT COMPARTMENT LIGHT', 'BAGGAGE DOOR OPEN LIGHT', 'CABIN DOOR OBSERVER LIGHT', 'CROSSFEED LIGHT']}
             size={4.5} lh={7.2} fill={C.text} bold={false} />
