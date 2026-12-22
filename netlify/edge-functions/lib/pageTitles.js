@@ -80,6 +80,9 @@ const TITLES = {
   '/t44c/bi/radio-navigation': 'T-44C Radio Navigation',
   '/t44c/bi/approaches': 'T-44C Local Approaches',
   '/t44c/bi/fms': 'T-44C FMS Trainer',
+  '/t44c/systems': 'T-44C Systems Diagrams',
+  '/t44c/systems/fuel': 'T-44C Fuel System Diagram',
+  '/t44c/systems/elec': 'T-44C Electrical System Diagram',
 
   '/t54a': 'T-54A Advanced Study Tools',
   '/t54a/eps-limits': 'T-54A EPs and Limits',
@@ -165,6 +168,8 @@ const DESCRIPTIONS = {
   '/t44c/bi/maneuvers': 'Practice T-44C stalls, unusual attitudes and free flight on the PFD or the standby instrument.',
   '/t44c/bi/approaches': 'Fly every navaid approach at the T-44C\'s local airports from its plate, with the autopilot or by hand.',
   '/t44c/bi/fms': 'Work the T-44C flight management system on its CDU: build a flight plan, fly direct-to, holds and RNAV approaches with VNAV.',
+  '/t44c/systems': 'Animated T-44C fuel system diagram from NATOPS: tanks, transfer and boost pumps, crossfeed, and what a lost fuel bus takes with it.',
+  '/t44c/systems/elec': 'Animated T-44C electrical system diagram from NATOPS: generators, battery, current limiters and buses, and what a failure leaves powered.',
 
   '/t54a/about': 'What the T-54A Advanced study tools cover: discussion items, EPs and limits, checklists and briefs.',
   '/t54a/eps-limits': 'Drill the T-54A emergency procedures and memorized flows on an interactive cockpit, with game mode and a leaderboard.',

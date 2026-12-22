@@ -95,7 +95,7 @@ export function canonicalPath(route, pathname) {
 // A tab that is also what the address above it opens on: one page, so it goes by the shorter.
 const OPENS_ON = new Set([
   '/nife/nav/nav', '/nife/eps-limits/eps', '/primary/eps-limits/cockpit', '/primary/systems/hyds',
-  '/t44c/eps-limits/eps', '/t44c/bi/radio-navigation', '/t54a/eps-limits/eps', '/th73a/eps-limits/eps',
+  '/t44c/eps-limits/eps', '/t44c/bi/radio-navigation', '/t44c/systems/fuel', '/t54a/eps-limits/eps', '/th73a/eps-limits/eps',
   '/t45c/eps-limits/eps',
 ]);
 

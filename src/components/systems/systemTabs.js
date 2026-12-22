@@ -17,3 +17,9 @@ export const SYSTEM_TABS = [
   { id: 'obogs', label: 'OBOGS' },
   { id: 'fuel',  label: 'Fuel' },
 ];
+
+// The T-44C's systems, at /t44c/systems/:tab.
+export const T44C_SYSTEM_TABS = [
+  { id: 'fuel', label: 'Fuel' },
+  { id: 'elec', label: 'Electrical' },
+];

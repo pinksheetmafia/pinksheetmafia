@@ -111,6 +111,8 @@ export const PROGRAM_TABS = {
     { to: '/t44c/practice', label: 'Practice Flight' },
     { to: '/t44c/pattern', label: 'Pattern Work' },
     { to: '/t44c/bi', label: 'Instrument Sim' },
+    // Reached by link only while its first diagram, the fuel system, is checked.
+    { to: '/t44c/systems', label: 'Systems', unlisted: true },
   ],
   t54a: [
     { to: '/t54a/about', label: 'About' },

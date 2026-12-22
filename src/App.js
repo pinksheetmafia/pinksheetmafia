@@ -95,6 +95,7 @@ const CourseRules = page(() => import('./components/TW4CourseRules.js'));
 const PracticeFlight = page(() => import('./components/practice/PracticeFlight.js'));
 const FormsPreview = page(() => import('./components/practice/forms/FormsPreview.js'));
 const Systems = page(() => import('./components/systems/Systems.js'));
+const T44CSystems = page(() => import('./components/systems/T44CSystems.js'));
 const Discuss = page(() => import('./components/discuss/Discuss.js'));
 const TW4JetLog = page(() => import('./components/TW4JetLog.js'));
 const TW4Docs = page(() => import('./components/TW4Docs.js'));
@@ -201,6 +202,8 @@ function App() {
         <Route path="/primary/jetlog" element={<TW4JetLog />} />
         <Route path="/t44c" element={<Navigate to="/t44c/about" replace />} />
         <Route path="/t44c/about" element={<T44CAbout />} />
+        <Route path="/t44c/systems" element={<T44CSystems />} />
+        <Route path="/t44c/systems/:tab" element={<T44CSystems />} />
         <Route path="/t44c/eps-limits" element={<T44CEPsLimits />} />
         <Route path="/t44c/eps-limits/:tab" element={<T44CEPsLimits />} />
         <Route path="/t44c/docs" element={<T44CDocs />} />

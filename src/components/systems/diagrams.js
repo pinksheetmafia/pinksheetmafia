@@ -12,3 +12,9 @@ export const DIAGRAMS = {
   obogs: lazy(() => import('./obogs/T6BObogsDiagram')),
   fuel: lazy(() => import('./fuel/T6BFuelDiagram')),
 };
+
+// The T-44C's, keyed by T44C_SYSTEM_TABS.
+export const T44C_DIAGRAMS = {
+  fuel: lazy(() => import('./t44cFuel/T44CFuelDiagram')),
+  elec: lazy(() => import('./t44cElec/T44CElecDiagram')),
+};

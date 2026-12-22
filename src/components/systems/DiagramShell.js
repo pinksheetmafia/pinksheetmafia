@@ -20,6 +20,9 @@ import { SIGNAL_KEYFRAMES } from './Notation';
 const C = THEME;
 const FONT = DIAGRAM_FONT;
 
+// Who the T-6B diagrams credit for their images and descriptions.
+const T6BDRIVER = 'T6BDRIVER.COM';
+
 const TABS = [
   { id: 'verbatim', label: 'NATOPS Intro' },
   { id: 'numbers',  label: 'Numbers'  },
@@ -56,13 +59,16 @@ const gridStyle = { display: 'grid', maxWidth: 'calc(50% - 4px)', minWidth: 0 };
  * fullPage  — { label, onClick }: the diagram is shown inside another one (the engine's
  *             links to the systems it drives). The header is then one centered button to
  *             the system's own page, in place of the briefing tabs and the sims.
+ * tabLabels — { [briefing tab id]: label } for an aircraft whose tabs are named otherwise
+ *             (the T-44C has annunciators, not an EICAS).
+ * attribution — the site credited under the header; null for a diagram that credits none.
  * children  — the schematic, plus anything diagram-specific above it (hyds's legend row).
  *             May be a function receiving `{ openBriefing }` for schematics that link into
  *             a briefing tab from inside the SVG — fuel's and obogs's EICAS annunciators
  *             open the EICAS tab when clicked. A plain-JSX child cannot do this: the diagram renders the
  *             shell, so it is the parent and cannot read a context the shell provides.
  */
-export default function DiagramShell({ briefing, sims = [], keyframes, fullPage, children }) {
+export default function DiagramShell({ briefing, sims = [], keyframes, fullPage, tabLabels, attribution = T6BDRIVER, children }) {
   const [briefingTab, setBriefingTab] = useState(null);
   // Stable identity so a memoized BriefingModal can bail out of the host diagram's
   // re-renders — fuel commits simulation state at 20 Hz behind an open modal.
@@ -116,7 +122,7 @@ export default function DiagramShell({ briefing, sims = [], keyframes, fullPage,
                     transition: 'all 0.15s',
                   }}
                 >
-                  {label}
+                  {tabLabels?.[id] ?? label}
                 </button>
               );
             })}
@@ -150,10 +156,12 @@ export default function DiagramShell({ briefing, sims = [], keyframes, fullPage,
         )}
 
         {/* ── Attribution ── */}
-        <div style={{ textAlign: 'center', margin: '6px 0', fontSize: 9, letterSpacing: '0.12em', color: C.muted }}>
-          IMAGES &amp; COMPONENT DESCRIPTIONS SOURCED FROM{' '}
-          <span style={{ color: C.text, fontWeight: 700, letterSpacing: '0.14em' }}>T6BDRIVER.COM</span>
-        </div>
+        {attribution && (
+          <div style={{ textAlign: 'center', margin: '6px 0', fontSize: 9, letterSpacing: '0.12em', color: C.muted }}>
+            IMAGES &amp; COMPONENT DESCRIPTIONS SOURCED FROM{' '}
+            <span style={{ color: C.text, fontWeight: 700, letterSpacing: '0.14em' }}>{attribution}</span>
+          </div>
+        )}
 
         {body}
 

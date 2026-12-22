@@ -28,6 +28,8 @@ function BriefingModal({
   const eicasColor = (type) => {
     if (type === 'warning')  return { bg: C.eicasWarningBg,  border: C.eicasWarningBorder,  label: C.eicasWarning };
     if (type === 'advisory') return { bg: C.eicasAdvisoryBg, border: C.eicasAdvisoryBorder, label: C.eicasAdvisory };
+    // A white light (the T-44C's AUX TEST): no status colour.
+    if (type === 'white')    return { bg: 'rgba(0,0,0,0.03)', border: C.stroke, label: C.text };
     return { bg: C.eicasCautionBg, border: C.eicasCautionBorder, label: C.eicasCaution };
   };
 
