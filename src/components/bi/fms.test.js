@@ -192,7 +192,7 @@ describe('in flight', () => {
     expect(flashed - seen).toBeLessThan(0.4);
     // The lead is the turn's radius times the tangent of half the course change.
     const turn = Math.abs(((bearing(at('CRP'), at('SKIDS')) - bearing(at('KNGP'), at('CRP')) + 540) % 360) - 180);
-    const lead = ((180 * 180) / (11.26 * Math.tan(15 * Math.PI / 180)) / 6076) * Math.tan((turn / 2) * Math.PI / 180);
+    const lead = ((180 * 180) / (11.26 * Math.tan(16 * Math.PI / 180)) / 6076) * Math.tan((turn / 2) * Math.PI / 180);
     expect(lead).toBeGreaterThan(0.05);
     expect(seen).toBeGreaterThan(lead - 0.15);
     expect(seen).toBeLessThan(lead + 0.25);

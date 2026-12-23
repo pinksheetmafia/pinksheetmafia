@@ -35,14 +35,14 @@ const EXEC_REMIND = 15; // seconds without a key before EXEC FPLN MOD (NATOPS Fi
 const RAIM_WAIT = 12; // seconds REQ PENDING shows (the trainer: about 12)
 const CLIMB_FT_PER_NM = 500; // ESTIMATE: a leg to an altitude is shown this long (the trainer: 0.8 NM to 500 ft)
 // A turn between legs. The avionics trainer began a 105 degree turn about 3 NM before the
-// waypoint, the waypoint's name flashing from about a quarter mile before that. ESTIMATE: the
-// bank that lead is planned at (the groundspeed was not noted) and the most lead.
-const TURN_BANK = 15;
+// waypoint, the waypoint's name flashing from about a quarter mile before that, at about 215 knots: the
+// lead of a turn planned at 16 degrees of bank. ESTIMATE: the most lead.
+const TURN_BANK = 16;
 const LEAD_MOST = 5;
 const TURN_ALERT = 0.25; // NM before the turn its waypoint begins to flash
 const VNAV_ANGLE = 3.0; // the trainer's default path angle
 const PRESELECT_WARN = 45; // seconds before the descent point (Fig. 20.3-43, CHECK PRESELECTOR)
-// Full scale (two dots) of the lateral deviation, NM. ESTIMATE: the usual RNAV scaling.
+// Full scale (two dots) of the lateral deviation, NM (as the avionics trainer scales it).
 const SCALE = { enroute: 5, terminal: 1, approach: 0.3 };
 const TERMINAL_NM = 30;
 
