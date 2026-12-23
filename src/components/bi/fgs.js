@@ -56,6 +56,9 @@ const DOT_LEAD = 6; // seconds ahead the needle is read, from how fast it moves 
 const DOT_RATE_LAG = 1; // seconds its rate is smoothed over
 const TRIM_MOST = 15;
 const CAPTURE_DOTS = 2.4; // the needle off the peg
+// A VOR or the FMS captures by a dot and a half of deflection, whatever the distance (the
+// avionics trainer: at 18 DME the VOR captured at 1.3 dots with the FMS, over 2 dots, still armed).
+const CAPTURE_AT = 1.5;
 const ROLL_IN = 3; // seconds the roll into the capture turn takes
 const GS_FT_GAIN = 5; // fpm a foot off the glidepath
 const GS_TRIM = 0.6; // fpm a foot-second
@@ -232,9 +235,11 @@ const usableNav = (nav) => nav && !nav.invalid && nav.dots != null;
 function navCaptures(nav, s, limit, drift) {
   // NATOPS 20.5.1.1.1 d: armed, the system flies heading select until the capture; on the FMS
   // the FMC determines the capture point, otherwise it is an all angle adaptive capture.
-  // ESTIMATE: the FMC's point is taken as the same lead turn, in miles off the leg, at any
-  // distance from it; a leg begun at the aircraft (a direct-to) captures at once.
-  if (!nav.fms && Math.abs(nav.dots) > CAPTURE_DOTS) return false;
+  // A VOR or the FMS captures at CAPTURE_AT dots, or sooner where the turn needs more room
+  // (ESTIMATE: the lead turn, in miles off the leg); a leg begun at the aircraft (a direct-to)
+  // captures at once. A localizer captures on the lead turn alone.
+  if (!nav.loc && Math.abs(nav.dots) <= CAPTURE_AT) return true;
+  if (Math.abs(nav.dots) > (nav.fms ? 1.99 : CAPTURE_DOTS)) return false;
   const off = Math.abs(nav.xtk);
   if (off < 0.05) return true;
   // Toward the course: the track turned from it the way the needle lies.

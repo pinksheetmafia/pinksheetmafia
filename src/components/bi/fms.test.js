@@ -182,10 +182,17 @@ describe('in flight', () => {
   test('a turn is begun before its waypoint', () => {
     const st = loaded();
     let seen = null;
-    fly(st, air({ x: at('KNGP').x + 2, y: at('KNGP').y - 2 }, 320), 900, (s, c) => { if (!seen && s.act.legs[0].id === 'CRP') seen = distance(c.ac, at('CRP')); });
+    let flashed = null;
+    fly(st, air({ x: at('KNGP').x + 2, y: at('KNGP').y - 2 }, 320), 900, (s, c) => {
+      if (!flashed && s.act.legs[1].id === 'CRP' && fmsNav(s, c).alert) flashed = distance(c.ac, at('CRP'));
+      if (!seen && s.act.legs[0].id === 'CRP') seen = distance(c.ac, at('CRP'));
+    });
+    // The waypoint's name flashes from a quarter mile before the turn.
+    expect(flashed - seen).toBeGreaterThan(0.15);
+    expect(flashed - seen).toBeLessThan(0.4);
     // The lead is the turn's radius times the tangent of half the course change.
     const turn = Math.abs(((bearing(at('CRP'), at('SKIDS')) - bearing(at('KNGP'), at('CRP')) + 540) % 360) - 180);
-    const lead = ((180 * 180) / (11.26 * Math.tan(25 * Math.PI / 180)) / 6076) * Math.tan((turn / 2) * Math.PI / 180);
+    const lead = ((180 * 180) / (11.26 * Math.tan(15 * Math.PI / 180)) / 6076) * Math.tan((turn / 2) * Math.PI / 180);
     expect(lead).toBeGreaterThan(0.05);
     expect(seen).toBeGreaterThan(lead - 0.15);
     expect(seen).toBeLessThan(lead + 0.25);
@@ -366,6 +373,19 @@ describe('the second flight plan and the RNAV 13 at KCRP, as the recording', () 
 
 describe('other pages', () => {
   const ctx = air({ x: at('CRP').x, y: at('CRP').y - 5 }, 355);
+  test('MFD MENU has two pages, MFD ADV a page of its own and MFD DATA is not active', () => {
+    let st = press(loaded(), ctx, 'MFDMENU');
+    expect(screen(st, ctx)[0]).toBe('LEFT DISPLAY MENU 1/2');
+    expect(screen(st, ctx)[2]).toBe('NEAREST APTS||ETA');
+    st = press(st, ctx, 'NEXT');
+    expect(screen(st, ctx).filter((_, i) => i % 2 === 0 && i > 0).slice(0, 4)).toEqual(['NDBS||', 'RNG: ALT SEL||', 'LRN POS||', 'ALTN FPLN||']);
+    st = fmsKey(press(loaded(), ctx, 'LEGS'), 'MFDADV', ctx);
+    expect(screen(st, ctx)[0].trim()).toBe('LEFT DISPLAY ADVANCE');
+    expect(screen(st, ctx).join(' ')).toContain('FUNCTION NOT AVAILABLE');
+    st = fmsKey(st, 'MFDADV', ctx);
+    expect(st.page.id).toBe('LEGS');
+    expect(fmsRead(fmsKey(st, 'MFDDATA', ctx), ctx).scratch).toBe('KEY NOT ACTIVE');
+  });
   test('INDEX leads to each page and back', () => {
     const st = press(loaded(), ctx, 'IDX');
     expect(screen(st, ctx).filter((_, i) => i % 2 === 0 && i > 0).slice(0, 6)).toEqual([
@@ -399,7 +419,7 @@ describe('other pages', () => {
     expect(st.out).toEqual([{ type: 'nav1', freq: '115.50' }]);
   });
   test('every page draws within the screen', () => {
-    const pages = ['STATUS', 'POSINIT', 'INDEX', 'FPLN', 'LEGS', 'DIR', 'DEPARR', 'HOLD', 'HOLDLIST', 'PROG', 'GPSCTL', 'GPSPOS', 'FIX', 'PERF', 'PERFINIT', 'VNAVSETUP', 'FUELMGMT', 'FLTLOG', 'MSG', 'TUNE', 'DISPLAY', 'DATABASE', 'DEFAULTS', 'VORDME', 'ARRDATA', 'PILOTROUTES', 'SELECTWPT'];
+    const pages = ['STATUS', 'POSINIT', 'INDEX', 'FPLN', 'LEGS', 'DIR', 'DEPARR', 'HOLD', 'HOLDLIST', 'PROG', 'GPSCTL', 'GPSPOS', 'FIX', 'PERF', 'PERFINIT', 'VNAVSETUP', 'FUELMGMT', 'FLTLOG', 'MSG', 'TUNE', 'DISPLAY', 'DATABASE', 'DEFAULTS', 'VORDME', 'ARRDATA', 'PILOTROUTES', 'SELECTWPT', 'DISPLAYADV'];
     pages.forEach((id) => {
       [1, 2, 3].forEach((n) => {
         const v = fmsRead({ ...loaded(), page: { id, n, which: 'act', icao: 'KSAT' } }, ctx);

@@ -178,6 +178,18 @@ describe('NAV and APPR', () => {
     expect(Math.abs(navFor(out.s).dots)).toBeLessThan(0.3);
     expect(out.st.gsArm).toBe(false);
   });
+  it('captures a VOR by a dot and a half, however far from the station', () => {
+    const av = avInit();
+    const navFor = navOf(av, 180, { frame: CRP_FRAME });
+    // 18 NM south of CRP, heading 210 to cut R-180 at about 30 degrees: 2 dots off it, then 1.4 (the frame is some 6 degrees off the station's north).
+    const at = (deg) => s0({ x: 18 * Math.tan(deg * Math.PI / 180), y: -18, hdg: 210, alt: 2000 });
+    const armed = (a) => fgsStep(fgsPress(fgsPress(fgsPress(fgsInit(), 'HDG', a), 'AP', a), 'NAV', a, 0, 2000, navFor(a)), a, { ...bugs({ hdg: 210, alt: 2000 }), nav: navFor(a) }, false, 0.1);
+    expect(armed(at(4)).nav.cap).toBeFalsy();
+    const st = armed(at(1));
+    expect(st.nav.cap).toBeTruthy();
+    const out = flyNav(st, at(1), bugs({ hdg: 210, alt: 2000 }), navFor, 400);
+    expect(Math.abs(navFor(out.s).dots)).toBeLessThan(0.3);
+  });
   it('drops NAV when the source or its frequency changes', () => {
     const navFor = navOf(ilsAv, 132);
     const a = start(1600);

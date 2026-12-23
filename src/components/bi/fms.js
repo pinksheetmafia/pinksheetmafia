@@ -34,8 +34,12 @@ const HOLD_TIME = 1.0; // minutes, the trainer's default
 const EXEC_REMIND = 15; // seconds without a key before EXEC FPLN MOD (NATOPS Fig. 20.3-43)
 const RAIM_WAIT = 12; // seconds REQ PENDING shows (the trainer: about 12)
 const CLIMB_FT_PER_NM = 500; // ESTIMATE: a leg to an altitude is shown this long (the trainer: 0.8 NM to 500 ft)
-const TURN_BANK = 25; // ESTIMATE: the bank a turn between legs is planned at
-const LEAD_MOST = 2.5; // ESTIMATE: NM, the most a turn is begun before its waypoint
+// A turn between legs. The avionics trainer began a 105 degree turn about 3 NM before the
+// waypoint, the waypoint's name flashing from about a quarter mile before that. ESTIMATE: the
+// bank that lead is planned at (the groundspeed was not noted) and the most lead.
+const TURN_BANK = 15;
+const LEAD_MOST = 5;
+const TURN_ALERT = 0.25; // NM before the turn its waypoint begins to flash
 const VNAV_ANGLE = 3.0; // the trainer's default path angle
 const PRESELECT_WARN = 45; // seconds before the descent point (Fig. 20.3-43, CHECK PRESELECTOR)
 // Full scale (two dots) of the lateral deviation, NM. ESTIMATE: the usual RNAV scaling.
@@ -83,7 +87,7 @@ export const fmsInit = ({ cold = false, date = new Date(), utc = utcNow(date) } 
   hold: null, exitHold: false, ga: false, holdPrompt: false,
   perf: { bow: 7960, pax: 0, cargo: 0, fuel: null, crzAlt: null }, vnav: { angle: VNAV_ANGLE, enabled: true },
   raim: null, fix: null, dbIdent: null,
-  display: { apts: false, hi: false, lo: false, inters: false, term: false, eta: false, speed: false, altitude: true, missed: true, window: 'OFF', side: 'L' },
+  display: { nearest: true, ndbs: false, rngAlt: true, lrn: false, altn: false, apts: false, hi: false, lo: false, inters: false, term: false, eta: false, speed: false, altitude: true, missed: true, window: 'OFF', side: 'L' },
   com1: { active: '118.00', other: '118.00', label: 'PRESET' }, atc: '1200', out: [],
   wasPath: false, warned: null,
 });
@@ -404,6 +408,16 @@ function activeOf(st, ctx) {
 const alongTo = (ac, b, crs) => { const u = unitOf(crs); return (b.x - ac.x) * u.x + (b.y - ac.y) * u.y; };
 const offCourse = (ac, b, crs) => { const u = unitOf(crs); return (b.x - ac.x) * u.y - (b.y - ac.y) * u.x; };
 
+// How far before its waypoint the turn onto the next leg begins (0: the waypoint is flown over).
+function leadOf(st, ctx, act) {
+  const { legs } = st.act;
+  const to = legs[1]; const next = legs[2]; const { P } = act;
+  const flyOver = !next || next.t === 'disc' || next.t === 'hold' || next.t === 'alt' || to.t === 'rwy' || next.df;
+  if (flyOver || !P[2]) return 0;
+  const turn = Math.min(120, Math.abs(angleDiff(bearing(P[1], P[2]), act.crs)));
+  return Math.min(LEAD_MOST, turnRadius(Math.max(ctx.gs || 0, 100)) * Math.tan((turn / 2) * RAD));
+}
+
 function scaleOf(st, ctx, to) {
   if (to.seg === 'appr' || to.t === 'rwy') return SCALE.approach;
   const { act } = st;
@@ -433,7 +447,11 @@ export function fmsNav(st, ctx) {
     dist = act.hold ? distance(ctx.ac, act.P[1]) : distance(ctx.ac, line.b);
   }
   const scale = scaleOf(st, ctx, act.to);
+  // The waypoint's name flashes as the turn onto the next leg comes up.
+  const lead = act.hold || act.to.t === 'alt' ? 0 : leadOf(st, ctx, act);
+  const alert = lead > 0 && !st.inhibit && alongTo(ctx.ac, act.b, act.crs) <= lead + TURN_ALERT;
   const nav = {
+    alert,
     ...base, crs: norm360(crs), xtk, bank, dots: Math.max(-2, Math.min(2, (xtk / scale) * 2)), to: true, scale,
     ident: act.to.id, dist, range: null, brg: act.P[1] ? bearing(ctx.ac, act.P[1]) : null,
   };
@@ -543,12 +561,7 @@ export function fmsStep(st, ctx, dt) {
     } else if (act) {
       const left = alongTo(ctx.ac, act.b, act.crs);
       const next = legs[2];
-      const flyOver = !next || next.t === 'disc' || next.t === 'hold' || next.t === 'alt' || to.t === 'rwy' || next.df;
-      let lead = 0;
-      if (!flyOver && P[2]) {
-        const turn = Math.min(120, Math.abs(angleDiff(bearing(P[1], P[2]), act.crs)));
-        lead = Math.min(LEAD_MOST, turnRadius(Math.max(ctx.gs || 0, 100)) * Math.tan((turn / 2) * RAD));
-      }
+      const lead = leadOf(n, ctx, act);
       // The runway is not left for the missed approach until the go-around.
       const held = to.t === 'rwy' && next && next.seg === 'missed' && !n.ga;
       if (left <= lead && legs.length > 2 && !held) n = sequence(n, ctx);
@@ -626,7 +639,13 @@ export function fmsKey(st0, key, ctx) {
     return { ...st, page: { ...st.page, n } };
   }
   if (key === 'DEPARR') return openDepArr(st, ctx);
-  if (key === 'MFDADV' || key === 'MFDDATA') return st; // ESTIMATE: not modelled (no figure, no recording)
+  // MFD ADV and MFD DATA as the avionics trainer answers them: a page saying the function is
+  // not available, left by the same key, and KEY NOT ACTIVE in the scratchpad.
+  if (key === 'MFDDATA') return bad(st, 'KEY NOT ACTIVE');
+  if (key === 'MFDADV') {
+    if (st.page.id === 'DISPLAYADV') return { ...st, page: st.back || { id: 'LEGS', n: 1, which: 'act' }, back: null };
+    return { ...st, back: st.page, page: { id: 'DISPLAYADV', n: 1 } };
+  }
   if (FN_PAGES[key]) return { ...go(st, FN_PAGES[key], { which: 'act' }), holdPrompt: false };
   if (LSK.test(key)) {
     const page = PAGES[st.page.id];
@@ -1667,30 +1686,50 @@ PAGES.TUNE = {
 
 // LEFT DISPLAY MENU (the trainer, MFD MENU): what the map shows.
 const DISPLAY_ITEMS = [
-  [['NEAREST APTS', 'apts'], ['HI NAVAIDS', 'hi'], ['LO NAVAIDS', 'lo'], ['INTERS', 'inters'], ['TERM WPTS', 'term']],
+  [['NEAREST APTS', 'nearest'], ['HI NAVAIDS', 'hi'], ['LO NAVAIDS', 'lo'], ['INTERS', 'inters'], ['TERM WPTS', 'term']],
   [['ETA', 'eta'], ['SPEED', 'speed'], ['ALTITUDE', 'altitude'], ['APTS', 'apts'], ['MISS APPR', 'missed']],
 ];
+const DISPLAY_MORE = [['NDBS', 'ndbs'], ['RNG: ALT SEL', 'rngAlt'], ['LRN POS', 'lrn'], ['ALTN FPLN', 'altn']];
 PAGES.DISPLAY = {
   view: (st) => {
     const d = st.display;
+    const side = { R: 'SIDE ', r: [['L', d.side === 'L' ? 'g' : 'w'], ['/R>', d.side === 'R' ? 'g' : 'w']] };
+    const title = cy(`${d.side === 'L' ? 'LEFT' : 'RIGHT'} DISPLAY MENU`);
+    if (st.page.n === 2) {
+      const rows = DISPLAY_MORE.map(([name, k], i) => ({ C: i === 0 ? cy('MAP DISPLAY') : undefined, l: [[name, d[k] ? 'g' : 'w']] }));
+      return { title, rows: [...rows, {}, side] };
+    }
     const rows = [0, 1, 2, 3, 4].map((k) => ({
       C: k === 0 ? cy('MAP DISPLAY') : undefined,
       l: [[DISPLAY_ITEMS[0][k][0], d[DISPLAY_ITEMS[0][k][1]] ? 'g' : 'w']],
       r: [[DISPLAY_ITEMS[1][k][0], d[DISPLAY_ITEMS[1][k][1]] ? 'g' : 'w']],
     }));
-    rows.push({ L: ' WINDOW', R: 'SIDE ', l: ['OFF', 'ON', 'VNAV'].flatMap((w, i) => [[(i ? '/' : '') + w, d.window === w ? 'g' : 'w']]), r: [['L', d.side === 'L' ? 'g' : 'w'], ['/R', d.side === 'R' ? 'g' : 'w']] });
-    return { title: cy(`${d.side === 'L' ? 'LEFT' : 'RIGHT'} DISPLAY MENU`), rows };
+    rows.push({ L: ' WINDOW', ...side, l: ['OFF', 'ON', 'VNAV'].flatMap((w, i) => [[(i ? '/' : '') + w, d.window === w ? 'g' : 'w']]) });
+    return { title, rows };
   },
   lsk: (st, side, n) => {
     const d = st.display;
     if (n === 6) {
       if (side === 'R') return { ...st, display: { ...d, side: d.side === 'L' ? 'R' : 'L' } };
+      if (st.page.n === 2) return st;
       const order = ['OFF', 'ON', 'VNAV'];
       return { ...st, display: { ...d, window: order[(order.indexOf(d.window) + 1) % 3] } };
+    }
+    if (st.page.n === 2) {
+      const more = side === 'L' && DISPLAY_MORE[n - 1];
+      return more ? { ...st, display: { ...d, [more[1]]: !d[more[1]] } } : st;
     }
     const k = DISPLAY_ITEMS[side === 'L' ? 0 : 1][n - 1][1];
     return { ...st, display: { ...d, [k]: !d[k] } };
   },
+};
+// LEFT DISPLAY ADVANCE (the trainer, MFD ADV).
+PAGES.DISPLAYADV = {
+  view: (st) => ({
+    title: cy(`${st.display.side === 'L' ? 'LEFT' : 'RIGHT'} DISPLAY ADVANCE`),
+    rows: [{}, {}, { c: cy('FUNCTION NOT AVAILABLE') }, { c: cy('PRESS MFD ADV KEY') }, { C: cy('TO RETURN TO PREV PAGE') }, {}],
+  }),
+  lsk: (st) => st,
 };
 
 // DATA BASE (Fig. 20.3-30): an ident's place.

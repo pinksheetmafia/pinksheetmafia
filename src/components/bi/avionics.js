@@ -177,8 +177,8 @@ export function avReduce(st, a) {
   }
 }
 
-// The map's ranges, NM at the arc (ESTIMATE: the trainer shows 10; the others are the usual steps).
-export const RANGES = [5, 10, 25, 50, 100, 200];
+// The ranges, NM at the arc, as the avionics trainer's RANGE knob steps them.
+export const RANGES = [5, 10, 25, 50, 100, 200, 300];
 
 // What a NAV source is called on the PFD: VOR or LOC by what its radio is tuned to.
 export const navName = (st, id) => {

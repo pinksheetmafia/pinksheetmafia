@@ -409,11 +409,22 @@ const STAR = 'M0 -9L2.5 -2.5L9 0L2.5 2.5L0 9L-2.5 2.5L-9 0L-2.5 -2.5Z';
 const NAVAID = 'M-7 0L-3.5 -6H3.5L7 0L3.5 6H-3.5Z';
 // The aircraft on the map: a plan view in outline, broader than the compass formats' line symbol.
 const MAP_AIRCRAFT = 'M0 -24C3 -24 4.5 -18 4.5 -12V-5L24 6V11L4.5 6V15L11 20V24L0 21L-11 24V20L-4.5 15V6L-24 11V6L-4.5 -5V-12C-4.5 -18 -3 -24 0 -24Z';
-function RouteMap({ route, places, s, range }) {
+function RouteMap({ route, places, s, range, plain = false }) {
   const k = RA / range;
   const xy = (p) => [(p.x - s.x) * k, -(p.y - s.y) * k];
   const near = (p) => Math.hypot(p.x - s.x, p.y - s.y) < range * 1.6;
   const onPlan = new Set(route ? route.points.map((p) => p.id) : []);
+  // Off the FMS the arc shows the airports about it as small white circles, and no plan.
+  if (plain) {
+    return (
+      <g fill="none" stroke={W} strokeWidth={2}>
+        {(places || []).filter((p) => p.kind === 'apt' && near(p.at)).map((p) => {
+          const [x, y] = xy(p.at);
+          return <circle key={p.id} cx={x.toFixed(1)} cy={y.toFixed(1)} r={4} />;
+        })}
+      </g>
+    );
+  }
   return (
     <g>
       {(places || []).filter((p) => near(p.at) && !onPlan.has(p.id)).map((p) => {
@@ -624,6 +635,9 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
   // The map is the arc with the flight plan in it, where the page has the FMS.
   const map = !!av && av.format === 'map';
   const arc = map || (!!av && av.format === 'arc');
+  // The arc has a range, a ring at half of it and the airports about it, FMS or not (the
+  // avionics trainer), on a page with the RANGE knob.
+  const ranged = arc && !!av.fms;
   const fmsNav = !!nav && !!nav.fms;
   const vdev = nav && (nav.gs !== undefined ? nav.gs : nav.vdev);
   const cr = arc ? RA : R;
@@ -709,6 +723,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
           {onSlew && <circle r={cr} fill="transparent" />}
           {!arc && ROSE}
           {map && <RouteMap route={route} places={places} s={s} range={av.range} />}
+          {ranged && !map && <RouteMap plain places={places} s={s} range={av.range} />}
           <CardHints under hints={hints} arcLo={arcLo} r={cr} arcInside />
           {brgs.map((b, n) => b && <BearingPointer key={n} n={n} bearing={b.bearing} r={cr} />)}
           {map ? null : nav && !nav.invalid ? <CoursePointer nav={nav} r={cr} /> : <path d={courseOf(cr)} transform={`rotate(${nav ? nav.crs : course})`} fill="none" stroke={GREEN} strokeWidth={3} />}
@@ -718,7 +733,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
         {/* The drift angle pointer: under the lubber line with no drift. */}
         {!arc && <circle cy={-cr + 8} r={6} transform={`rotate(${drift})`} fill="none" stroke={GREEN} strokeWidth={2} />}
         {map ? <path d={MAP_AIRCRAFT} transform="scale(0.85)" fill="#000" stroke={W} strokeWidth={2.5} strokeLinejoin="round" /> : <path d="M0 -22V20M-22 4L0 -6L22 4M-9 18L0 13L9 18" stroke={W} strokeWidth={3} fill="none" />}
-        {map && (
+        {ranged && (
           <g>
             <circle r={RA / 2} fill="none" stroke={W} strokeWidth={1.5} />
             <text x={-RA / 2 - 6} y={-4} className="bi-pfd-s" textAnchor="end">{av.range / 2}</text>
@@ -741,7 +756,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
           </g>
         </g>
       )}
-      {map && <text x={300 - RA * Math.sin(ARC_HALF * RAD) - 18} y={AY - RA * Math.cos(ARC_HALF * RAD) + 22} className="bi-pfd-s" textAnchor="end">{av.range}</text>}
+      {ranged && <text x={300 - RA * Math.sin(ARC_HALF * RAD) - 18} y={AY - RA * Math.cos(ARC_HALF * RAD) + 22} className="bi-pfd-s" textAnchor="end">{av.range}</text>}
       {hdgShown && hdgBug != null && (
         <text x={300 - (cr + 16) * Math.SQRT1_2} y={ADI_FOOT + 18} className="bi-pfd-m" textAnchor="middle" fill={CYAN}>{`HDG ${fmt3(hdgBug)}`}</text>
       )}
@@ -781,7 +796,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
         <g>
           <text x={14} y={414} className="bi-pfd-l" dominantBaseline="central" fill={GREEN}>{nav.source}<tspan className="bi-pfd-m" dx={10}>{nav.freq}</tspan></text>
           <text x={14} y={438} className="bi-pfd-s" fill={GREEN}>{`${fmsNav ? 'DTK' : 'CRS'} ${fmt3(nav.crs)}`}</text>
-          <text x={14} y={454} className="bi-pfd-s" fill={GREEN}>{nav.ident}</text>
+          <text x={14} y={454} className={`bi-pfd-s${nav.alert ? ' bi-pfd-flash' : ''}`} fill={nav.alert ? YELLOW : GREEN}>{nav.ident}</text>
           {nav.dist != null && <text x={14} y={470} className="bi-pfd-s" fill={GREEN}>{`${nav.dist.toFixed(1)}NM`}</text>}
           {/* The leads' figures in the hint yellow, under the distance they are read against. */}
           {hints.leadDme != null && !menu && (
