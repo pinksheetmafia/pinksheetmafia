@@ -5,7 +5,7 @@ import { PILOT_ROUTES, routeTokens } from './fmsRoutes';
 import CODED from './codedPlans.json';
 import { bearing, distance } from '../inav/inavModel';
 
-// A fixed day, so the data bases' quarters and the clock are the same on every run.
+// A fixed day, so the data bases' cycles and the clock are the same on every run.
 const DAY = new Date(2026, 11, 21, 5, 0, 0);
 
 const f = frameOf('KNGP');
@@ -76,7 +76,10 @@ describe('preflight, as the Before Takeoff recording', () => {
     expect(fmsRead(press(st, ctx, 'L2'), ctx).scratch).toBe('INVALID ENTRY');
     st = press(st, ctx, 'L3', 'L2');
     expect(fmsRead(st, ctx).rows[1].l[0].c).toBe('w');
-    expect(text(fmsRead(st, ctx).rows[1].l)).toBe('01OCT26 31DEC26');
+    expect(text(fmsRead(st, ctx).rows[1].l)).toBe('26NOV26 23DEC26');
+    // The cycles are the trainer's: 28 days, one of them 25DEC25 to 21JAN26.
+    const then = fmsInit({ cold: true, date: new Date(2025, 11, 30) }).dates;
+    expect([then.old, then.current]).toEqual(['27NOV25 24DEC25', '25DEC25 21JAN26']);
   });
   test('POS INIT: the position is set to the GPS', () => {
     st = press(st, ctx, 'R6');

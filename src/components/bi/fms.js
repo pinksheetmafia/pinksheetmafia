@@ -52,24 +52,26 @@ const wpLeg = (r, extra) => ({ t: 'wp', id: r.id, lat: r.lat, lon: r.lon, via: '
 const positioned = (g) => g && g.lat != null;
 const fixId = (g) => (g.t === 'hold' ? null : g.id);
 
-// The data bases are calendar quarters by the device's date: as the unit is found, the quarter
-// before is the active one (out of date, yellow) and this quarter the second, to be swapped in on
-// STATUS. `date` is the day (the device's by default), `utc` the clock's start in seconds.
+// The data bases are 28-day cycles, as the FMS trainer's (27NOV25 24DEC25, then 25DEC25 21JAN26),
+// by the device's date: as the unit is found, the cycle before is the active one (out of date,
+// yellow) and this cycle the second, to be swapped in on STATUS. `date` is the day (the device's
+// by default), `utc` the clock's start in seconds.
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const two = (n) => String(n).padStart(2, '0');
 const dayText = (d) => `${two(d.getDate())}${MONTHS[d.getMonth()]}${two(d.getFullYear() % 100)}`;
-function quarterText(year, q) {
-  const y = year + Math.floor(q / 4);
-  const k = ((q % 4) + 4) % 4;
-  return `${dayText(new Date(y, k * 3, 1))} ${dayText(new Date(y, k * 3 + 3, 0))}`;
+const CYCLE_DAYS = 28;
+const CYCLE_FROM = Date.UTC(2025, 10, 27);
+function cycleText(n) {
+  const day = (k) => { const d = new Date(CYCLE_FROM + k * 86400000); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); };
+  return `${dayText(day(n * CYCLE_DAYS))} ${dayText(day((n + 1) * CYCLE_DAYS - 1))}`;
 }
 function datesOf(date) {
-  const q = Math.floor(date.getMonth() / 3);
+  const n = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - CYCLE_FROM) / (CYCLE_DAYS * 86400000));
   return {
     today: dayText(date),
     slashed: `${two(date.getMonth() + 1)}/${two(date.getDate())}/${two(date.getFullYear() % 100)}`,
-    current: quarterText(date.getFullYear(), q),
-    old: quarterText(date.getFullYear(), q - 1),
+    current: cycleText(n),
+    old: cycleText(n - 1),
   };
 }
 const utcNow = (d) => d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds();
