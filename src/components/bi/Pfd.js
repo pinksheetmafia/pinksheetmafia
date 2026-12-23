@@ -400,7 +400,8 @@ const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).p
 // The map format with the FMS (the avionics trainer's PFD): the flight plan drawn to scale about
 // the aircraft, heading up, inside the arc; `range` NM at the arc and a ring at half of it. The
 // active leg, the TO waypoint and its name are green; the other legs and waypoints white; the
-// missed approach, the holds and a modification not yet executed dashed. Under the plan, every
+// missed approach (its hold too) cyan until it is flown; a hold white, green once it is the
+// active leg; a modification not yet executed dashed white (the avionics trainer). Under the plan, every
 // airport of the data base is a magenta circle and every navaid a cyan one, each with its ident
 // (`places`, fmsDb's mapPlaces), but one that is a waypoint of the plan. The second flight plan
 // is dashed cyan under the active one (ESTIMATE: from memory of the aircraft, no recording). `route` is fms.js
@@ -454,9 +455,9 @@ function RouteMap({ route, places, s, range, plain = false }) {
           key={n}
           points={l.pts.map((p) => xy(p).map((v) => v.toFixed(1)).join(',')).join(' ')}
           fill="none"
-          stroke={l.kind === 'active' && !l.mod ? GREEN : W}
+          stroke={l.mod ? W : l.kind === 'active' ? GREEN : l.kind === 'missed' ? CYAN : W}
           strokeWidth={2}
-          strokeDasharray={l.kind === 'missed' || l.kind === 'hold' || l.mod ? '7 5' : undefined}
+          strokeDasharray={l.mod ? '7 5' : undefined}
         />
       ))}
       {/* A FIX INFO fix, cyan: a small circle round the reference, a dashed line to a small
@@ -796,7 +797,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
         <g>
           <text x={14} y={414} className="bi-pfd-l" dominantBaseline="central" fill={GREEN}>{nav.source}<tspan className="bi-pfd-m" dx={10}>{nav.freq}</tspan></text>
           <text x={14} y={438} className="bi-pfd-s" fill={GREEN}>{`${fmsNav ? 'DTK' : 'CRS'} ${fmt3(nav.crs)}`}</text>
-          <text x={14} y={454} className={`bi-pfd-s${nav.alert ? ' bi-pfd-flash' : ''}`} fill={nav.alert ? YELLOW : GREEN}>{nav.ident}</text>
+          <text x={14} y={454} className={`bi-pfd-s${nav.alert ? ' bi-pfd-flash' : ''}`} fill={GREEN}>{nav.ident}</text>
           {nav.dist != null && <text x={14} y={470} className="bi-pfd-s" fill={GREEN}>{`${nav.dist.toFixed(1)}NM`}</text>}
           {/* The leads' figures in the hint yellow, under the distance they are read against. */}
           {hints.leadDme != null && !menu && (

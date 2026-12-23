@@ -266,7 +266,7 @@ describe('holds', () => {
     expect(s[4]).toMatch(/\|\|175$/);
     expect(s[6]).toMatch(/^\d{3}°\/R TURN/);
     expect(s[8]).toMatch(/^1\.0 MIN/);
-    expect(s[10]).toMatch(/^3\.0 NM/);
+    expect(s[10]).toMatch(/^2\.9 NM/);
     expect(ids(st, 'mod').slice(0, 3)).toEqual(['RW13R', 'CRP', 'HOLD CRP']);
     st = press(st, ctx, '090/L', 'L3');
     expect(screen(st, ctx)[6]).toMatch(/^090°\/L TURN/);

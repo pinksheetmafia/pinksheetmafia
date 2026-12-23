@@ -947,7 +947,7 @@ PAGES.LEGS = {
     let left = which === 'sec' ? '<SEC FPLN' : ctx.onGround ? '<RWY UPDATE' : '';
     if (which === 'act' && !st.mod && plan.legs.some((g, i) => i >= 1 && i <= 2 && g.t === 'hold')) left = st.exitHold ? '<CANCEL EXIT' : '<EXIT HOLD';
     if (which === 'act' && st.mod) left = '<CANCEL MOD';
-    let tail = { L: DASH, l: left, r: 'LEG WIND>' };
+    let tail = { L: which === 'act' && !st.mod && st.exitHold ? `${DASH.slice(0, 7)} EXIT SEL ${DASH.slice(0, 7)}` : DASH, l: left, r: 'LEG WIND>' };
     if (st.holdPrompt) tail = { L: [['-------- HOLD AT -------', 'c']], l: BOXES, r: 'LEG WIND>' };
     else if (which === 'act' && st.mod && st.mod.direct) {
       const v = st.mod.intc != null ? st.mod.intc : st.mod.intcDefault;
@@ -1223,7 +1223,8 @@ PAGES.HOLD = {
     const into = x.i <= 2 && !ctx.onGround ? (ctx.track == null ? ctx.ac.hdg : ctx.track) : courseInto(ctx.f, plan.legs, x.i - 1);
     const kind = entryKind(h.inbound, h.right, into == null ? h.inbound : into);
     const gs = Math.max(ctx.onGround ? 0 : ctx.gs || 0, 120);
-    const len = holdLen(h, gs);
+    // The leg's length is shown for the holding speed (the trainer: 2.8 to 3.2 NM a minute at 175).
+    const len = holdLen(h, HOLD_KIAS);
     const P = placesOf(ctx.f, plan.legs);
     const eta = !ctx.onGround && x.i <= 2 && P[x.i] ? clockOf(st.utc0 + ctx.ac.t + (distance(ctx.ac, P[x.i]) / gs) * 3600) : '--:--';
     return { title: titleOf(st, 'FPLN HOLD', which), rows: [
@@ -1861,12 +1862,12 @@ export function fmsRoute(st, ctx) {
       if (!P[i]) return;
       if (g.t !== 'dir' && g.t !== 'hold' && !(mod && points.some((p) => p.id === g.id && same(p.at, P[i])))) points.push({ id: g.id, at: P[i], to: i === 1 && !mod, kind: g.t, alt: g.alt });
       const a = prevPlace(plan.legs, P, i);
-      if (a && g.t !== 'hold' && !(mod && lines.some((l) => l.pts.length === 2 && same(l.pts[0], a) && same(l.pts[1], P[i])))) lines.push({ pts: [a, P[i]], kind: g.seg === 'missed' ? 'missed' : i === 1 ? 'active' : 'leg', mod });
+      if (a && g.t !== 'hold' && !(mod && lines.some((l) => l.pts.length === 2 && same(l.pts[0], a) && same(l.pts[1], P[i])))) lines.push({ pts: [a, P[i]], kind: i === 1 ? 'active' : g.seg === 'missed' && !st.ga ? 'missed' : 'leg', mod });
       if (g.t === 'hold' && !(mod && st.act.legs.some((x) => x.t === 'hold' && x.id === g.id))) {
         const gs = Math.max(ctx.gs || 0, 120);
         const r = gs / 3600 / (3 * RAD);
         const path = st.hold && i === 1 && !mod ? st.hold.path.slice(st.hold.lapAt) : holdPath(P[i], g.hold, 'direct', r, holdLen(g.hold, gs)).lap;
-        lines.push({ pts: path.flatMap((e) => (e.k === 'arc' ? arcPts(e) : [e.a, e.b])), kind: g.seg === 'missed' ? 'missed' : 'hold', mod });
+        lines.push({ pts: path.flatMap((e) => (e.k === 'arc' ? arcPts(e) : [e.a, e.b])), kind: i === 1 && !mod ? 'active' : g.seg === 'missed' && !st.ga ? 'missed' : 'hold', mod });
       }
     });
   };
