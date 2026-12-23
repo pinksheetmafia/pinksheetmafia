@@ -118,10 +118,13 @@ function courseInto(f, legs, i) {
 const turnRadius = (gs) => (gs * gs) / (11.26 * Math.tan(TURN_BANK * RAD)) / FT_PER_NM;
 
 // The holding entry for an aircraft reaching the fix on `trk` (AIM Fig 5-3-4), as inavModel's.
+const ENTRY_BUFFER = 10; // ESTIMATE: about 10 degrees
 export function entryKind(inbound, right, trk) {
   let a = angleDiff(trk, inbound) * (right ? 1 : -1);
   if (a === -180) a = 180;
-  return a > 110 ? 'teardrop' : a <= -70 ? 'parallel' : 'direct';
+  // Within ENTRY_BUFFER of a line the teardrop is preferred (the avionics trainer: teardrop 6
+  // degrees onto the parallel side).
+  return a > 110 - ENTRY_BUFFER || a < -180 + ENTRY_BUFFER ? 'teardrop' : a <= -70 ? 'parallel' : 'direct';
 }
 const ENTRY_TEXT = { direct: 'DIRECT', teardrop: 'TEARDP', parallel: 'PARALL' };
 

@@ -237,8 +237,10 @@ function navCaptures(nav, s, limit, drift) {
   // the FMC determines the capture point, otherwise it is an all angle adaptive capture.
   // A VOR or the FMS captures at CAPTURE_AT dots, or sooner where the turn needs more room
   // (ESTIMATE: the lead turn, in miles off the leg); a leg begun at the aircraft (a direct-to)
-  // captures at once. A localizer captures on the lead turn alone.
+  // captures at once.
   if (!nav.loc && Math.abs(nav.dots) <= CAPTURE_AT) return true;
+  // A localizer captures as soon as its needle comes off the peg (the avionics trainer).
+  if (nav.loc) return Math.abs(nav.dots) <= CAPTURE_DOTS;
   if (Math.abs(nav.dots) > (nav.fms ? 1.99 : CAPTURE_DOTS)) return false;
   const off = Math.abs(nav.xtk);
   if (off < 0.05) return true;
