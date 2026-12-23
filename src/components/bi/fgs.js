@@ -65,9 +65,11 @@ const GS_TRIM = 0.6; // fpm a foot-second
 const GS_TRIM_MOST = 400;
 const GS_CAPTURE_FT = 40; // feet from the glidepath it captures at (or on crossing it)
 // The FMS's legs: degrees of track a mile off the leg (ESTIMATE), and the VNAV path's capture
-// (feet under it, ESTIMATE) and the most above it a capture is still made (ESTIMATE).
+// (feet under it) and the most above it a capture is still made (ESTIMATE).
 const XTK_HDG = 40;
-const PATH_CAPTURE_FT = 40;
+// The avionics trainer: level at 4,000 for 2100A at 190 kt, VPATH came on 6.7 NM out, 0.7 NM
+// before the 3.0 degree path, about 220 ft under it.
+const PATH_CAPTURE_FT = 220;
 const PATH_ABOVE_FT = 300;
 export const DISENGAGE_FLASH = 2; // seconds AP or YD flashes after a manual disengage
 // The autopilot lets go by itself when a stall is detected (the stall warning) or the extreme
