@@ -863,6 +863,7 @@ PAGES.FPLN = {
     const endAt = plan.legs.findIndex((g, i) => i > 0 && (g.seg === 'star' || g.seg === 'appr' || g.seg === 'missed'));
     const at = endAt < 0 ? plan.legs.length : endAt;
     if (side === 'L') return isAirway(text) ? used(edit(st, which, (p) => ({ ...p, via: text }))) : bad(st, 'NOT IN DATA BASE');
+    if (choosing(st, text)) return choose(st, text, `${side}${n}`);
     const r = named(text, ctx.f, st);
     if (!r) return bad(st, 'NOT IN DATA BASE');
     const rest = (p) => (p.legs.slice(at).length ? [disc(), ...p.legs.slice(at)] : []);
@@ -979,6 +980,7 @@ PAGES.LEGS = {
       return used(edit(st, which, (p) => ({ ...p, legs: tidy(p.legs.filter((x, k) => k !== i)) })));
     }
     if (i > plan.legs.length) return bad(st);
+    if (choosing(st, text)) return choose(st, text, `${side}${n}`);
     const r = named(text, ctx.f, st);
     if (!r) return bad(st, 'NOT IN DATA BASE');
     if (!plan.legs.length) return bad(st);
@@ -1010,6 +1012,7 @@ PAGES.DIR = {
     const plan = cur(st);
     if (n === 1) {
       if (!st.scratch) return st;
+      if (choosing(st, st.scratch)) return choose(st, st.scratch, 'L1');
       const r = named(st.scratch, ctx.f, st);
       if (!r) return bad(st, 'NOT IN DATA BASE');
       return go(used({ ...st, mod: directTo(plan, r, ctx) }), 'LEGS', { which: 'act' });

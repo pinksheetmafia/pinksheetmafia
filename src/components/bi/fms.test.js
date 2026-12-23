@@ -630,6 +630,19 @@ describe('the pilot route list', () => {
     ask = press(ask, ctx, 'L2');
     expect(fmsRead(ask, ctx).id).toBe('FIX');
     expect(distance(fmsFix(ask, ctx).ref, placeIn(f, runway('KNGP', '18')))).toBeLessThan(0.01);
+    // The same question on LEGS, DIR and FPLN.
+    const both = fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', dest: 'KNGW' });
+    const at18 = (icao) => placeIn(f, runway(icao, '18'));
+    [['LEGS', 'L2'], ['DIR', 'L1'], ['FPLN', 'R4']].forEach(([page, key]) => {
+      ['KNGP', 'KNGW'].forEach((icao, k) => {
+        let q = press(both, ctx, page, 'RW18', key);
+        expect([page, fmsRead(q, ctx).id]).toEqual([page, 'SELECTWPT']);
+        q = press(q, ctx, k ? 'L4' : 'L2');
+        expect([page, fmsRead(q, ctx).id]).toEqual([page, page === 'DIR' ? 'LEGS' : page]);
+        const g = q.mod.legs.find((x) => x.id === 'RW18');
+        expect(distance(placeIn(f, g), at18(icao))).toBeLessThan(0.01);
+      });
+    });
     // The visual approach: RX, then a 3.0 degree path to the runway.
     const [, rw] = apprLegs('VIS KNGW 13', null);
     expect(rw.ang).toBe(3);
