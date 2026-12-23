@@ -60,6 +60,7 @@ export function apprsOf(icao, rnavOk = () => true) {
 // the 5 NM and that there is no missed approach; no publication or recording on hand shows one.
 // The centreline is the line through the runway's two ends.
 const VISUAL_FINAL = 5; // NM
+const VISUAL_ANGLE = 3.0;
 const otherEnd = (rw) => {
   const n = ((parseInt(rw, 10) + 17) % 36) + 1;
   return String(n).padStart(2, '0') + ({ L: 'R', R: 'L', C: 'C' }[rw.slice(2)] || '');
@@ -128,11 +129,12 @@ export function apprLegs(key, trans, name) {
     const [, icao, rw] = key.split(' ');
     const r = runway(icao, rw);
     if (!r) return [];
-    const rwy = { seg: 'appr', t: 'rwy', id: `RW${rw}`, lat: r.lat, lon: r.lon, alt: null, ang: null };
+    // The FMS trainer: a 3.0° path to the runway from RX, on the runway's course.
+    const rwy = { seg: 'appr', t: 'rwy', id: `RW${rw}`, lat: r.lat, lon: r.lon, alt: r.elev == null ? null : { a: Math.round(r.elev + (r.tch || 50)), d: '' }, ang: r.elev == null ? null : VISUAL_ANGLE };
     const far = runway(icao, otherEnd(rw));
     if (!far) return tagged([rwy], name || `RW${rw}`);
     const x = beyond(far, r, VISUAL_FINAL);
-    return tagged([{ seg: 'appr', t: 'wp', id: `RX${rw}`, lat: x.lat, lon: x.lon, alt: null }, rwy], name || `RW${rw}`);
+    return tagged([{ seg: 'appr', t: 'wp', id: `RX${rw}`, lat: x.lat, lon: x.lon, alt: null, faf: true }, rwy], name || `RW${rw}`);
   }
   const p = apprRec(key);
   if (!p) return [];

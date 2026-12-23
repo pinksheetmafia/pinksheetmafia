@@ -373,10 +373,10 @@ describe('other pages', () => {
     expect(screen(press(st, ctx, 'R1'), ctx)[0]).toMatch(/GPS/);
   });
   test('GPS CONTROL: the approach RAIM prediction is pending, then available', () => {
-    let st = press(loaded(), ctx, 'IDX', 'L4', 'R4');
-    expect(screen(st, ctx)[8]).toMatch(/^KSAT {2}REQ PENDING/);
+    let st = press(loaded(), ctx, 'IDX', 'L4', 'R5');
+    expect(screen(st, ctx)[10]).toMatch(/^KSAT {2}REQ PENDING/);
     st = fmsStep(st, air(at('CRP'), 355, 3000, 120), 1);
-    expect(screen(st, ctx)[8]).toMatch(/^KSAT {2}AVAILABLE/);
+    expect(screen(st, ctx)[10]).toMatch(/^KSAT {2}AVAILABLE/);
   });
   test('the scratchpad: CLR DEL, DELETE and the message page', () => {
     let st = press(loaded(), ctx, 'AB', 'CLR');
@@ -389,16 +389,16 @@ describe('other pages', () => {
   });
   test('PERF INIT works out the gross weight', () => {
     const st = press(loaded(), ctx, 'PERF', 'L1', '2', 'L2', '2000', 'L4');
-    expect(screen(st, ctx)[10]).toMatch(/^10300 LB/);
+    expect(screen(st, ctx)[8]).toMatch(/10300 LB$/);
   });
   test('TUNE sends a NAV frequency to the radios', () => {
     const st = press(loaded(), ctx, 'TUN', '115.5', 'L3');
     expect(st.out).toEqual([{ type: 'nav1', freq: '115.50' }]);
   });
   test('every page draws within the screen', () => {
-    const pages = ['STATUS', 'POSINIT', 'INDEX', 'FPLN', 'LEGS', 'DIR', 'DEPARR', 'HOLD', 'HOLDLIST', 'PROG', 'GPSCTL', 'GPSPOS', 'FIX', 'PERF', 'PERFINIT', 'VNAVSETUP', 'FUELMGMT', 'FLTLOG', 'MSG', 'TUNE', 'DISPLAY', 'DATABASE', 'DEFAULTS', 'VORDME', 'ARRDATA'];
+    const pages = ['STATUS', 'POSINIT', 'INDEX', 'FPLN', 'LEGS', 'DIR', 'DEPARR', 'HOLD', 'HOLDLIST', 'PROG', 'GPSCTL', 'GPSPOS', 'FIX', 'PERF', 'PERFINIT', 'VNAVSETUP', 'FUELMGMT', 'FLTLOG', 'MSG', 'TUNE', 'DISPLAY', 'DATABASE', 'DEFAULTS', 'VORDME', 'ARRDATA', 'PILOTROUTES', 'SELECTWPT'];
     pages.forEach((id) => {
-      [1, 2].forEach((n) => {
+      [1, 2, 3].forEach((n) => {
         const v = fmsRead({ ...loaded(), page: { id, n, which: 'act', icao: 'KSAT' } }, ctx);
         expect(v.rows).toHaveLength(6);
         v.rows.forEach((r) => {
@@ -458,22 +458,27 @@ describe('the pilot route list', () => {
     expect([i, Math.abs(r - want[i][0]) < 0.5, Math.abs(d - want[i][1]) < 0.15]).toEqual([i, true, true]);
   });
   test('the Seagull routes go round the pilot waypoints that bound the area, from the one the course rules lead to', () => {
-    expect(ids(route('NORTH'))).toEqual(['KNGP', 'CRP01', 'CRP02', 'CRP03', 'CRP04', 'CRP01']);
-    expect(ids(route('CENT'))).toEqual(['KNGP', 'CRP05', 'CRP01', 'CRP04', 'CRP06', 'CRP05']);
-    expect(ids(route('SOUTH'))).toEqual(['KNGP', 'CRP05', 'CRP06', 'CRP07', 'CRP08', 'CRP05']);
-    near(route('NORTH').legs.slice(1), [[100, 33], [72, 50], [76.7, 60], [100, 60], [100, 33]]);
-    near(route('SOUTH').legs.slice(1), [[130, 33.8], [130, 60], [156, 60], [141, 39], [130, 33.8]]);
+    expect(ids(route('NORTH'))).toEqual(['KNGP', 'CRP05', 'CRP10', 'CRP07', 'CRP06', 'CRP08', 'CRP10']);
+    expect(ids(route('CENT'))).toEqual(['KNGP', 'CRP01', 'CRP02', 'CRP03', 'CRP04', 'CRP01']);
+    expect(ids(route('SOUTH'))).toEqual(['KNGP', 'CRP01', 'CRP11', 'CRP12', 'CRP02', 'CRP01']);
+    near(route('NORTH').legs.slice(1), [[100, 26], [100, 33], [100, 60], [76.7, 60], [72, 50], [100, 33]]);
+    near(route('CENT').legs.slice(1), [[130, 33.8], [130, 60], [100, 60], [100, 33], [130, 33.8]]);
+    near(route('SOUTH').legs.slice(1), [[130, 33.8], [141, 39], [156, 60], [130, 60], [130, 33.8]]);
     // North's far corner is where the THX 100R meets the CRP 60 DME arc.
     const thx = placeIn(f, lookup('THX'));
-    expect(Math.abs(norm(bearing(thx, placeIn(f, lookup('CRP03'))) - (lookup('THX').decl - f.magvar)) - 100)).toBeLessThan(0.5);
+    expect(Math.abs(norm(bearing(thx, placeIn(f, lookup('CRP06'))) - (lookup('THX').decl - f.magvar)) - 100)).toBeLessThan(0.5);
   });
-  test('Cheetah is its six GPS points and Foxtrot four corners, all in the data base', () => {
-    expect(ids(route('CHEETAH'))).toEqual(['KNGP', 'CHE01', 'CHE02', 'CHE04', 'CHE06', 'CHE05', 'CHE03', 'CHE01']);
-    expect(lookup('CHE01').lat).toBeCloseTo(26 + 55.39 / 60, 4);
-    expect(lookup('CHE01').lon).toBeCloseTo(-(97 + 21.31 / 60), 4);
-    expect(ids(route('FOXTROT'))).toEqual(['KNGP', 'FOX01', 'FOX02', 'FOX03', 'FOX04', 'FOX01']);
+  test('Cheetah and the two Foxtrots are four corners each, all in the data base', () => {
+    expect(ids(route('CHEETA'))).toEqual(['KNGP', 'CHET1', 'CHET2', 'CHET3', 'CHET4', 'CHET1']);
+    expect(ids(route('NFOX'))).toEqual(['KNGP', 'NFOX1', 'NFOX2', 'NFOX3', 'NFOX4', 'NFOX1']);
+    expect(ids(route('SFOX'))).toEqual(['KNGP', 'SFOX1', 'SFOX2', 'SFOX3', 'SFOX4', 'SFOX1']);
+    // Counterclockwise from the north-west, the north and the west corner.
+    const turn = (name) => { const q = route(name).legs.slice(1, 5).map((g) => placeIn(f, g)); let a = 0; q.forEach((p, i) => { const n = q[(i + 1) % 4]; a += p.x * n.y - n.x * p.y; }); return a; };
+    ['CHEETA', 'NFOX', 'SFOX', 'CENT'].forEach((n) => expect([n, turn(n) > 0]).toEqual([n, true]));
+    expect(lookup('CHET1').lat).toBeCloseTo(26 + 55.39 / 60, 4);
+    expect(lookup('CHET1').lon).toBeCloseTo(-(97 + 21.31 / 60), 4);
     // A pilot waypoint is typed like any other, and DATA BASE shows what made it.
-    let st = press(fmsInit({ date: DAY }), ctx, 'IDX', 'NEXT', 'R2', 'CRP05', 'L1');
+    let st = press(fmsInit({ date: DAY }), ctx, 'IDX', 'NEXT', 'R2', 'CRP01', 'L1');
     expect(screen(st, ctx).join('|')).toMatch(/PILOT WPT[\s\S]*CRP 130\.0.\/33\.8/);
     st = press(loaded(), ctx, 'DIR', 'CRP01', 'L1');
     expect(st.mod.legs.map((g) => g.id)).toContain('CRP01');
@@ -528,11 +533,19 @@ describe('the pilot route list', () => {
   test('a route named on the ROUTE line is asked for, then loaded: a modification on the active plan', () => {
     let st = press(fmsInit({ date: DAY }), ctx, 'FPLN', 'CENT', 'L2');
     expect(screen(st, ctx).join('|')).toMatch(/LOAD NEW ROUTE/);
-    expect(press(st, ctx, 'R5').mod).toBeNull();
-    st = press(st, ctx, 'L5');
-    expect(st.mod.legs.map((g) => g.id)).toEqual(['KNGP', 'CRP05', 'CRP01', 'CRP04', 'CRP06', 'CRP05']);
+    expect(screen(st, ctx)[0]).toMatch(/MOD FPLN/);
+    expect(text(fmsRead(st, ctx).rows[5].l)).toBe('<YES');
+    expect(press(st, ctx, 'R6').mod).toBeNull();
+    st = press(st, ctx, 'L6');
+    expect(st.mod.legs.map((g) => g.id)).toEqual(['KNGP', 'CRP01', 'CRP02', 'CRP03', 'CRP04', 'CRP01']);
     expect(text(fmsRead(st, ctx).rows[1].l)).toBe('CENT');
     expect(fmsRoute(st, ctx).lines.every((l) => l.mod)).toBe(true);
+    // South over an active Central: the active plan stays, and only the legs that differ are
+    // drawn as the modification.
+    st = press(st, ctx, 'EXEC', 'FPLN', 'SOUTH', 'L2', 'L6');
+    const { lines } = fmsRoute(st, ctx);
+    expect(lines.filter((l) => !l.mod)).toHaveLength(5);
+    expect(lines.filter((l) => l.mod)).toHaveLength(4);
     expect(press(fmsInit({ date: DAY }), ctx, 'FPLN', 'NOPE', 'L2').err).toBe('NOT IN DATA BASE');
   });
   test('the second plan is on the map apart from the active one', () => {
@@ -541,9 +554,9 @@ describe('the pilot route list', () => {
     expect(fmsRoute(st, ctx).sec.lines.length).toBeGreaterThan(3);
   });
   test('a plan not yet executed has no green on the map', () => {
-    const st = press(fmsInit({ date: DAY }), ctx, 'FPLN', 'CENT', 'L2', 'L5');
+    const st = press(fmsInit({ date: DAY }), ctx, 'FPLN', 'CENT', 'L2', 'L6');
     expect(fmsRoute(st, ctx).points.some((p) => p.to)).toBe(false);
-    expect(fmsRoute(press(st, ctx, 'EXEC'), ctx).points.filter((p) => p.to).map((p) => p.id)).toEqual(['CRP05']);
+    expect(fmsRoute(press(st, ctx, 'EXEC'), ctx).points.filter((p) => p.to).map((p) => p.id)).toEqual(['CRP01']);
   });
   test('Cabaniss is in the data base, and the runways follow the approaches as visual approaches', () => {
     expect(airport('KNGW')).toBeTruthy();
@@ -560,20 +573,21 @@ describe('the pilot route list', () => {
   });
   test('FIX INFO: direct to the reference, and a radial, a distance and an abeam fix on the plan', () => {
     const at = { ...ctx, ac: { ...ctx.ac, ...placeIn(f, airport('KNGP')), hdg: 130 }, onGround: false, gs: 180 };
-    let st = press(fmsInit({ date: DAY }), at, 'FPLN', 'SOUTH', 'L2', 'L5', 'EXEC', 'IDX', 'R3', 'CRP', 'L1');
+    let st = press(fmsInit({ date: DAY }), at, 'FPLN', 'SOUTH', 'L2', 'L6', 'EXEC', 'IDX', 'R3', 'CRP', 'L1');
     const crp = placeIn(f, lookup('CRP'));
     expect(fmsFix(st, at).crs).toBeCloseTo(bearing(at.ac, crp), 3);
     expect(fmsFix(st, at).dist).toBeCloseTo(distance(at.ac, crp), 3);
-    // CRP05 is CRP 130/33.8 and CRP06 CRP 130/60: the 45 NM circle crosses the leg between them.
+    // South goes CRP01 (CRP 130/33.8), CRP11 (141/39), CRP12 (156/60): the 45 NM circle crosses
+    // the leg from CRP11 to CRP12.
     st = press(st, at, '4', '5', 'L3');
     let x = fmsFix(st, at);
     expect(x.hit.dis).toBeCloseTo(45, 1);
-    expect(Math.abs(x.hit.rad - bearing(crp, placeIn(f, lookup('CRP05'))))).toBeLessThan(0.5);
-    expect(x.hit.dist).toBeCloseTo(distance(at.ac, placeIn(f, lookup('CRP05'))) + 45 - 33.8, 0);
+    const [p1, p11] = ['CRP01', 'CRP11'].map((id) => placeIn(f, lookup(id)));
+    expect(x.hit.dist).toBeCloseTo(distance(at.ac, p1) + distance(p1, p11) + distance(p11, x.hit.at), 1);
     expect(screen(st, at).join('|')).toMatch(/45\.0/);
     expect(fmsRoute(st, at).fixes[0].radius).toBe(45);
-    // The radial to CRP07 (CRP 156/60) crosses the plan at CRP07 or before it.
-    const rad = Math.round(bearing(crp, placeIn(f, lookup('CRP07'))));
+    // The radial to CRP12 (CRP 156/60) crosses the plan at CRP12 or before it.
+    const rad = Math.round(bearing(crp, placeIn(f, lookup('CRP12'))));
     st = press(st, at, ...String(rad).padStart(3, '0').split(''), 'L2');
     x = fmsFix(st, at);
     expect(Math.abs(x.hit.rad - rad)).toBeLessThan(0.01);
@@ -582,11 +596,13 @@ describe('the pilot route list', () => {
     expect(fmsFix(press(st, at, 'CLR', 'L2'), at).hit).toBeNull();
     expect(press(st, at, 'CLR', 'L1').fixes[0].ref).toBeNull();
   });
-  test('RW and RX alone are the destination\'s; a distance circle is drawn with no crossing; two FIX pages', () => {
+  test('RW and RX alone are the arrival airport\'s; a distance circle is drawn with no crossing; FIX pages', () => {
     const none = press(fmsInit({ date: DAY }), ctx, 'IDX', 'R3', 'RX13', 'L1');
     expect(none.err).toBe('NOT IN DATA BASE');
     let st = fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', dest: 'KNGW' });
-    st = press(st, ctx, 'IDX', 'R3', 'RW13', 'L1', '1', 'L3', 'NEXT', 'RW31', 'L1', '1', 'L3');
+    st = press(st, ctx, 'IDX', 'R3');
+    expect(fmsRead(st, ctx).pageNo).toBe('1/2');
+    st = press(st, ctx, 'RW13', 'L1', '1', 'L3', 'NEXT', 'RW31', 'L1', '1', 'L3');
     expect(st.err).toBeNull();
     const { fixes } = fmsRoute(st, ctx);
     expect(fixes.map((x) => x.radius)).toEqual([1, 1]);
@@ -596,9 +612,24 @@ describe('the pilot route list', () => {
     st = press(st, ctx, 'NEXT', 'KNGW', 'L1', '2', 'L3');
     expect(fmsRoute(st, ctx).fixes.map((x) => x.radius)).toEqual([1, 1, 2]);
     expect(fmsRead(st, ctx).pageNo).toBe('3/4');
-    // Another destination: the runway fixes go, the airport's stays.
-    const moved = { ...st, act: { ...st.act, dest: 'KCRP' } };
-    expect(fmsRoute(moved, ctx).fixes.map((x) => x.radius)).toEqual([2]);
+    // Another destination: every fix stays where it was made, and a new one of the same name is
+    // the new airport's.
+    let moved = { ...st, act: { ...st.act, dest: 'KCRP' } };
+    expect(fmsRoute(moved, ctx).fixes.map((x) => x.radius)).toEqual([1, 1, 2]);
+    expect(distance(fmsRoute(moved, ctx).fixes[0].ref, placeIn(f, runway('KNGW', '13')))).toBeLessThan(0.01);
+    moved = press(moved, ctx, 'NEXT', 'RW13', 'L1', '1', 'L3');
+    expect(distance(fmsRoute(moved, ctx).fixes[3].ref, placeIn(f, runway('KCRP', '13')))).toBeLessThan(0.01);
+    // A runway both airports have: SELECT WPT asks which, the origin's first.
+    let ask = press(fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', dest: 'KNGW' }), ctx, 'IDX', 'R3', 'RW18', 'L1');
+    expect(screen(ask, ctx)[0]).toMatch(/SELECT WPT/);
+    expect(text(fmsRead(ask, ctx).rows[1].l)).toMatch(/RW18 +KNGP/);
+    expect(text(fmsRead(ask, ctx).rows[3].l)).toMatch(/RW18 +KNGW/);
+    ask = press(ask, ctx, 'L2');
+    expect(fmsRead(ask, ctx).id).toBe('FIX');
+    expect(distance(fmsFix(ask, ctx).ref, placeIn(f, runway('KNGP', '18')))).toBeLessThan(0.01);
+    // The visual approach: RX, then a 3.0 degree path to the runway.
+    const [, rw] = apprLegs('VIS KNGW 13', null);
+    expect(rw.ang).toBe(3);
     st = press(st, ctx, 'DIR', 'RX13', 'L1');
     expect(st.mod.legs.map((g) => g.id)).toContain('RX13');
     st = press(fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', dest: 'KNGW' }), ctx, 'IDX', 'R3', 'KNGW', 'L1', '2', 'L3');

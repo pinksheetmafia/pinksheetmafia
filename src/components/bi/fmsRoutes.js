@@ -1,11 +1,11 @@
 // The routes kept in the FMS's pilot route list (NATOPS §20.3.2, Pilot Route List Page): the
 // course rules departures to the working areas, and the IFR coded flight plans.
 //
-// The working areas: from Navy Corpus to the first point of the area's boundary the course rules
-// lead to (North Seagull by the CRP 100/26 toward the CRP 100/33; Central and South by the CRP
-// 130R, 33.8 DME; Cheetah and Foxtrot down and up the beach line), then round the points that
-// bound it. The points are the data base's pilot waypoints (pilotWpts.js). Cheetah goes round
-// both its halves. The first point is given again at the end, so every side of the area is drawn.
+// The working areas, named as the FMS trainer's list names them (NORTH, CENT, SOUTH, CHEETA,
+// NFOX, SFOX): from Navy Corpus round the points that bound the area (pilotWpts.js), North by
+// the CRP 100/26 first. The first point of the area is given again at the end, so every side
+// of it is drawn. ESTIMATE: South's order. The trainer's list holds other routes too (BIGMAC,
+// DELTA, GOHOME and more); what they are made of is not known, so they are not listed.
 //
 // The coded flight plans are the In Flight Guide's (Coded Flight Plans 1/3 to 3/3), in
 // codedPlans.json as printed: a route is fixes and airways, `LEMIG.LEMIG1` a fix and its arrival,
@@ -16,11 +16,12 @@
 import CODED from './codedPlans.json';
 
 const AREAS = [
-  { name: 'NORTH', origin: 'KNGP', dest: 'KNGP', route: 'CRP01 CRP02 CRP03 CRP04 CRP01' },
-  { name: 'CENT', origin: 'KNGP', dest: 'KNGP', route: 'CRP05 CRP01 CRP04 CRP06 CRP05' },
-  { name: 'SOUTH', origin: 'KNGP', dest: 'KNGP', route: 'CRP05 CRP06 CRP07 CRP08 CRP05' },
-  { name: 'CHEETAH', origin: 'KNGP', dest: 'KNGP', route: 'CHE01 CHE02 CHE04 CHE06 CHE05 CHE03 CHE01' },
-  { name: 'FOXTROT', origin: 'KNGP', dest: 'KNGP', route: 'FOX01 FOX02 FOX03 FOX04 FOX01' },
+  { name: 'NORTH', origin: 'KNGP', dest: 'KNGP', route: 'CRP05 CRP10 CRP07 CRP06 CRP08 CRP10' },
+  { name: 'CENT', origin: 'KNGP', dest: 'KNGP', route: 'CRP01 CRP02 CRP03 CRP04 CRP01' },
+  { name: 'SOUTH', origin: 'KNGP', dest: 'KNGP', route: 'CRP01 CRP11 CRP12 CRP02 CRP01' },
+  { name: 'CHEETA', origin: 'KNGP', dest: 'KNGP', route: 'CHET1 CHET2 CHET3 CHET4 CHET1' },
+  { name: 'NFOX', origin: 'KNGP', dest: 'KNGP', route: 'NFOX1 NFOX2 NFOX3 NFOX4 NFOX1' },
+  { name: 'SFOX', origin: 'KNGP', dest: 'KNGP', route: 'SFOX1 SFOX2 SFOX3 SFOX4 SFOX1' },
 ];
 
 export const PILOT_ROUTES = [

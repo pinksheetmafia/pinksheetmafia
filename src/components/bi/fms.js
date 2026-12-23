@@ -239,18 +239,27 @@ function inPlans(st, text) {
   const g = [...cur(st).legs, ...st.sec.legs].find((x) => x.id === text && x.lat != null && x.t !== 'hold');
   return g ? { id: g.id, lat: g.lat, lon: g.lon, kind: 'wp', decl: null } : null;
 }
-// RW13 and RX13 alone are the destination's: the runway, and the point 5 NM out on its
-// extended centreline (the visual approach's legs, fmsDb.js).
+// RW13 alone is a runway of the plan's airports, and RX13 the point 5 NM out on its extended
+// centreline (the visual approach's legs, fmsDb.js). With that runway at both the origin and the
+// destination the FMS asks which (SELECT WPT, the FMS trainer); until answered it is the
+// destination's.
 const destOf = (st) => cur(st).dest || st.sec.dest;
-const DEST_POINT = /^R[WX]\d\d[LRC]?$/;
-function atDest(st, text) {
-  const m = st && text.match(/^R([WX])(\d\d[LRC]?)$/);
-  const dest = m && destOf(st);
-  if (!dest) return null;
-  const g = apprLegs(`VIS ${dest} ${m[2]}`, null).find((x) => x.id === text);
-  return g ? { id: g.id, lat: g.lat, lon: g.lon, kind: 'wp', decl: null } : null;
+const RWY_POINT = /^R[WX]\d\d[LRC]?$/;
+function atAirports(st, text) {
+  const m = st && text.match(/^R[WX](\d\d[LRC]?)$/);
+  if (!m) return [];
+  const fields = [destOf(st), cur(st).origin || st.sec.origin].filter((x, i, all) => x && all.indexOf(x) === i);
+  return fields.map((icao) => {
+    const g = apprLegs(`VIS ${icao} ${m[1]}`, null).find((x) => x.id === text);
+    return g ? { id: g.id, lat: g.lat, lon: g.lon, kind: 'wp', decl: null, icao } : null;
+  }).filter(Boolean);
 }
-const known = (st, text) => atDest(st, text) || lookup(text) || inPlans(st, text);
+const atDest = (st, text) => atAirports(st, text)[0] || null;
+// Asks which of two airports' runways is meant, then goes on with `then` (a key to press again
+// with the choice made).
+const choosing = (st, text) => RWY_POINT.test(text) && !st.chosen && atAirports(st, text).length > 1;
+const choose = (st, text, key) => ({ ...st, select: { text, key, from: st.page }, page: { ...st.page, id: 'SELECTWPT', n: 1 } });
+const known = (st, text) => (st && st.chosen && st.chosen.id === text ? st.chosen : null) || atDest(st, text) || lookup(text) || inPlans(st, text);
 function named(text, f, st) {
   const hit = known(st, text);
   if (hit) return hit;
@@ -576,7 +585,8 @@ const PAGE_COUNT = {
   HOLD: (st) => Math.max(1, holdsOf(planOf(st, st.page.which)).length),
   DEP: (st) => Math.max(1, Math.ceil(Math.max(depLists(st).left.length, depLists(st).right.length) / 5)),
   ARR: (st) => Math.max(1, Math.ceil(Math.max(arrLists(st).left.length, arrLists(st).right.length) / 5)),
-  MSG: () => 1,
+  MSG: () => 1, SELECTWPT: () => 1,
+  VNAVSETUP: () => 3, FUELMGMT: () => 3,
   FIX: (st) => fixPages(st),
   PILOTROUTES: (st) => Math.max(1, Math.ceil(routesOf(st).length / 8)),
 };
@@ -786,12 +796,15 @@ PAGES.FPLN = {
       if (line === 1) return { L: ' ROUTE', R: 'ALTN ', l: plan.name || '----------', r: plan.altn || '----' };
       return { R: 'ORIG RWY ', r: plan.origRwy ? `RW${plan.origRwy}` : '' };
     });
-    // A route named on the ROUTE line is asked for before it is loaded. ESTIMATE: the question's
-    // wording and where it is drawn; no publication or recording on hand shows it.
+    // A route named on the ROUTE line is asked for before it is loaded (the FMS trainer): the
+    // page is a MOD, the name is on the ROUTE line, and the question is over line 6.
     if (st.routeAsk) {
-      body.push({ L: [['---- LOAD NEW ROUTE ----', 'c']], l: '<YES', r: 'NO>' });
-      body.push(which === 'sec' ? { l: '<SEC LEGS' } : { l: st.mod ? '<CANCEL MOD' : '<SEC FPLN' });
-    } else if (which === 'sec') {
+      body[1] = { ...body[1], l: st.routeAsk };
+      body.push({});
+      body.push({ L: [['---- LOAD NEW ROUTE? ---', 'c']], l: '<YES', r: 'NO>' });
+      return { title: which === 'sec' ? titleOf(st, 'FPLN', which) : [['MOD ', 'w'], ['FPLN', 'c']], rows: body };
+    }
+    if (which === 'sec') {
       body.push({ L: DASH, l: '<ROUTE MENU', r: plan.origin ? 'ACTIVATE>' : '' });
       body.push({ l: '<SEC LEGS' });
     } else {
@@ -803,16 +816,17 @@ PAGES.FPLN = {
   lsk: (st, side, n, ctx) => {
     const { which } = st.page;
     const plan = planOf(st, which);
-    if (n === 6) {
-      if (side === 'R') return which === 'sec' || !ctx.onGround ? st : go(st, 'PERFINIT');
-      if (which === 'sec') return go(st, 'LEGS', { which: 'sec' });
-      return st.mod ? cancelMod(st) : go(st, 'FPLN', { which: 'sec' });
-    }
-    if (n === 5 && st.routeAsk) {
+    if (st.routeAsk) {
+      if (n !== 6) return st;
       const r = routesOf(st).find((x) => x.name === st.routeAsk);
       const made = side === 'L' && r ? r.plan || planFromRoute(r, ctx.f) : null;
       if (!made) return { ...st, routeAsk: null };
       return which === 'sec' ? { ...st, routeAsk: null, sec: made } : { ...st, routeAsk: null, mod: made, keyT: ctx.ac.t || 0 };
+    }
+    if (n === 6) {
+      if (side === 'R') return which === 'sec' || !ctx.onGround ? st : go(st, 'PERFINIT');
+      if (which === 'sec') return go(st, 'LEGS', { which: 'sec' });
+      return st.mod ? cancelMod(st) : go(st, 'FPLN', { which: 'sec' });
     }
     if (n === 5) {
       // ACTIVATE: the second plan becomes a modification of the active one, shown on LEGS.
@@ -1282,18 +1296,18 @@ PAGES.GPSCTL = {
     const state = !st.raim ? '' : st.raim.state === 'pending' ? 'REQ PENDING' : 'AVAILABLE';
     return { title: cy('GPS CONTROL'), rows: [
       { R: 'POS DIFF ', l: [['GPS   <ENABLED>', 'g']], r: `357${DEG}/ 0.0` },
-      {},
+      {}, {},
       { L: ' SAT DESELECT', l: '--' },
       { L: ' DEST   APPR RAIM', R: 'ETA ', l: [[(dest || '----').padEnd(6), 'w'], [state, 'w']], r: st.raim ? st.raim.eta : '--:--' },
-      {},
       { L: DASH, l: '<INDEX' },
     ] };
   },
-  // An arrival time at the destination asks for the approach RAIM prediction there (ESTIMATE: the
-  // trainer's key is not readable; the time entered, or one worked from the plan's distance).
+  // An arrival time at the destination, entered on the ETA line, asks for the approach RAIM
+  // prediction there: REQ PENDING, then AVAILABLE (the FMS trainer). ESTIMATE: with nothing
+  // entered, a time worked from the plan's distance.
   lsk: (st, side, n, ctx) => {
     if (side === 'L' && n === 6) return go(st, 'INDEX');
-    if (n !== 4 && n !== 5) return st;
+    if (n !== 5) return st;
     if (!st.act.dest) return st;
     let eta = null;
     if (/^\d{4}$/.test(st.scratch)) eta = `${st.scratch.slice(0, 2)}:${st.scratch.slice(2)}`;
@@ -1326,25 +1340,22 @@ PAGES.GPSPOS = {
 // abeam it (ABEAM REF). For the fix: its radial and distance from the reference, its position,
 // and the distance and time to it along the plan. DELETE on RAD CROSS clears the fix, on REF the
 // page. A distance's circle is drawn on the map whether or not the plan crosses it. There are
-// further FIX pages ("A second Fix Page is available"; here another follows each one made),
-// each with its own reference and fix.
+// two FIX pages ("A second Fix Page is available") and another after each one made, each with
+// its own reference and fix. With no groundspeed the times are dashes.
 // ESTIMATE: where DIST and ETE are drawn, and that a page holds one fix at a time; FUEL is not
 // worked out.
 const NO_FIX = { ref: null, by: null };
-// A fix on the destination's runway (RW13, RX13) is that airport's: with another destination it
-// is gone (ESTIMATE).
-const fixSlot = (st, n) => {
-  const x = (st.fixes || [])[n - 1];
-  return x && !(x.dest && x.dest !== destOf(st)) ? x : NO_FIX;
-};
+// A fix keeps the place it was made on: a runway's is still the old airport's after the
+// destination changes (the FMS trainer).
+const fixSlot = (st, n) => (st.fixes || [])[n - 1] || NO_FIX;
 const setFix = (st, n, v) => {
   const fixes = Array.from({ length: Math.max(n, (st.fixes || []).length) }, (_, i) => fixSlot(st, i + 1));
   fixes[n - 1] = v;
   return { ...st, fixes };
 };
-// A page for every reference made, and a blank one after the last. ESTIMATE: no limit is known.
-const fixPages = (st) => (st.fixes || []).reduce((m, x, i) => (fixSlot(st, i + 1).ref ? i + 1 : m), 0) + 1;
-const fixRef = (st, n) => (fixSlot(st, n).ref ? known(st, fixSlot(st, n).ref) : null);
+// Two pages to begin with, and a blank one after the last made (the FMS trainer: no limit found).
+const fixPages = (st) => Math.max(2, (st.fixes || []).reduce((m, x, i) => (x.ref ? i + 1 : m), 0) + 1);
+const fixRef = (st, n) => { const x = fixSlot(st, n); return x.ref ? x.pt || known(st, x.ref) : null; };
 // The plan ahead as segments in the frame, the first from the aircraft, each with the miles
 // flown before it.
 function planAhead(st, ctx) {
@@ -1419,7 +1430,7 @@ PAGES.FIX = {
       { L: ' DIS CROSS', R: 'LON CROSS ', l: h ? h.dis.toFixed(1) : dis != null ? dis.toFixed(1) : '---.-', r: ll ? lonText(ll.lon) : `----${DEG}--.--` },
       { L: none ? [[' NO CROSSING', 'y']] : '', R: h ? 'DIST   ETE ' : '', l: '<ABEAM REF', r: h ? `${h.dist.toFixed(1)}  ${eteText(h.dist, ctx.gs)}` : '' },
       { C: 'DIRECT TO' },
-      { L: ' CRS  DIST', R: 'ETE  FUEL ', l: x ? `${pad3(x.crs)}${DEG} ${x.dist.toFixed(1)}` : '', r: x ? `${eteText(x.dist, ctx.gs)}  ----` : '' },
+      { L: ' CRS  DIST', R: 'ETE  FUEL ', l: x ? `${pad3(x.crs)}${DEG} ${x.dist.toFixed(1)}` : '', r: x ? `${eteText(x.dist, ctx.gs)} -----` : '' },
     ] };
   },
   lsk: (st, side, n) => {
@@ -1430,7 +1441,9 @@ PAGES.FIX = {
     if (n === 1) {
       if (text === 'DELETE') return used(setFix(st, pg, NO_FIX));
       if (!text) return st;
-      return known(st, text) ? used(setFix(st, pg, { ref: text, by: null, dest: DEST_POINT.test(text) ? destOf(st) : null })) : bad(st, 'NOT IN DATA BASE');
+      if (choosing(st, text)) return choose(st, text, 'L1');
+      const pt = known(st, text);
+      return pt ? used(setFix({ ...st, chosen: null }, pg, { ref: text, by: null, pt })) : bad(st, 'NOT IN DATA BASE');
     }
     if (!slot.ref) return st;
     if (n === 2 || n === 3) {
@@ -1445,15 +1458,39 @@ PAGES.FIX = {
   },
 };
 
-// PERF (Fig. 20.3-41, the menu). NATOPS has no figure of the pages under it: PERF INIT, VNAV SETUP,
-// FUEL MGMT and FLT LOG are ESTIMATE in layout and in what they work out.
+// SELECT WPT (the FMS trainer): the places of one name, each with its airport, region and
+// position; the key beside one takes it and the entry goes on.
+PAGES.SELECTWPT = {
+  view: (st) => {
+    const all = st.select ? atAirports(st, st.select.text).reverse() : []; // the origin's first
+    const rows = [{}, {}, {}, {}, {}, {}];
+    all.slice(0, 2).forEach((r, k) => {
+      rows[1 + k * 2] = { l: `${r.id}   ${r.icao}`, r: 'K4' };
+      rows[2 + k * 2] = { L: [[`  ${latText(r.lat)}   ${lonText(r.lon)}`, 'w']] };
+    });
+    return { title: [['       SELECT WPT', 'c']], rows };
+  },
+  lsk: (st, side, n, ctx) => {
+    const all = st.select ? atAirports(st, st.select.text).reverse() : []; // the origin's first
+    const pick = all[n / 2 - 1];
+    if (!pick || !st.select) return st;
+    const back = { ...st, page: st.select.from, select: null, chosen: pick, scratch: st.select.text };
+    // eslint-disable-next-line no-use-before-define
+    return { ...fmsKey(back, st.select.key, ctx), chosen: null };
+  },
+};
+
+// PERF: the menu (Fig. 20.3-41) and the pages under it, laid out as the FMS trainer's: PERF INIT,
+// VNAV SETUP's three pages (CLIMB, CRUISE, DESCENT), FUEL MGMT's three (the third is PERF TRIP)
+// and the FLIGHT LOG. The target speeds and limits are the trainer's own figures. ESTIMATE: what
+// the pages work out (fuel flow, range, the trip).
 PAGES.PERF = {
-  view: (st) => ({ title: cy('PERF MENU'), rows: [
+  view: (st) => ({ title: [['       PERF MENU', 'c']], rows: [
     { l: '<PERF INIT', r: 'FUEL MGMT>' },
     { l: '<VNAV SETUP', r: 'FLT LOG>' },
     {}, {},
-    { L: ' ADVISORY VNAV', l: [['ENABLE', st.vnav.enabled ? 'g' : 'w'], ['/', 'w'], ['DISABLE', st.vnav.enabled ? 'w' : 'g']] },
-    { L: ' VNAV PLAN SPD', l: '<RESUME 250 KT' },
+    { L: '  ADVISORY VNAV', l: [['ENABLE', st.vnav.enabled ? 'g' : 'w'], ['/', 'w'], ['DISABLE', st.vnav.enabled ? 'w' : 'g']] },
+    { L: '  VNAV PLAN SPD', l: '          --- KT' },
   ] }),
   lsk: (st, side, n) => {
     if (n === 1) return go(st, side === 'L' ? 'PERFINIT' : 'FUELMGMT');
@@ -1463,22 +1500,23 @@ PAGES.PERF = {
   },
 };
 const PAX_LB = 170; // Fig. 20.3-33, AVG PASS WT
-const grossOf = (p) => (p.fuel == null ? null : p.bow + p.pax * PAX_LB + p.cargo + p.fuel);
+const zfwOf = (p) => p.bow + p.pax * PAX_LB + p.cargo;
+const grossOf = (p) => (p.fuel == null ? null : zfwOf(p) + p.fuel);
 PAGES.PERFINIT = {
   view: (st) => {
     const p = st.perf;
     const gw = grossOf(p);
     return { title: [['ACT ', 'c'], ['PERF INIT', 'c']], rows: [
-      { L: ' BOW', R: 'CRZ ALT ', l: String(p.bow), r: p.crzAlt == null ? BOXES : String(p.crzAlt) },
-      { L: ' PASS/WT', l: `${p.pax}/${PAX_LB}` },
-      { L: ' CARGO', l: `${p.cargo} LB` },
-      { L: ' FUEL', l: p.fuel == null ? `${BOXES} LB` : `${p.fuel} LB` },
-      { L: ' GROSS WT', l: gw == null ? '----- LB' : `${gw} LB` },
-      { L: DASH, l: '<PERF MENU', r: 'VNAV SETUP>' },
+      { L: ' BOW', R: 'CRZ ALT ', l: `(${p.bow})LB`, r: p.crzAlt == null ? BOXES : String(p.crzAlt) },
+      { L: ' PASS/WT', l: `${p.pax}/${PAX_LB}LB` },
+      { L: ' CARGO', R: '= ZFW ', l: `    ${p.cargo} LB`, r: `${zfwOf(p)} LB` },
+      { L: ' MANUAL FUEL', R: '= GWT ', l: p.fuel == null ? `${BOXES} LB` : `${p.fuel} LB`, r: gw == null ? '----- LB' : `${gw} LB` },
+      { L: DASH },
+      { r: 'VNAV SETUP>' },
     ] };
   },
   lsk: (st, side, n) => {
-    if (n === 6) return go(st, side === 'L' ? 'PERF' : 'VNAVSETUP');
+    if (n === 6) return side === 'R' ? go(st, 'VNAVSETUP') : st;
     const v = Number(st.scratch);
     if (!st.scratch) return st;
     if (!/^\d{1,5}$/.test(st.scratch)) return bad(st);
@@ -1493,44 +1531,101 @@ PAGES.PERFINIT = {
   },
 };
 PAGES.VNAVSETUP = {
-  view: (st) => ({ title: [['ACT ', 'c'], ['VNAV DESCENT', 'c']], rows: [
-    { L: ' TGT SPEED', l: '---/---' },
-    { L: ' SPD/ALT LIMIT', l: '250/10000' },
-    { L: ' VPA', l: `${st.vnav.angle.toFixed(1)}${DEG}` },
-    {}, {},
-    { L: DASH, l: '<PERF MENU' },
-  ] }),
+  view: (st) => {
+    const crz = st.perf.crzAlt == null ? BOXES : String(st.perf.crzAlt);
+    const foot = (l) => [{ L: DASH }, { l, r: 'PERF INIT>' }];
+    if (st.page.n === 1) {
+      return { title: [['ACT ', 'c'], ['VNAV CLIMB', 'c']], rows: [
+        { L: ' TGT SPEED', R: 'TRANS ALT ', l: '290/.70', r: '18000' },
+        { L: ' SPD/ALT LIMIT', l: '250/10000' },
+        { l: '---/-----' }, {}, ...foot('')] };
+    }
+    if (st.page.n === 2) {
+      return { title: [['ACT ', 'c'], ['VNAV CRUISE', 'c']], rows: [
+        { L: ' TGT SPEED', R: 'CRZ ALT ', l: '300/.74', r: crz },
+        {}, {}, {}, ...foot('')] };
+    }
+    return { title: [['ACT ', 'c'], ['VNAV DESCENT', 'c']], rows: [
+      { L: ' TGT SPEED', R: 'TRANS FL ', l: '.74/290', r: 'FL180' },
+      { L: ' SPD/ALT LIMIT', l: '250/10000' },
+      { R: 'VPA ', l: '---/-----', r: `${st.vnav.angle.toFixed(1)}${DEG}` },
+      {}, ...foot('<DESC INFO')] };
+  },
   lsk: (st, side, n) => {
-    if (side === 'L' && n === 6) return go(st, 'PERF');
-    if (side === 'L' && n === 3 && st.scratch) {
+    if (side === 'R' && n === 6) return go(st, 'PERFINIT');
+    if (side === 'R' && n === 3 && st.page.n === 3 && st.scratch) {
       const v = Number(st.scratch);
       return /^\d(\.\d)?$/.test(st.scratch) && v >= 1 && v <= 6 ? used({ ...st, vnav: { ...st.vnav, angle: v } }) : bad(st);
     }
     return st;
   },
 };
+const hm = (mins) => `${Math.floor(mins / 60)}:${String(Math.round(mins % 60)).padStart(2, '0')}`;
 PAGES.FUELMGMT = {
   view: (st, ctx) => {
     const { fuel } = st.perf;
-    const flow = ctx.fuelFlow || 0;
-    const res = 200; // Fig. 20.3-33, RESERVE FUEL
+    const flow = ctx.onGround ? 0 : ctx.fuelFlow || 0;
+    const res = st.perf.reserve || 0;
+    const gs = ctx.onGround ? 0 : Math.round(ctx.gs || 0);
+    const foot = (l) => [{ L: DASH }, { l, r: 'PERF MENU>' }];
+    if (st.page.n === 2) {
+      const half = flow ? String(Math.round(flow / 2)).padStart(5) : '-----';
+      return { title: [['       FUEL MGMT', 'c']], rows: [
+        { L: ' ENGINE  FLOW-FUEL-USED', l: [['         LB/HR      LB', 'c']] },
+        { L: [[`    1    ${half}     -----`, 'w']], l: `    2    ${half}     -----` },
+        { L: [[` TOTAL   ${flow ? String(Math.round(flow)).padStart(5) : '-----'}     -----`, 'w']] },
+        {}, ...foot('')] };
+    }
+    if (st.page.n === 3) {
+      const t = st.trip || {};
+      const a = t.from && known(st, t.from);
+      const b = t.to && known(st, t.to);
+      const d = a && b ? distance(placeIn(ctx.f, a), placeIn(ctx.f, b)) : t.from === 'PPOS' && b ? distance(ctx.ac, placeIn(ctx.f, b)) : null;
+      const ete = d != null && t.gs ? (d / t.gs) * 60 : null;
+      return { title: [['       PERF TRIP', 'c']], rows: [
+        { L: ' FROM', l: t.from || '-----', r: 'PPOS>' },
+        { L: ' TO', l: t.to || '-----' },
+        { L: ' DIST', l: d == null ? '---- NM' : `${Math.round(d)} NM` },
+        { L: ' GND SPD', R: 'FUEL FLOW ', l: t.gs ? `${t.gs} KTS` : '--- KTS', r: t.flow ? `${t.flow} LB/HR` : '----- LB/HR' },
+        { L: ' ETE', R: 'FUEL REQ ', l: ete == null ? '' : hm(ete), r: ete != null && t.flow ? `${Math.round((ete / 60) * t.flow)} LB` : 'LB' },
+        { L: DASH, l: '<CLEAR', r: 'PERF MENU>' },
+      ] };
+    }
     const mins = fuel != null && flow ? Math.max(0, ((fuel - res) / flow) * 60) : null;
-    return { title: cy('FUEL MGMT'), rows: [
-      { L: ' FUEL', R: 'FUEL FLOW ', l: fuel == null ? '----- LB' : `${fuel} LB`, r: flow ? `${Math.round(flow)} LB/HR` : '--- LB/HR' },
-      { L: ' RESERVES', R: 'TIME TO RESV ', l: `${res} LB`, r: mins == null ? '-:--' : `${Math.floor(mins / 60)}:${String(Math.round(mins % 60)).padStart(2, '0')}` },
-      {}, {}, {},
-      { L: DASH, l: '<PERF MENU' },
-    ] };
+    return { title: [['       FUEL MGMT', 'c']], rows: [
+      { L: ' FUEL', R: 'TIME TO RESV ', l: fuel == null ? '----- LB' : `${fuel} LB`, r: mins == null ? '-:--' : hm(mins) },
+      { L: ' FUEL FLOW', R: 'RNG TO RESV ', l: flow ? `${Math.round(flow)} LB/HR` : '----- LB/HR', r: mins == null || !gs ? '----NM' : `${Math.round((mins / 60) * gs)}NM` },
+      { L: ' RESERVES', R: 'SP RNG TAS ', l: `    ${res} LB`, r: flow && ctx.tas ? `${(ctx.tas / flow).toFixed(4).slice(1)}NM/LB` : '.----NM/LB' },
+      { L: ' GND SPD', R: 'SP RNG GS ', l: String(gs), r: flow && gs ? `${(gs / flow).toFixed(4).slice(1)}NM/LB` : '.----NM/LB' },
+      ...foot('')] };
   },
-  lsk: (st, side, n) => (side === 'L' && n === 6 ? go(st, 'PERF') : st),
+  lsk: (st, side, n, ctx) => {
+    if (side === 'R' && n === 6) return go(st, 'PERF');
+    const text = st.scratch;
+    if (st.page.n === 1) {
+      if (side === 'L' && n === 3 && /^\d{1,4}$/.test(text)) return used({ ...st, perf: { ...st.perf, reserve: Number(text) } });
+      return text ? bad(st) : st;
+    }
+    if (st.page.n !== 3) return st;
+    const trip = (patch) => used({ ...st, trip: { ...st.trip, ...patch } });
+    if (side === 'L' && n === 6) return { ...st, trip: {} };
+    if (side === 'R' && n === 1) return { ...st, trip: { ...st.trip, from: 'PPOS' } };
+    if (!text) return st;
+    if (side === 'L' && (n === 1 || n === 2)) return named(text, ctx.f, st) ? trip({ [n === 1 ? 'from' : 'to']: text }) : bad(st, 'NOT IN DATA BASE');
+    if (side === 'L' && n === 4) return /^\d{2,3}$/.test(text) ? trip({ gs: Number(text) }) : bad(st);
+    if (side === 'R' && n === 4) return /^\d{2,4}$/.test(text) ? trip({ flow: Number(text) }) : bad(st);
+    return st;
+  },
 };
 PAGES.FLTLOG = {
-  view: (st, ctx) => ({ title: cy('FLIGHT LOG'), rows: [
-    { L: ' T/O', R: 'EN ROUTE ', l: '--:--', r: ctx.onGround ? '-:--' : `${Math.floor(ctx.ac.t / 3600)}:${String(Math.floor((ctx.ac.t % 3600) / 60)).padStart(2, '0')}` },
-    {}, {}, {}, {},
-    { L: DASH, l: '<PERF MENU' },
+  view: (st, ctx) => ({ title: [['       FLIGHT LOG', 'c']], rows: [
+    { L: ' T/O', C: 'EN ROUTE', R: 'LDG ', c: ctx.onGround ? '' : hm(ctx.ac.t / 60) },
+    { L: ' FUEL USED', R: 'AVG TAS/GS ', l: '       LB' },
+    { L: ' AIR DIST', R: 'GND DIST ', l: '      NM', r: 'NM' },
+    {}, { L: DASH },
+    { r: 'PERF MENU>' },
   ] }),
-  lsk: (st, side, n) => (side === 'L' && n === 6 ? go(st, 'PERF') : st),
+  lsk: (st, side, n) => (side === 'R' && n === 6 ? go(st, 'PERF') : st),
 };
 
 PAGES.MSG = {
@@ -1656,7 +1751,7 @@ PAGES.PILOTROUTES = {
       l: page[k] ? `<${page[k].name}` : '', r: page[k + 4] ? `${page[k + 4].name}>` : '',
     }));
     return { title: cy('PILOT ROUTE LIST'), rows: [...rows,
-      { L: DASH, l: 'SEC FPLN', r: 'ROUTE MENU>' },
+      { L: DASH, l: '<SEC FPLN', r: 'ROUTE MENU>' },
       { L: '  ACT STORE', R: 'SEC STORE  ', l: storeName(st, 'act') && `<${storeName(st, 'act')}`, r: storeName(st, 'sec') && `${storeName(st, 'sec')}>` }] };
   },
   lsk: (st, side, n, ctx) => {
@@ -1709,25 +1804,30 @@ export function fmsRead(st, ctx) {
   };
 }
 
-// The route for a map, in the frame: the active plan's legs (or the modified one's, dashed), the
-// active leg, the holds and the missed approach.
+// The route for a map, in the frame: the active plan's legs, its active leg, holds and missed
+// approach; over them the legs a modification changes (`mod`, drawn dashed until executed: the
+// FMS trainer); and the second plan.
 export function fmsRoute(st, ctx) {
-  const plan = cur(st);
-  const P = placesOf(ctx.f, plan.legs);
   const lines = [];
   const points = [];
-  plan.legs.forEach((g, i) => {
-    if (!P[i]) return;
-    if (g.t !== 'dir' && g.t !== 'hold') points.push({ id: g.id, at: P[i], to: i === 1 && !st.mod, kind: g.t, alt: g.alt });
-    const a = prevPlace(plan.legs, P, i);
-    if (a && g.t !== 'hold') lines.push({ pts: [a, P[i]], kind: g.seg === 'missed' ? 'missed' : i === 1 ? 'active' : 'leg', mod: !!st.mod });
-    if (g.t === 'hold') {
-      const gs = Math.max(ctx.gs || 0, 120);
-      const r = gs / 3600 / (3 * RAD);
-      const path = st.hold && i === 1 && !st.mod ? st.hold.path.slice(st.hold.lapAt) : holdPath(P[i], g.hold, 'direct', r, holdLen(g.hold, gs)).lap;
-      lines.push({ pts: path.flatMap((e) => (e.k === 'arc' ? arcPts(e) : [e.a, e.b])), kind: g.seg === 'missed' ? 'missed' : 'hold', mod: !!st.mod });
-    }
-  });
+  const same = (p, q) => Math.abs(p.x - q.x) < 1e-6 && Math.abs(p.y - q.y) < 1e-6;
+  const draw = (plan, mod) => {
+    const P = placesOf(ctx.f, plan.legs);
+    plan.legs.forEach((g, i) => {
+      if (!P[i]) return;
+      if (g.t !== 'dir' && g.t !== 'hold' && !(mod && points.some((p) => p.id === g.id && same(p.at, P[i])))) points.push({ id: g.id, at: P[i], to: i === 1 && !mod, kind: g.t, alt: g.alt });
+      const a = prevPlace(plan.legs, P, i);
+      if (a && g.t !== 'hold' && !(mod && lines.some((l) => l.pts.length === 2 && same(l.pts[0], a) && same(l.pts[1], P[i])))) lines.push({ pts: [a, P[i]], kind: g.seg === 'missed' ? 'missed' : i === 1 ? 'active' : 'leg', mod });
+      if (g.t === 'hold' && !(mod && st.act.legs.some((x) => x.t === 'hold' && x.id === g.id))) {
+        const gs = Math.max(ctx.gs || 0, 120);
+        const r = gs / 3600 / (3 * RAD);
+        const path = st.hold && i === 1 && !mod ? st.hold.path.slice(st.hold.lapAt) : holdPath(P[i], g.hold, 'direct', r, holdLen(g.hold, gs)).lap;
+        lines.push({ pts: path.flatMap((e) => (e.k === 'arc' ? arcPts(e) : [e.a, e.b])), kind: g.seg === 'missed' ? 'missed' : 'hold', mod });
+      }
+    });
+  };
+  draw(st.act, false);
+  if (st.mod) draw(st.mod, true);
   // The second plan, drawn apart from the active one.
   const sec = { lines: [], points: [] };
   const Q = placesOf(ctx.f, st.sec.legs);
