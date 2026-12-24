@@ -1047,7 +1047,10 @@ PAGES.LEGS = {
     }
     if (i > plan.legs.length) return bad(st);
     if (choosing(st, text)) return choose(st, text, `${side}${n}`);
-    const r = named(text, ctx.f, st);
+    // A leg of the plan the data base has no name for ((INTC), (500)) is still brought up the
+    // plan: it is already further down, so the legs between go.
+    const below = i >= 1 && plan.legs.some((x, k) => k >= i && x.t !== 'hold' && x.t !== 'disc' && x.id === text);
+    const r = named(text, ctx.f, st) || (below ? { id: text } : null);
     if (!r) return bad(st, 'NOT IN DATA BASE');
     if (!plan.legs.length) return bad(st);
     return used(edit(st, which, (p) => enterLeg(p, Math.min(i, p.legs.length), r, ctx)));

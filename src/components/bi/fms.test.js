@@ -471,6 +471,16 @@ describe('other pages', () => {
     const st = press(loaded(), ctx, 'TUN', '115.5', 'L3');
     expect(st.out).toEqual([{ type: 'nav1', freq: '115.50' }]);
   });
+  test('a leg with no data base name is brought up the plan', () => {
+    const st0 = fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', rwy: '13R', dest: 'KCRP', appr: 'KCRP I13', apprTrans: 'CRP' });
+    const k = ids(st0).indexOf('(INTC)');
+    const row = (k % 5) + 1;
+    let st = press(st0, ctx, 'LEGS', ...Array(Math.floor(k / 5)).fill('NEXT'), `L${row}`);
+    expect(st.scratch).toBe('(INTC)');
+    st = press(st, ctx, 'LEGS', 'L2');
+    expect(fmsRead(st, ctx).msg).not.toMatch(/NOT IN DATA BASE/);
+    expect(ids(st, 'mod')[1]).toBe('(INTC)');
+  });
   test('TUNE 2/2 takes the flight ID', () => {
     let st = press(loaded(), ctx, 'TUN', 'NEXT', 'MNTNA02', 'L1');
     expect(st.flightId).toBe('MNTNA02');
