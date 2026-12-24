@@ -235,9 +235,10 @@ export function avRead(st, s, crs, t, turn = 0, ground = 0, ctx = CRP_CTX, fms =
     min: !!minimum && minimum.reached,
     pfd: {
       menu: st.menu,
-      // Off the FMS the map is not available. ESTIMATE: the arc is shown in its place.
+      // Off the FMS the map is not available. The arc is shown in its place.
       format: st.format === 'map' && st.source !== 'FMS' ? 'arc' : st.format,
       range: st.range,
+      fms: !!st.fms,
       tfc: st.tfc,
       preset: navName(st, st.preset),
       lists,
