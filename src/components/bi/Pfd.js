@@ -627,7 +627,7 @@ function RefLine({ r }) {
 // The weather radar's self-test (NATOPS §20.6.2.2.2): six arcs in green, yellow, red and
 // magenta across the scan, 62° either side (§20.6.2.11.1), the fifth red and magenta on alternate
 // scans. A scan of six arcs alternates with one of five (the FTI's Before Takeoff radar test:
-// both patterns are verified on each PFD). ESTIMATE: the arcs' order, widths and radii, which
+// both patterns are verified on each PFD). The arcs touch. ESTIMATE: the arcs' order, widths and radii, which
 // arc the five-line scan lacks, and four seconds a scan; no figure on hand shows the pattern.
 const TEST_SCAN = 62;
 const TEST_ARCS = ['#2fc34a', '#f1d53a', '#e8343a', '#e64fd6', '#e8343a', '#2fc34a'];
@@ -640,7 +640,7 @@ function RadarTest({ r }) {
     return `M${-dx} ${-dy}A${rr} ${rr} 0 0 1 ${dx} ${-dy}`;
   };
   return (
-    <g fill="none" strokeWidth={band * 0.62}>
+    <g fill="none" strokeWidth={band + 0.5}>
       <g className="bi-rdr-scan">
         {TEST_ARCS.map((c, k) => <path key={k} d={arcAt(k)} stroke={c} />)}
       </g>

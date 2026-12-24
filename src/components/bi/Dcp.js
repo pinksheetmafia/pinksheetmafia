@@ -8,8 +8,8 @@ import { navChoices, parseNav, parseTacan, tacanChoices } from './radios';
 //
 // `Dcp`, a column beside the PFD, keeps only what sets the PFD's navigation (NATOPS
 // §20.3.1.1.1, Fig. 20.3-1), in the figure's order: REFS, the MENU ADV knob (+ and −, held to
-// run on) round its PUSH MENU SET, NAV/BRG, RADAR, GCS, then the TILT and RANGE knobs round PUSH
-// AUTO. There is no BARO knob. SLEW at its top is the site's, not the aircraft's (`slew` false
+// run on) round its PUSH MENU SET, NAV/BRG, RADAR, then the RANGE knob. There is no BARO knob,
+// GCS button or TILT knob. SLEW at its top is the site's, not the aircraft's (`slew` false
 // leaves it off).
 //
 // `Rtu` is laid out as the RTU's page (§20.3.7.1.6, Figs. 20.3-58 and 20.3-59) in the page's own
@@ -133,24 +133,14 @@ export function Dcp({ av, dispatch, s, playing, onPause, onSlew, slew = true }) 
       </div>
       <button type="button" className="bi-dcp-btn" aria-pressed={av.menu === 'navbrg'} onClick={() => dispatch({ type: 'menu', menu: 'navbrg' })}>NAV/<br />BRG</button>
       <button type="button" className="bi-dcp-btn" aria-pressed={av.menu === 'radar'} onClick={() => dispatch({ type: 'menu', menu: 'radar' })}>RADAR</button>
-      <button type="button" className="bi-dcp-btn bi-dcp-btn--small" aria-pressed={av.radar.gcs} title="Ground clutter suppression" onClick={() => dispatch({ type: 'radar', op: 'gcs' })}>GCS</button>
-      {/* The outer knob tilts the antenna and its centre is PUSH AUTO; the inner knob, on a page
-          with the FMS, is the map's range. */}
-      <div className="bi-dcp-knob" role="group" aria-label="TILT and RANGE knobs">
-        <div className="bi-dcp-half" role="group" aria-label="TILT knob">
-          <span className="bi-dcp-cap">TILT</span>
-          <Turn label="Tilt down" onTurn={() => dispatch({ type: 'radar', op: 'tilt', by: -1 })}>−</Turn>
-          <Turn label="Tilt up" onTurn={() => dispatch({ type: 'radar', op: 'tilt', by: 1 })}>+</Turn>
+      {/* The RANGE knob, for the map, on a page with the FMS. */}
+      {av.fms && (
+        <div className="bi-dcp-knob" role="group" aria-label="RANGE knob">
+          <span className="bi-dcp-cap">RANGE</span>
+          <Turn label="Range out" onTurn={() => dispatch({ type: 'range', by: 1 })}>+</Turn>
+          <Turn label="Range in" onTurn={() => dispatch({ type: 'range', by: -1 })}>−</Turn>
         </div>
-        {av.fms && (
-          <div className="bi-dcp-half" role="group" aria-label="RANGE knob">
-            <span className="bi-dcp-cap">RANGE</span>
-            <Turn label="Range in" onTurn={() => dispatch({ type: 'range', by: -1 })}>−</Turn>
-            <Turn label="Range out" onTurn={() => dispatch({ type: 'range', by: 1 })}>+</Turn>
-          </div>
-        )}
-        <button type="button" className="bi-dcp-btn bi-dcp-push bi-dcp-push--auto" aria-pressed={av.radar.auto} title="Automatic tilt" onClick={() => dispatch({ type: 'radar', op: 'auto' })}>PUSH<br />AUTO</button>
-      </div>
+      )}
     </div>
   );
 }
