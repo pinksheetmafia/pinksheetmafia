@@ -171,15 +171,18 @@ const identOf = (st) => (st.kind === 'DME' && /^I[A-Z]{3}$/.test(st.ident) ? `I-
 // TO/FROM, the glideslope; nothing received is `invalid`; a TACAN on a localizer's DME gives
 // distance only. `ctx.frame` is the frame `s` is in.
 // Two localizers at the ends of one runway share a frequency and only one radiates: the one
-// whose front course the aircraft is on (its antenna ahead along its course), else the nearest.
-const behind = (loc, s) => ((loc.ant.x - s.x) * Math.sin(loc.crs * RAD) + (loc.ant.y - s.y) * Math.cos(loc.crs * RAD) >= 0 ? 0 : 1);
+// whose front course the aircraft is on: the one whose antenna is farther ahead along its own
+// course (over the approach end of a runway both antennas are ahead, the other end's by yards).
+const ahead = (loc, s) => (loc.ant.x - s.x) * Math.sin(loc.crs * RAD) + (loc.ant.y - s.y) * Math.cos(loc.crs * RAD);
 function pick(f, tune, s, prefer) {
   if (!tune) return null;
   if (tune.keys) {
-    const k = tune.keys.includes(prefer) ? prefer
-      : tune.keys.map((key) => [key, localizerIn(f, key)]).filter(([, l]) => l)
-        .sort((a, b) => (behind(a[1], s) - behind(b[1], s)) || (distance(a[1].ant, s) - distance(b[1].ant, s)))[0]?.[0];
-    return k ? { loc: localizerIn(f, k) } : null;
+    if (tune.keys.includes(prefer)) return { loc: localizerIn(f, prefer) };
+    // The nearest airport's, and of its two the one farther ahead.
+    const all = tune.keys.map((key) => localizerIn(f, key)).filter(Boolean);
+    const near = Math.min(...all.map((l) => distance(l.ant, s)));
+    const loc = all.filter((l) => distance(l.ant, s) < near + 5).sort((a, b) => ahead(b, s) - ahead(a, s))[0];
+    return loc ? { loc } : null;
   }
   const st = tune.ids.map((id) => navaidIn(f, id)).filter(Boolean).sort((a, b) => distance(a.at, s) - distance(b.at, s))[0];
   return st ? { st } : null;

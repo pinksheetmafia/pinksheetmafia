@@ -744,6 +744,21 @@ describe('the pilot route list', () => {
   });
 });
 
+describe('approaches as the CIFP codes them', () => {
+  const idsOf = (key, trans) => apprLegs(key, trans).map((g) => `${g.id}${g.t === 'hold' ? '(H)' : g.t === 'pt' ? '(PT)' : ''}`);
+  test('a procedure turn coded before a course back to its fix, or first, or at a navaid on the final', () => {
+    expect(idsOf('KVCT S13', 'PSX').slice(0, 5)).toEqual(['PSX', 'VCT', '(INTC)(PT)', 'VCT', 'RW13']);
+    expect(idsOf('KCRP S18', 'CRP').slice(0, 3)).toEqual(['CRP', '(INTC)(PT)', 'CRP']);
+    expect(idsOf('KVCT I13', 'PSX').slice(0, 6)).toEqual(['PSX', 'VCT', '(INTC)(PT)', 'CFLFN', 'HEMKU', 'RW13']);
+  });
+  test('after a course reversal at one of the final\'s fixes the final goes on from that fix', () => {
+    expect(idsOf('KMFE I32', 'MFE').slice(0, 5)).toEqual(['MFE', 'GASHS', 'GASHS(H)', 'GASHS', 'RW32']);
+    expect(apprLegs('KMFE I32', 'MFE')[2].hold.once).toBe(true);
+    // The missed approach's hold is held until the exit is asked for.
+    expect(apprLegs('KMFE I32', 'MFE').find((g) => g.seg === 'missed' && g.t === 'hold').hold.once).toBeUndefined();
+  });
+});
+
 describe('two localizers on one frequency', () => {
   test('the one received is the one whose front course the aircraft is on', () => {
     const tune = tuneNav('110.30');
@@ -752,5 +767,9 @@ describe('two localizers on one frequency', () => {
     // North-west of the field, on the ILS 13's final: I-CRP, though I-EKI's antenna is nearer.
     expect(receiveIn({ frame: f }, tune, '1', out(312, 6), 132, '110.30').ident).toBe('I-CRP');
     expect(receiveIn({ frame: f }, tune, '1', out(132, 6), 312, '110.30').ident).toBe('I-EKI');
+    // Down to the runway's end, where the other localizer's antenna is passed.
+    const thr = placeIn(f, runway('KCRP', '31'));
+    expect(receiveIn({ frame: f }, tune, '1', { ...thr, alt: 100 }, 312, '110.30').ident).toBe('I-EKI');
+    expect(receiveIn({ frame: f }, tune, '1', { ...placeIn(f, runway('KCRP', '13')), alt: 100 }, 132, '110.30').ident).toBe('I-CRP');
   });
 });

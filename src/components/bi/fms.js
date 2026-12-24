@@ -547,8 +547,9 @@ function sequence(st, ctx) {
   if (legs[1] && legs[1].df) {
     const ll = latLonIn(ctx.f, ctx.ac);
     n = { ...n, act: { ...n.act, legs: [{ t: 'dir', id: '(DIR)', lat: ll.lat, lon: ll.lon }, ...legs.slice(1)] } };
-  } else if (legs[1] && legs[1].t === 'intc' && legs[0].t === 'alt') {
-    // A heading flown from a leg to an altitude starts where the altitude was reached.
+  } else if (legs[1] && !positioned(legs[0]) && legs[0].t !== 'disc') {
+    // A leg flown from one with no place of its own (an altitude reached, a heading's intercept)
+    // starts where that one ended.
     const ll = latLonIn(ctx.f, ctx.ac);
     n = { ...n, act: { ...n.act, legs: [{ t: 'dir', id: legs[0].id, lat: ll.lat, lon: ll.lon }, ...legs.slice(1)] } };
   }
@@ -560,7 +561,9 @@ function enterHold(st, ctx, P) {
   const r = Math.min(turnRadius(gs), gs / 3600 / (3 * RAD));
   const kind = entryKind(to.hold.inbound, to.hold.right, ctx.track == null ? ctx.ac.hdg : ctx.track);
   const { entry, lap } = holdPath(P[1], to.hold, kind, Math.max(r, gs / 3600 / (3 * RAD)), holdLen(to.hold, gs));
-  return { ...st, hold: { kind, path: [...entry, ...lap], lapAt: entry.length, i: 0, prog: 0, last: null } };
+  // A course reversal (a hold coded to end at its fix) is left by itself the first time the fix
+  // is reached inbound; the exit can be cancelled to stay in the hold.
+  return { ...st, exitHold: to.hold.once ? true : st.exitHold, hold: { kind, path: [...entry, ...lap], lapAt: entry.length, i: 0, prog: 0, last: null } };
 }
 export function fmsStep(st, ctx, dt) {
   let n = st;

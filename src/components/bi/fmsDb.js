@@ -88,11 +88,12 @@ const altOf = (g) => {
 function legOf(g, icao, seg) {
   if ((g.desc || '')[2] === 'S') return null;
   const base = { seg };
+  // A hold to a fix (HF) is a course reversal: ARINC 424 ends it at the fix after the entry.
   if (['HM', 'HF', 'HA'].includes(g.pt)) {
     const at = lookup(g.fix);
     if (!at) return null;
     return { ...base, t: 'hold', id: g.fix, lat: at.lat, lon: at.lon, alt: altOf(g),
-      hold: { inbound: g.crs, right: g.turn !== 'L', time: g.time ? g.dist : null, dist: g.time ? null : g.dist || null, coded: true } };
+      hold: { inbound: g.crs, right: g.turn !== 'L', time: g.time ? g.dist : null, dist: g.time ? null : g.dist || null, coded: true, once: g.pt === 'HF' || undefined } };
   }
   if (!g.fix) {
     if (g.alt1 == null || !['CA', 'VA', 'FA'].includes(g.pt)) return null;
@@ -154,21 +155,40 @@ export function apprLegs(key, trans, name) {
   // the point on the course inbound, PT_INSIDE short of the turn's limit, and the final from
   // the turn's own fix (the ILS 13 at KCRP: CEVUS, P-TURN (INTC), 12.4 NM to CEVUS, RW13).
   let turn = null;
-  const pi = feed.length && feed[feed.length - 1].pt === 'PI' ? feed[feed.length - 1] : null;
+  // The turn may be coded last in the transition, or before a course back to its own fix (the
+  // VOR 13 at KVCT), or first of all (the VOR 18 at KCRP); its fix may be the final's own or a
+  // navaid on the final course short of it (the ILS 13 at KVCT, turned at VCT). ESTIMATE where
+  // the fix is not the final's: the final is then flown from the first of its fixes inside the
+  // turn.
+  const iPi = feed.findIndex((g) => g.pt === 'PI');
+  const pi = iPi >= 0 ? feed[iPi] : null;
   if (pi) {
+    const placeOf = (id) => (id.startsWith('RW') ? runway(p.airport, id.slice(2)) || NAVDATA.runways[`${p.airport} ${id.slice(2)}`] : lookup(id));
     const k = fin.findIndex((g) => g.fix === pi.fix);
     const fix = lookup(pi.fix);
-    const on = k >= 0 && fin[k + 1] && fin[k + 1].fix;
-    const nx = on && (on.startsWith('RW') ? runway(p.airport, on.slice(2)) || NAVDATA.runways[`${p.airport} ${on.slice(2)}`] : lookup(on));
+    const ahead = k >= 0 ? fin[k + 1] : [...fin].reverse().find((g) => g.fix && g.crs != null);
+    const nx = ahead && ahead.fix && placeOf(ahead.fix);
     if (fix && nx) {
-      const at = beyond(nx, fix, Math.max(4, (pi.dist || 10) - PT_INSIDE));
+      const far = Math.max(4, (pi.dist || 10) - PT_INSIDE);
+      const at = beyond(nx, fix, far);
       // The barb's side of the outbound course: -1 left, 1 right.
-      const side = (((pi.crs - (fin[k + 1].crs + 180)) % 360) + 540) % 360 - 180 < 0 ? -1 : 1;
+      const side = (((pi.crs - (ahead.crs + 180)) % 360) + 540) % 360 - 180 < 0 ? -1 : 1;
       turn = { seg: 'appr', t: 'pt', id: '(INTC)', lat: at.lat, lon: at.lon, alt: altOf(pi), turn: { lat: fix.lat, lon: fix.lon, side } };
-      feed = feed.slice(0, -1);
-      fin = fin.slice(k);
+      feed = feed.slice(0, iPi);
+      // The turn is begun over its fix.
+      if (!feed.length || feed[feed.length - 1].fix !== pi.fix) feed = [...feed, { pt: 'IF', fix: pi.fix, desc: '    ', altDesc: pi.altDesc, alt1: pi.alt1 }];
+      if (k >= 0) fin = fin.slice(k);
+      else {
+        const nm = (a, b) => Math.hypot((a.lat - b.lat) * 60, (a.lon - b.lon) * 60 * Math.cos(a.lat * Math.PI / 180));
+        const reach = nm(at, nx);
+        fin = fin.filter((g) => !g.fix || !placeOf(g.fix) || nm(placeOf(g.fix), nx) < reach - 0.5);
+      }
     }
   }
+  // A transition that ends in a course reversal at one of the final's fixes (the ILS 32 at KMFE,
+  // held at GASHS): the final is flown on from that fix, not from a fix behind it.
+  const rev = !turn && feed.length && feed[feed.length - 1].pt === 'HF' ? fin.findIndex((g) => g.fix === feed[feed.length - 1].fix) : -1;
+  if (rev > 0) fin = fin.slice(rev);
   const legs = turn ? [...legsOf(feed, p.airport, 'appr'), turn, ...legsOf(fin, p.airport, 'appr')] : legsOf([...feed, ...fin], p.airport, 'appr');
   const missed = legsOf(p.missed, p.airport, 'missed');
   if (missed.length) missed[0] = { ...missed[0], missedStart: true };
