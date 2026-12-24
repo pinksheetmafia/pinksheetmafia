@@ -8,7 +8,6 @@ import { fgsRead } from '../bi/fgs';
 import { fmsRead, fmsRoute } from '../bi/fms';
 import { mapPlaces } from '../bi/fmsDb';
 import { FMS_FRAME } from '../bi/fmsStarts';
-import { NAV_IAS } from '../bi/navTask';
 import { deckBugs, deckCtx, sharedAvionics } from '../T44C/t44cAvionicsStore';
 
 // The cockpit poster's live displays: where a region lists `live` boxes, the Instrument Sim's own
@@ -31,7 +30,9 @@ function LivePfd({ side, store, st, engine, open }) {
   const av = st.av[side];
   const s = st.s;
   const t = store.clock();
-  const read = avRead(av, s, s.hdg, t, 0, 0, { frame: FMS_FRAME }, null);
+  const crs = side === 'pilot' ? st.crs1 : st.crs2;
+  const read = avRead(av, s, crs, t, 0, 0, { frame: FMS_FRAME }, null);
+  const fgs = fgsRead(st.fgs, s, deckBugs(st));
   const ctx = deckCtx(st);
   // Parked, the instruments read a parked aircraft.
   const shown = { ...s, ias: 0, vs: 0, vsi: 0, nose: 0, bank: 0, accel: 0 };
@@ -44,11 +45,11 @@ function LivePfd({ side, store, st, engine, open }) {
   return (
     <Pfd
       s={shown}
-      fgs={fgsRead(st.fgs, s, deckBugs(st))}
+      fgs={side === 'copilot' && !st.fd2 ? { ...fgs, bars: null } : fgs}
       et={read.et}
       hdgBug={hdg}
-      course={hdg}
-      iasBug={NAV_IAS}
+      course={crs}
+      iasBug={st.spd}
       altBug={st.alt}
       nav={read.nav}
       brgs={read.brgs}
@@ -125,7 +126,7 @@ export default function LiveDisplays({ region, engine, open, onOpen, onClose, ap
               {d.kind === 'pfd' && <LivePfd side={d.id} store={store} st={st} engine={engine} open={isOpen} />}
               {d.kind === 'cdu' && <Cdu view={fmsRead(st.fms, deckCtx(st))} onKey={isOpen ? store.key : () => {}} />}
               {/* The flight guidance panel is the poster's until it is enlarged. */}
-              {d.kind === 'fgp' && isOpen && <Fgp st={st.fgs} onPress={(id, by) => store.fgs(id, by)} onHdgSync={() => store.fgs('SYNC')} />}
+              {d.kind === 'fgp' && isOpen && <Fgp st={st.fgs} onPress={(id, by) => store.fgs(id, by)} onHdgSync={() => store.fgs('SYNC')} knobs={{ values: st, onTurn: (name, by) => store.turn(name, by) }} />}
               {out && <span className="epl-live-dark" aria-hidden="true" />}
               {!isOpen && (
                 <button type="button" className="epl-live-grow" aria-label={`Enlarge ${NAMES[d.id]}`} title={`Enlarge ${NAMES[d.id]}`} onClick={() => onOpen(d.id)} />

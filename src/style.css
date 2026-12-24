@@ -14315,6 +14315,18 @@ text.bi-grid,
   font: 600 9.5px Arial, Helvetica, sans-serif;
 }
 
+/* The whole panel's knobs (the cockpit poster's page): a − and a + and, small, what is set. */
+.bi-fgp-sign {
+  fill: #f2f4f5;
+  font: 700 11px Arial, Helvetica, sans-serif;
+  pointer-events: none;
+}
+
+.bi-fgp-value {
+  fill: #19a7f0;
+  font: 600 6.5px Arial, Helvetica, sans-serif;
+}
+
 .bi-fgp-text--small {
   font-size: 7.5px;
 }

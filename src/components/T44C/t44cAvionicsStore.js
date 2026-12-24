@@ -42,16 +42,18 @@ export function deckCtx(st) {
 export function deckBugs(st) {
   const av = st.av.pilot;
   const a = st.s;
-  const r = avRead(av, a, st.hdg, 0, 0, 0, { frame: FMS_FRAME }, null).nav;
+  const r = avRead(av, a, st.crs1, 0, 0, 0, { frame: FMS_FRAME }, null).nav;
   const freq = av.source === 'TCN' ? av.tacan : av.source === 'VOR2' ? av.nav2.active : av.nav1.active;
-  const nav = av.source === 'FMS' ? { ...r, hdg: a.hdg } : { ...r, key: `${av.source}:${freq}`, crs: st.hdg, hdg: a.hdg };
-  return { hdg: st.hdg, alt: st.alt, spd: NAV_IAS, nav, vnav: null };
+  const nav = av.source === 'FMS' ? { ...r, hdg: a.hdg } : { ...r, key: `${av.source}:${freq}`, crs: st.crs1, hdg: a.hdg };
+  return { hdg: st.hdg, alt: st.alt, spd: st.spd, nav, vnav: null };
 }
 
 export function createAvionicsStore({ now = () => Date.now() } = {}) {
   const begin = () => {
     const b = beginOf({ deck: true });
-    return { s: b.s0, alt: b.alt, hdg: Math.round(b.s0.hdg), t: 0, fms: b.fms, fgs: fgsInit(), av: { pilot: avInit(AV), copilot: avInit(AV) } };
+    const hdg = Math.round(b.s0.hdg);
+    // The knobs: both courses and the heading bug on the runway's heading, as the aircraft sits.
+    return { s: b.s0, alt: b.alt, hdg, crs1: hdg, crs2: hdg, spd: NAV_IAS, fd2: true, t: 0, fms: b.fms, fgs: fgsInit(), av: { pilot: avInit(AV), copilot: avInit(AV) } };
   };
   let st = begin();
   let t0 = now();
@@ -116,8 +118,22 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
     // A button, the pitch wheel or a knob's push on the flight guidance panel (bi/Fgp.js).
     fgs(id, by) {
       if (id === 'SYNC') { emit({ ...st, hdg: Math.round(st.s.hdg) }); return; }
+      // The copilot's FD button takes the bars off the copilot's PFD and puts them back.
+      if (id === 'FD2') { emit({ ...st, fd2: !st.fd2 }); return; }
       const b = deckBugs(st);
       emit({ ...st, fgs: fgsStep(fgsPress(st.fgs, id, st.s, by, b.alt, b.nav), st.s, b, false) });
+    },
+    // A knob of the flight guidance panel turned a click: the courses and the heading bug a
+    // degree, the speed a knot, the altitude preselect 100 feet.
+    turn(name, by) {
+      const way = by > 0 ? 1 : -1;
+      if (name === 'alt') {
+        const alt = Math.max(0, Math.min(31000, st.alt + way * 100));
+        const next = { ...st, alt };
+        const b = deckBugs(next);
+        emit({ ...next, fgs: fgsStep(fgsPress(st.fgs, 'PRESELECT', st.s, 0, b.alt, b.nav), st.s, b, false) });
+      } else if (name === 'spd') emit({ ...st, spd: Math.max(60, Math.min(250, st.spd + way)) });
+      else emit({ ...st, [name]: (st[name] + way + 360) % 360 });
     },
     // The elapsed time of one PFD, started or stopped (its ET key).
     et(side) {

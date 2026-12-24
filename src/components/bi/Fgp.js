@@ -1,13 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 // The flight guidance panel (NATOPS §20.5.1.1.1), drawn from the cockpit poster's
 // (public/images/t44c-main.webp): every button, knob and label where the poster has it, the panel
 // squeezed across, over the PFD as on the glareshield. The pilot's FD button is there without its
 // CRS knob (the copilot's, which works a director not drawn here, is left out), and the SPEED knob is left out; HDG and ALT are push buttons only. Its buttons work
 // the flight guidance (fgs.js).
+//
+// With `knobs` it is the whole panel, as the cockpit poster's page brings it up: the copilot's FD
+// and both CRS knobs, the SPEED knob, and every knob turned by a − and a + (held, it runs on) with
+// what it has set in small figures under it, since there the PFD is small. `knobs` is
+// `{ values: { crs1, spd, hdg, alt, crs2 }, onTurn(name, by) }`.
 // Hardware, so its colours are its own in both themes.
 
 const W = 420;
+// The whole panel runs on to the copilot's FD and CRS2, past the YD/AP DISC bar.
+const W_FULL = 452;
 const H = 86;
 // The poster's x from the pilot's FD to the YD/AP DISC bar, 110 to 2230 px, to this drawing's.
 const X = (px) => 10 + (px - 110) * ((W - 20) / 2120);
@@ -101,13 +108,63 @@ function Knob({ x, label, push, onPush }) {
   );
 }
 
+// A knob as a − and a + under its name, what it has set in small figures under them. A key held
+// runs on. `onPush`, where the knob has a push the site works (HDG's PUSH SYNC), is on the figures.
+const FULL_KNOBS = [
+  { px: 165, name: 'crs1', label: 'CRS1', deg: true },
+  { px: 853, name: 'spd', label: 'SPEED' },
+  { px: 1229, name: 'hdg', label: 'HDG', deg: true },
+  { px: 1605, name: 'alt', label: 'ALT' },
+  { px: 2301, name: 'crs2', label: 'CRS2', deg: true },
+];
+function Turn({ x, sign, label, onTurn }) {
+  const timer = useRef(null);
+  const [down, setDown] = useState(false);
+  const stop = () => { clearTimeout(timer.current); clearInterval(timer.current); timer.current = null; setDown(false); };
+  useEffect(() => () => { clearTimeout(timer.current); clearInterval(timer.current); }, []);
+  const start = (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    stop();
+    setDown(true);
+    onTurn();
+    timer.current = setTimeout(() => { timer.current = setInterval(onTurn, 80); }, 400);
+  };
+  return (
+    <g className="bi-fgp-press" role="button" aria-label={label} onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}>
+      <rect x={x - 6.5} y={LOW[0] + (down ? 1 : 0)} width={13} height={14} rx={2} className={`bi-fgp-btn${down ? ' bi-fgp-btn--down' : ''}`} />
+      <text x={x} y={LOW[0] + 10.5 + (down ? 1 : 0)} className="bi-fgp-sign" textAnchor="middle">{sign}</text>
+    </g>
+  );
+}
+function TurnKnob({ k, value, onTurn, onPush }) {
+  const x = X(k.px);
+  const shown = k.deg ? `${String(value).padStart(3, '0')}°` : String(value);
+  return (
+    <g>
+      <text x={x} y={MID} className="bi-fgp-text bi-fgp-text--knob" textAnchor="middle">{k.label}</text>
+      <Turn x={x - 7.5} sign="−" label={`${k.label} down`} onTurn={() => onTurn(k.name, -1)} />
+      <Turn x={x + 7.5} sign="+" label={`${k.label} up`} onTurn={() => onTurn(k.name, 1)} />
+      <text
+        x={x} y={LOW[0] + 24} textAnchor="middle"
+        className={`bi-fgp-value${onPush ? ' bi-fgp-press' : ''}`}
+        role={onPush ? 'button' : undefined} aria-label={onPush ? `${k.label} ${shown}, push to sync` : `${k.label} ${shown}`}
+        onClick={onPush}
+      >
+        {shown}
+      </text>
+    </g>
+  );
+}
+
 // `st` is the flight guidance (fgs.js), `onPress(id, by)` presses its buttons.
-export default function Fgp({ st, onPress, onHdgSync }) {
+export default function Fgp({ st, onPress, onHdgSync, knobs = null }) {
   const { disc } = st;
   const bar = X(2055);
+  const w = knobs ? W_FULL : W;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="bi-fgp" aria-label="Flight guidance panel">
-      <rect x={1} y={1} width={W - 2} height={H - 2} rx={5} className="bi-fgp-face" />
+    <svg viewBox={`0 0 ${w} ${H}`} className="bi-fgp" aria-label="Flight guidance panel">
+      <rect x={1} y={1} width={w - 2} height={H - 2} rx={5} className="bi-fgp-face" />
       {RULES.map((x) => <path key={x} d={`M${x} 4V${H - 4}`} className="bi-fgp-rule" />)}
       {BARS.map((x) => <path key={x} d={`M${x} 8V${H - 12}`} className="bi-fgp-bar" />)}
       {BUTTONS.map((b) => (
@@ -122,8 +179,19 @@ export default function Fgp({ st, onPress, onHdgSync }) {
           <Button x={X(b.px)} y0={LOW[0]} y1={LOW[1]} label={b.label} onPress={() => onPress(b.id)} />
         </g>
       ))}
-      <Knob x={X(1229)} label="HDG" push="SYNC" onPush={onHdgSync} />
-      <Knob x={X(1605)} label="ALT" push="CANCEL" />
+      {!knobs && <Knob x={X(1229)} label="HDG" push="SYNC" onPush={onHdgSync} />}
+      {!knobs && <Knob x={X(1605)} label="ALT" push="CANCEL" />}
+      {knobs && FULL_KNOBS.map((k) => (
+        <TurnKnob key={k.name} k={k} value={knobs.values[k.name]} onTurn={knobs.onTurn} onPush={k.name === 'hdg' ? onHdgSync : undefined} />
+      ))}
+      {/* The copilot's FD, past the bar that parts it from the autopilot's section. */}
+      {knobs && (
+        <g>
+          <path d={`M${X(2209)} 8V${H - 12}`} className="bi-fgp-bar" />
+          <text x={X(2301)} y={TOP} className="bi-fgp-text" textAnchor="middle">FD</text>
+          <Button x={X(2301)} y0={BTN[0]} y1={BTN[1]} label="FD, copilot" onPress={() => onPress('FD2')} />
+        </g>
+      )}
       {/* The pitch wheel, and DOWN / UP beside it. */}
       <Wheel x={X(490)} turn={st.wheel || 0} onRoll={(by) => onPress('WHEEL', by)} />
       <text x={X(640)} y={TOP} className="bi-fgp-text" textAnchor="middle">DOWN</text>
@@ -131,7 +199,7 @@ export default function Fgp({ st, onPress, onHdgSync }) {
       <text x={X(640)} y={H - 7} className="bi-fgp-text" textAnchor="middle">UP</text>
       {/* The YD/AP DISC bar: a click drops it, disengaging the autopilot and yaw damper, and another
           raises it (item 8). */}
-      <text x={bar} y={MID} className="bi-fgp-text" textAnchor="middle">YD/AP DISC ▼</text>
+      <text x={bar} y={MID} className={`bi-fgp-text${knobs ? ' bi-fgp-text--small' : ''}`} textAnchor="middle">YD/AP DISC ▼</text>
       {/* Behind it a red and white striped flag, shown once the bar is down (as in the
           sim). */}
       <defs>

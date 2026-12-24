@@ -91,6 +91,25 @@ describe('the avionics behind the poster\'s live displays', () => {
     store.fgs('FD');
     off();
   });
+  it('turns the panel\'s knobs: courses and heading a degree, speed a knot, altitude 100 feet', () => {
+    const store = createAvionicsStore();
+    const b = store.getSnapshot();
+    store.turn('crs1', 1);
+    store.turn('crs2', -1);
+    store.turn('hdg', 1);
+    store.turn('spd', -1);
+    store.turn('alt', 1);
+    const n = store.getSnapshot();
+    expect(n.crs1).toBe((b.crs1 + 1) % 360);
+    expect(n.crs2).toBe((b.crs2 + 359) % 360);
+    expect(n.hdg).toBe((b.hdg + 1) % 360);
+    expect(n.spd).toBe(b.spd - 1);
+    expect(n.alt).toBe(b.alt + 100);
+    store.fgs('SYNC');
+    expect(store.getSnapshot().hdg).toBe(b.hdg);
+    store.fgs('FD2');
+    expect(store.getSnapshot().fd2).toBe(false);
+  });
   it('resets to the cold FMS', () => {
     const store = createAvionicsStore();
     store.key('IDX');
