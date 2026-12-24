@@ -88,7 +88,7 @@ export const fmsInit = ({ cold = false, date = new Date(), utc = utcNow(date) } 
   perf: { bow: 7960, pax: 0, cargo: 0, fuel: null, crzAlt: null }, vnav: { angle: VNAV_ANGLE, enabled: true },
   raim: null, fix: null, dbIdent: null,
   display: { nearest: true, ndbs: false, rngAlt: true, lrn: false, altn: false, apts: false, hi: false, lo: false, inters: false, term: false, eta: false, speed: false, altitude: true, missed: true, window: 'OFF', side: 'L' },
-  com1: { active: '118.00', other: '118.00', label: 'PRESET' }, atc: '1200', out: [],
+  com1: { active: '118.00', other: '118.00', label: 'PRESET' }, atc: '1200', flightId: '', out: [],
   wasPath: false, warned: null,
 });
 
@@ -635,7 +635,7 @@ const LSK = /^[LR][1-6]$/;
 const FN_PAGES = { FPLN: 'FPLN', LEGS: 'LEGS', IDX: 'INDEX', PERF: 'PERF', TUN: 'TUNE', MFDMENU: 'DISPLAY', DIR: 'DIR' };
 const CHAR = { SP: ' ', '+/-': '-' };
 const PAGE_COUNT = {
-  INDEX: () => 2, POSINIT: () => 2, PROG: () => 2, DISPLAY: () => 2, DEFAULTS: () => 1,
+  INDEX: () => 2, POSINIT: () => 2, PROG: () => 2, DISPLAY: () => 2, TUNE: () => 2, DEFAULTS: () => 1,
   FPLN: (st, ctx) => fplnPages(st, ctx),
   LEGS: (st) => Math.max(1, Math.ceil((planOf(st, st.page.which).legs.length + 1) / 5)),
   DIR: (st) => Math.max(1, Math.ceil((cur(st).legs.length) / 5)),
@@ -1712,6 +1712,9 @@ PAGES.MSG = {
 PAGES.TUNE = {
   view: (st, ctx) => {
     const r = ctx.radios || {};
+    // TUNE 2/2 has the FLIGHT ID, the transponder's ADS-B identification (NATOPS §20.3.7.1.5.1
+    // item 2). ESTIMATE: its line; NATOPS has no figure of the page.
+    if (st.page.n === 2) return { title: cy('TUNE'), rows: [{ L: ' FLIGHT ID', l: st.flightId || '--------' }, {}, {}, {}, {}, {}] };
     return { title: cy('TUNE'), rows: [
       { L: ' COM1', l: [[st.com1.active, 'g']] },
       { L: `  ${st.com1.label}`, l: st.com1.other },
@@ -1723,6 +1726,12 @@ PAGES.TUNE = {
   },
   lsk: (st, side, n) => {
     const text = st.scratch;
+    // Up to eight letters and digits, no leading spaces (NATOPS, Radio Tune Page item 8).
+    if (st.page.n === 2) {
+      if (n !== 1 || side !== 'L') return st;
+      if (!text) return st.flightId ? { ...st, scratch: st.flightId } : st;
+      return /^[A-Z0-9]{1,8}$/.test(text) ? used({ ...st, flightId: text }) : bad(st);
+    }
     if (!text) return st;
     const freq = /^\d{3}(\.\d{1,2})?$/.test(text) ? Number(text).toFixed(2) : null;
     if (n === 1 && side === 'L') return freq && Number(freq) >= 118 && Number(freq) < 400 ? used({ ...st, com1: { active: freq, other: st.com1.active, label: 'RECALL' } }) : bad(st);

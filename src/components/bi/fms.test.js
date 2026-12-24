@@ -471,6 +471,13 @@ describe('other pages', () => {
     const st = press(loaded(), ctx, 'TUN', '115.5', 'L3');
     expect(st.out).toEqual([{ type: 'nav1', freq: '115.50' }]);
   });
+  test('TUNE 2/2 takes the flight ID', () => {
+    let st = press(loaded(), ctx, 'TUN', 'NEXT', 'MNTNA02', 'L1');
+    expect(st.flightId).toBe('MNTNA02');
+    expect(screen(st, ctx).join(' ')).toMatch(/FLIGHT ID.*MNTNA02/);
+    st = press(st, ctx, 'TOOLONG12', 'L1');
+    expect(st.flightId).toBe('MNTNA02');
+  });
   test('every page draws within the screen', () => {
     const pages = ['STATUS', 'POSINIT', 'INDEX', 'FPLN', 'LEGS', 'DIR', 'DEPARR', 'HOLD', 'HOLDLIST', 'PROG', 'GPSCTL', 'GPSPOS', 'FIX', 'PERF', 'PERFINIT', 'VNAVSETUP', 'FUELMGMT', 'FLTLOG', 'MSG', 'TUNE', 'DISPLAY', 'DATABASE', 'DEFAULTS', 'VORDME', 'ARRDATA', 'PILOTROUTES', 'SELECTWPT', 'DISPLAYADV'];
     pages.forEach((id) => {
