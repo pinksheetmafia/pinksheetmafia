@@ -133,9 +133,10 @@ function ModeBand({ fgs }) {
 // mark and two dots above and below at the ADI's right edge, the diamond where the glidepath is
 // (above: fly up). `gs` is dots, or null where it is not valid: a red GS in its place.
 const GS_DOT = 26;
-const FMS_CROSS = 'M-3 -10h6v7h7v6h-7v7h-6v-7h-7v-6h7Z';
+// The FMS's deviation pointer: a hollow four-pointed star, as the map's waypoints.
+const FMS_CROSS = 'M0 -11L3 -3L11 0L3 3L0 11L-3 3L-11 0L-3 -3Z';
 // The FMS's lateral deviation, on a strip at the foot of the attitude indicator (the avionics
-// trainer's PFD): two dots either side and the green cross where the leg is (right: fly right).
+// trainer's PFD): two dots either side and the hollow green star where the leg is (right: fly right).
 const LAT_DOT = 30;
 function LateralDev({ dots }) {
   const y = 356;
@@ -143,21 +144,21 @@ function LateralDev({ dots }) {
     <g>
       <rect x={CX - 78} y={y - 11} width={156} height={22} fill="#1b1d21" />
       {[-2, -1, 1, 2].map((k) => <circle key={k} cx={CX + k * LAT_DOT} cy={y} r={3.5} fill="none" stroke={W} strokeWidth={1.5} />)}
-      <path d={FMS_CROSS} transform={`translate(${CX + Math.max(-2, Math.min(2, dots)) * LAT_DOT} ${y}) scale(0.9)`} fill={GREEN} />
+      <path d={FMS_CROSS} transform={`translate(${CX + Math.max(-2, Math.min(2, dots)) * LAT_DOT} ${y}) scale(0.9)`} fill="#000" stroke={GREEN} strokeWidth={2} />
     </g>
   );
 }
 function Glideslope({ gs, fms }) {
   const x = 434;
   if (gs == null) return <text x={x} y={CY} className="bi-pfd-m" textAnchor="middle" dominantBaseline="central" fill={RED}>GS</text>;
-  // The FMS's vertical deviation (its path, or an approach's glidepath) is a green cross on the
+  // The FMS's vertical deviation (its path, or an approach's glidepath) is a hollow green star on the
   // same scale, as the avionics trainer draws it.
   if (fms) {
     return (
       <g>
         {[-2, -1, 1, 2].map((k) => <circle key={k} cx={x} cy={CY + k * GS_DOT} r={4} fill="none" stroke={W} strokeWidth={1.5} />)}
         <path d={`M${x - 9} ${CY}h18`} stroke={W} strokeWidth={2} />
-        <path d={FMS_CROSS} transform={`translate(${x} ${CY - gs * GS_DOT})`} fill={GREEN} />
+        <path d={FMS_CROSS} transform={`translate(${x} ${CY - gs * GS_DOT})`} fill="none" stroke={GREEN} strokeWidth={2} />
       </g>
     );
   }
