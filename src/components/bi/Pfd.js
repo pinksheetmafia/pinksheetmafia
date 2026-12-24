@@ -631,7 +631,8 @@ function RefLine({ r }) {
 // arc takes the outermost's colour the two read as one, so the pattern shows six lines, then five,
 // at the same size (the FTI's Before Takeoff radar test: both are verified on each PFD). The arcs
 // touch. ESTIMATE: the order of the colours (the fourth must differ from the fifth on both scans,
-// the sixth is the magenta the fifth joins), the radii, and four seconds a scan; no figure on
+// the sixth is the magenta the fifth joins), the radii, and the times (two seconds blank, three
+// to paint, one shown); no figure on
 // hand shows the pattern.
 const TEST_SCAN = 62;
 const GRN = '#2fc34a';
@@ -654,8 +655,29 @@ function RadarTest({ r }) {
   );
   return (
     <g fill="none" strokeWidth={band + 0.5}>
-      {arcs(TEST_SIX, 'bi-rdr-scan bi-rdr-sweep')}
-      {arcs(TEST_FIVE, 'bi-rdr-scan bi-rdr-scan--alt bi-rdr-sweep')}
+      {arcs(TEST_SIX, 'bi-rdr-sweep')}
+      {arcs(TEST_FIVE, 'bi-rdr-sweep bi-rdr-sweep--alt')}
+    </g>
+  );
+}
+
+// A line of the RADAR menu that is toggled (NATOPS §20.3.1.1.1 items 7g, 7j and 7k): its name by
+// its key and both its settings under it, the one it is at cyan, the other white; the white box
+// round the pair where MENU ADV is.
+function RadarLine({ r }) {
+  if (!r.opts) return <RefLine r={r} />;
+  const left = r.key[0] === 'L';
+  const y = KEY_ROWS[Number(r.key[1]) - 1];
+  const [a, b] = r.opts;
+  const wa = a.length * 10 + 8;
+  const w = wa + b.length * 10 + 8;
+  const x0 = left ? 22 : 586 - w + 8;
+  return (
+    <g>
+      <text x={left ? 6 : 586} y={y - 2} className="bi-pfd-s" textAnchor={left ? 'start' : 'end'} fill={W}>{left ? `< ${r.label}` : `${r.label} >`}</text>
+      {r.cursor && <rect x={x0 - 4} y={y + 3} width={w} height={19} fill="none" stroke={W} strokeWidth={1.5} />}
+      <text x={x0} y={y + 18} className="bi-pfd-s" fill={r.v === a ? CYAN : W}>{a}</text>
+      <text x={x0 + wa} y={y + 18} className="bi-pfd-s" fill={r.v === b ? CYAN : W}>{b}</text>
     </g>
   );
 }
@@ -845,7 +867,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
           <Annunciator x={14} y={490} text="RADAR" />
           <NavList items={av.radar.modes} x={22} y={KEY_ROWS[0]} side="L" />
           <Annunciator x={590} y={490} text="RADAR" end />
-          {av.radar.lines.map((r) => <RefLine key={r.id} r={r} />)}
+          {av.radar.lines.map((r) => <RadarLine key={r.id} r={r} />)}
         </g>
       )}
       {menu === 'refs' && (

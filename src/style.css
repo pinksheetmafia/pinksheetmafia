@@ -15049,42 +15049,32 @@ text.bi-grid,
   }
 }
 
-/* The radar's self-test: its two scans turn about, four seconds each, each painted from nothing,
-   right to left (`.bi-rdr-sweep`, the arcs drawn left to right with a path length of 1). */
-.bi-rdr-scan {
-  animation: bi-rdr-scan 8s step-end infinite;
-}
-
-.bi-rdr-scan--alt {
-  animation-delay: -4s;
-}
-
+/* The radar's self-test: its two scans turn about, six seconds each: nothing for two, then the
+   arcs painted together from right to left over three, and shown for one. The arcs are drawn
+   left to right with a path length of 1, and the dash is moved along them; off either end it
+   shows nothing. */
 .bi-rdr-sweep path {
-  stroke-dasharray: 1 1;
-  animation: bi-rdr-sweep 8s linear infinite;
+  stroke-dasharray: 1 3;
+  stroke-dashoffset: 1.1;
+  animation: bi-rdr-sweep 12s linear infinite;
 }
 
-.bi-rdr-scan--alt.bi-rdr-sweep path {
-  animation-delay: -4s;
-}
-
-@keyframes bi-rdr-scan {
-  0% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
+.bi-rdr-sweep--alt path {
+  animation-delay: -6s;
 }
 
 @keyframes bi-rdr-sweep {
-  0% {
-    stroke-dashoffset: -1;
+  0%,
+  16.6% {
+    stroke-dashoffset: -1.05;
   }
-  40%,
-  100% {
+  41.6%,
+  50% {
     stroke-dashoffset: 0;
+  }
+  50.01%,
+  100% {
+    stroke-dashoffset: 1.1;
   }
 }
 

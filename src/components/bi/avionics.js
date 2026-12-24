@@ -305,14 +305,15 @@ export function avRead(st, s, crs, t, turn = 0, ground = 0, ctx = CRP_CTX, fms =
         on: st.rdr,
         mode: st.radar.mode,
         gcs: st.radar.gcs && ['WX', 'WX+T'].includes(st.radar.mode),
+        // A toggled line prints both its settings, the one it is at cyan (`opts`, `v`).
         tilt: `${st.radar.auto ? 'A' : 'T'}${st.radar.tilt < 0 ? '−' : '+'}${Math.abs(st.radar.tilt).toFixed(1)}`,
         test: st.rdr && st.radar.mode === 'TEST',
         modes: RADAR_MODES.map((id) => ({ id, label: id, on: st.radar.mode === id, cursor: st.menu === 'radar' && RADAR_LINES[st.cursor] === id })),
         lines: [
-          { id: 'STAB', key: 'L3', label: 'STAB', v: st.radar.stab ? 'ON' : 'OFF', on: st.radar.stab },
+          { id: 'STAB', key: 'L3', label: 'STAB', v: st.radar.stab ? 'ON' : 'OFF', on: st.radar.stab, opts: ['ON', 'OFF'] },
           { id: 'GAIN', key: 'R1', label: 'GAIN', v: gainText(st.radar.gain), on: true, edit: st.edit === 'GAIN' },
-          { id: 'SEC', key: 'R2', label: 'SEC SCAN', v: st.radar.sec ? 'ON' : 'OFF', on: st.radar.sec },
-          { id: 'TARGET', key: 'R3', label: 'TARGET', v: st.radar.target ? 'ARM' : 'OFF', on: st.radar.target },
+          { id: 'SEC', key: 'R2', label: 'SEC SCAN', v: st.radar.sec ? 'ON' : 'OFF', on: st.radar.sec, opts: ['ON', 'OFF'] },
+          { id: 'TARGET', key: 'R3', label: 'TARGET', v: st.radar.target ? 'ARM' : 'OFF', on: st.radar.target, opts: ['ARM', 'OFF'] },
         ].map((l) => ({ ...l, cursor: st.menu === 'radar' && RADAR_LINES[st.cursor] === l.id })),
       },
       preset: navName(st, st.preset),
