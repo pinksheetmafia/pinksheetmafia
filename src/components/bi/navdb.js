@@ -170,12 +170,15 @@ const identOf = (st) => (st.kind === 'DME' && /^I[A-Z]{3}$/.test(st.ident) ? `I-
 // display, the dots on the course pointer (a course set the wrong way round reads reversed),
 // TO/FROM, the glideslope; nothing received is `invalid`; a TACAN on a localizer's DME gives
 // distance only. `ctx.frame` is the frame `s` is in.
+// Two localizers at the ends of one runway share a frequency and only one radiates: the one
+// whose front course the aircraft is on (its antenna ahead along its course), else the nearest.
+const behind = (loc, s) => ((loc.ant.x - s.x) * Math.sin(loc.crs * RAD) + (loc.ant.y - s.y) * Math.cos(loc.crs * RAD) >= 0 ? 0 : 1);
 function pick(f, tune, s, prefer) {
   if (!tune) return null;
   if (tune.keys) {
     const k = tune.keys.includes(prefer) ? prefer
       : tune.keys.map((key) => [key, localizerIn(f, key)]).filter(([, l]) => l)
-        .sort((a, b) => distance(a[1].ant, s) - distance(b[1].ant, s))[0]?.[0];
+        .sort((a, b) => (behind(a[1], s) - behind(b[1], s)) || (distance(a[1].ant, s) - distance(b[1].ant, s)))[0]?.[0];
     return k ? { loc: localizerIn(f, k) } : null;
   }
   const st = tune.ids.map((id) => navaidIn(f, id)).filter(Boolean).sort((a, b) => distance(a.at, s) - distance(b.at, s))[0];

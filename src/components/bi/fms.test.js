@@ -1,6 +1,7 @@
 import { planFromRoute, fmsFix, fmsGoAround, fmsInit, fmsKey, fmsLoad, fmsNav, fmsRead, fmsRoute, fmsStep, fmsVnav, entryKind, placesOf } from './fms';
 import { airport, apprLegs, apprsOf, arrivalsOf, airwayBetween, lookup, runway, runwaysOf, starsOf } from './fmsDb';
-import { frameOf, placeIn } from './navdb';
+import { frameOf, placeIn, receiveIn } from './navdb';
+import { tuneNav } from './radios';
 import { PILOT_ROUTES, routeTokens } from './fmsRoutes';
 import CODED from './codedPlans.json';
 import { bearing, distance } from '../inav/inavModel';
@@ -740,5 +741,16 @@ describe('the pilot route list', () => {
     expect(st.mod.legs.map((g) => g.id)).toContain('RX13');
     st = press(fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', dest: 'KNGW' }), ctx, 'IDX', 'R3', 'KNGW', 'L1', '2', 'L3');
     expect(fmsRoute(st, ctx).fixes[0].radius).toBe(2);
+  });
+});
+
+describe('two localizers on one frequency', () => {
+  test('the one received is the one whose front course the aircraft is on', () => {
+    const tune = tuneNav('110.30');
+    const rw = at('KCRP');
+    const out = (brg, d) => ({ x: rw.x + Math.sin(brg * Math.PI / 180) * d, y: rw.y + Math.cos(brg * Math.PI / 180) * d, alt: 2000 });
+    // North-west of the field, on the ILS 13's final: I-CRP, though I-EKI's antenna is nearer.
+    expect(receiveIn({ frame: f }, tune, '1', out(312, 6), 132, '110.30').ident).toBe('I-CRP');
+    expect(receiveIn({ frame: f }, tune, '1', out(132, 6), 312, '110.30').ident).toBe('I-EKI');
   });
 });
