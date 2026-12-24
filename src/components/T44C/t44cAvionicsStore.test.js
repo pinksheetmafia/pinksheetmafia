@@ -1,0 +1,86 @@
+import { avRead } from '../bi/avionics';
+import { fmsRead } from '../bi/fms';
+import { FMS_FRAME } from '../bi/fmsStarts';
+import { createAvionicsStore, deckCtx } from './t44cAvionicsStore';
+
+const title = (store) => {
+  const st = store.getSnapshot();
+  return fmsRead(st.fms, deckCtx(st)).title.map((r) => r.t).join('').trim();
+};
+const radar = (store, side) => {
+  const st = store.getSnapshot();
+  return avRead(st.av[side], st.s, 0, 0, 0, 0, { frame: FMS_FRAME }, null).pfd.radar;
+};
+
+describe('the avionics behind the poster\'s live displays', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('begins parked with the FMS cold, on STATUS', () => {
+    const store = createAvionicsStore();
+    expect(title(store)).toBe('STATUS');
+    expect(deckCtx(store.getSnapshot()).onGround).toBe(true);
+    expect(radar(store, 'pilot').mode).toBe('STBY');
+  });
+  it('takes the CDU\'s keys and tells its listeners', () => {
+    const store = createAvionicsStore();
+    const seen = jest.fn();
+    const off = store.subscribe(seen);
+    store.key('IDX');
+    expect(title(store)).toMatch(/INDEX/);
+    expect(seen).toHaveBeenCalled();
+    off();
+    store.dispose();
+  });
+  it('runs its clock only while something is subscribed', () => {
+    const store = createAvionicsStore();
+    jest.advanceTimersByTime(5000);
+    expect(store.getSnapshot().t).toBe(0);
+    const off = store.subscribe(() => {});
+    jest.advanceTimersByTime(3000);
+    expect(store.getSnapshot().t).toBe(3);
+    off();
+    jest.advanceTimersByTime(3000);
+    expect(store.getSnapshot().t).toBe(3);
+  });
+  it('keeps each PFD\'s menu its own and the radar the aircraft\'s: the test shows on both', () => {
+    const store = createAvionicsStore();
+    store.av('pilot', { type: 'menu', menu: 'radar' });
+    expect(store.getSnapshot().av.pilot.menu).toBe('radar');
+    expect(store.getSnapshot().av.copilot.menu).toBeNull();
+    store.av('pilot', { type: 'adv', by: -1 });
+    store.av('pilot', { type: 'set' });
+    expect(radar(store, 'pilot').test).toBe(true);
+    expect(radar(store, 'copilot').test).toBe(true);
+    store.av('copilot', { type: 'menu', menu: 'radar' });
+    store.av('copilot', { type: 'adv', by: 1 });
+    store.av('copilot', { type: 'set' });
+    expect(radar(store, 'pilot').mode).toBe('STBY');
+  });
+  it('TURB alone times out to WX+T on both', () => {
+    const store = createAvionicsStore();
+    store.av('pilot', { type: 'menu', menu: 'radar' });
+    for (let i = 0; i < 5; i += 1) store.av('pilot', { type: 'adv', by: -1 });
+    store.av('pilot', { type: 'set' });
+    expect(radar(store, 'copilot').mode).toBe('TURB');
+    jest.advanceTimersByTime(10000);
+    expect(radar(store, 'pilot').mode).toBe('WX+T');
+    expect(radar(store, 'copilot').mode).toBe('WX+T');
+    store.dispose();
+  });
+  it('runs a PFD\'s elapsed time from its own key', () => {
+    let t = 0;
+    const store = createAvionicsStore({ now: () => t });
+    store.et('pilot');
+    t = 65000;
+    const st = store.getSnapshot();
+    expect(avRead(st.av.pilot, st.s, 0, store.clock(), 0, 0, { frame: FMS_FRAME }, null).et).toBeCloseTo(65);
+    expect(avRead(st.av.copilot, st.s, 0, store.clock(), 0, 0, { frame: FMS_FRAME }, null).et).toBeNull();
+  });
+  it('resets to the cold FMS', () => {
+    const store = createAvionicsStore();
+    store.key('IDX');
+    store.reset();
+    expect(title(store)).toBe('STATUS');
+  });
+});

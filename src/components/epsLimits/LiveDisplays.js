@@ -1,0 +1,142 @@
+import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import Cdu from '../bi/Cdu';
+import { Dcp } from '../bi/Dcp';
+import Pfd from '../bi/Pfd';
+import { avRead } from '../bi/avionics';
+import { fgsInit, fgsRead } from '../bi/fgs';
+import { fmsRead, fmsRoute } from '../bi/fms';
+import { mapPlaces } from '../bi/fmsDb';
+import { FMS_FRAME } from '../bi/fmsStarts';
+import { NAV_IAS } from '../bi/navTask';
+import { deckCtx, sharedAvionics } from '../T44C/t44cAvionicsStore';
+
+// The cockpit poster's live displays: where a region lists `live` boxes, the Instrument Sim's own
+// PFD (bi/Pfd.js) and CDU (bi/Cdu.js) are drawn over the painted ones at exactly their size, lit
+// and working (T44C/t44cAvionicsStore.js: parked, the FMS cold). Small, a display is a picture:
+// the poster's targets over it answer the checklist as they always have. A click on it also
+// enlarges it within its panel's picture, where its keys work: the CDU over the whole picture, a
+// PFD to the picture's height with its DCP (bi/Dcp.js) beside it, on the side the aircraft has it.
+// A click anywhere else, or Escape, puts it back.
+//
+// Loaded only when a poster has live displays, so the other schools' pages do not carry the FMS.
+
+const NO_ENGINE = { subscribe: () => () => {}, getSnapshot: () => null };
+const FGS = fgsInit();
+const NAMES = { pilot: 'the pilot\'s PFD', copilot: 'the copilot\'s PFD', cdu: 'the FMS' };
+const vars = ([l, t, w, h], p) => ({ [`--${p}l`]: `${l * 100}%`, [`--${p}t`]: `${t * 100}%`, [`--${p}w`]: `${w * 100}%`, [`--${p}h`]: `${h * 100}%` });
+
+function LivePfd({ side, store, st, engine, open }) {
+  const av = st.av[side];
+  const s = st.s;
+  const t = store.clock();
+  const read = avRead(av, s, s.hdg, t, 0, 0, { frame: FMS_FRAME }, null);
+  const ctx = deckCtx(st);
+  // Parked, the instruments read a parked aircraft.
+  const shown = { ...s, ias: 0, vs: 0, vsi: 0, nose: 0, bank: 0, accel: 0 };
+  const hdg = Math.round(s.hdg);
+  const bugs = { hdg, alt: st.alt, spd: NAV_IAS, nav: { ...read.nav, hdg: s.hdg }, vnav: null };
+  const key = (id) => {
+    // The ET key runs the engine model's clock too, so the stopwatch beside the PFD agrees.
+    if (id === 'L4' && av.menu !== 'refs' && engine && engine.toggleClock) engine.toggleClock();
+    store.av(side, { type: 'key', id });
+  };
+  return (
+    <Pfd
+      s={shown}
+      fgs={fgsRead(FGS, shown, bugs)}
+      et={read.et}
+      hdgBug={hdg}
+      course={hdg}
+      iasBug={NAV_IAS}
+      altBug={st.alt}
+      nav={read.nav}
+      brgs={read.brgs}
+      av={{ ...read.pfd, key: open ? key : () => {} }}
+      track={ctx.track}
+      wind={null}
+      min={read.min}
+      route={fmsRoute(st.fms, ctx)}
+      places={mapPlaces(FMS_FRAME)}
+      wow
+    />
+  );
+}
+
+export default function LiveDisplays({ region, engine, open, onOpen, onClose, apiRef }) {
+  const [store] = useState(sharedAvionics);
+  const st = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const e = engine || NO_ENGINE;
+  // The displays the model has put out (EP recognition's failed current limiter).
+  const darkKey = useSyncExternalStore(e.subscribe, () => ((e.getSnapshot() || {}).screens || []).join('|'));
+  const dark = darkKey.split('|');
+
+  // What the poster's own targets do to a display: an elapsed time key runs that PFD's ET.
+  useEffect(() => {
+    if (!apiRef) return undefined;
+    apiRef.current = { et: (id) => { if (id !== 'cdu') store.et(id); } };
+    return () => { apiRef.current = null; };
+  }, [apiRef, store]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const esc = (ev) => { if (ev.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [open, onClose]);
+
+  // The DCP is laid out in its own pixels; the panel's picture sets its scale.
+  const probe = useRef(null);
+  const [frameH, setFrameH] = useState(0);
+  useLayoutEffect(() => {
+    const frame = probe.current && probe.current.parentElement;
+    if (!frame || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setFrameH(frame.clientHeight));
+    ro.observe(frame);
+    setFrameH(frame.clientHeight);
+    return () => ro.disconnect();
+  }, []);
+
+  // The enlarged unit takes the keyboard, so the CDU can be typed on.
+  const opened = useRef(null);
+  useEffect(() => {
+    if (!open || !opened.current) return undefined;
+    const target = opened.current.querySelector('.bi-cdu') || opened.current;
+    target.focus({ preventScroll: true });
+    // Put back, it gives the keyboard up.
+    return () => { if (target.contains(document.activeElement)) document.activeElement.blur(); };
+  }, [open]);
+
+  return (
+    <>
+      <span ref={probe} hidden />
+      {open && <button type="button" className="epl-live-scrim" aria-label="Put the display back" title="Put the display back" onClick={onClose} />}
+      {region.live.map((d) => {
+        const isOpen = open === d.id;
+        const out = d.screen && dark.includes(d.screen);
+        return (
+          <React.Fragment key={d.id}>
+            <div
+              ref={isOpen ? opened : null}
+              tabIndex={isOpen ? -1 : undefined}
+              className={`epl-live epl-live--${d.kind}${isOpen ? ' epl-live--open' : ''}`}
+              style={{ ...vars(d.box, ''), ...vars(d.open, 'o') }}
+            >
+              {d.kind === 'pfd'
+                ? <LivePfd side={d.id} store={store} st={st} engine={engine} open={isOpen} />
+                : <Cdu view={fmsRead(st.fms, deckCtx(st))} onKey={isOpen ? store.key : () => {}} />}
+              {out && <span className="epl-live-dark" aria-hidden="true" />}
+              {!isOpen && (
+                <button type="button" className="epl-live-grow" aria-label={`Enlarge ${NAMES[d.id]}`} title={`Enlarge ${NAMES[d.id]}`} onClick={() => onOpen(d.id)} />
+              )}
+            </div>
+            {isOpen && d.dcp && frameH > 0 && (
+              <div className="epl-live-dcp" style={{ ...vars(d.dcp, ''), '--k': (frameH * d.dcp[3]) / 540 }}>
+                <Dcp av={st.av[d.id]} dispatch={(a) => store.av(d.id, a)} slew={false} />
+              </div>
+            )}
+          </React.Fragment>
+        );
+      })}
+    </>
+  );
+}

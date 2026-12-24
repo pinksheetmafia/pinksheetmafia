@@ -1,4 +1,4 @@
-import React, { Suspense, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { Suspense, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { DRAFT } from '../programs';
 import { actionFor, aliasesFrom, canon, fillsFor, matches, settingsFor, wordingsOf } from './controlMatch';
 
@@ -37,6 +37,14 @@ const tipFor = (spot, action) => (spot.actions ? `${spot.label}: ${action}` : sp
 // Loaded only when asked for, and only in a development build unless the poster says
 // `publicSpots`. See SpotEditor.js: it is how the boxes below were drawn in the first place.
 const SpotEditor = React.lazy(() => import('./SpotEditor'));
+// A poster's live displays (LiveDisplays.js): loaded only for a poster that has them.
+const LiveDisplays = React.lazy(() => import('./LiveDisplays'));
+// The live display a target lies on, if any: by the target's centre.
+const liveUnder = (region, spot) => (region.live || []).find(({ box: [l, t, w, h] }) => {
+  const x = spot.box[0] + spot.box[2] / 2;
+  const y = spot.box[1] + spot.box[3] / 2;
+  return x >= l && x <= l + w && y >= t && y <= t + h;
+});
 
 // Everything a poster does that is not markup. A page calls this once with EPDrill's slot api and
 // hands the result to every PosterRegion it draws, so a click behaves the same however the page
@@ -224,12 +232,30 @@ export function PosterRegion({ region, view, className = '', style }) {
   const driven = engineOn ? (view.engine.getSnapshot().drives || []) : [];
   const rings = useEngineRings(view.engine);
   const shown = rings || view.shown;
+  // A region's `live` displays ({ id, kind, box, open, dcp }): one at a time is enlarged. A
+  // target over one answers its step as ever, then enlarges the display under it.
+  const [open, setOpen] = useState(null);
+  const close = useCallback(() => setOpen(null), []);
+  const liveApi = useRef(null);
+  const live = !edit && !!region.live;
+  const click = (spot) => {
+    view.press(spot);
+    const d = live && liveUnder(region, spot);
+    if (!d) return;
+    if (liveApi.current && wordingsOf(spot).some((w) => /elapsed time clock/i.test(w))) liveApi.current.et(d.id);
+    setOpen(d.id);
+  };
   return (
     <div
       className={`epl-band-frame${view.showBoxes ? ' epl-band-frame--boxes' : ''}${className ? ` ${className}` : ''}`}
       style={style}
     >
       <img src={region.src} alt={region.alt} />
+      {live && (
+        <Suspense fallback={null}>
+          <LiveDisplays region={region} engine={view.engine} open={open} onOpen={setOpen} onClose={close} apiRef={liveApi} />
+        </Suspense>
+      )}
       {!edit && view.engine && <EngineLayer engine={view.engine} region={region} alias={view.alias} view={view} />}
       {!edit && (region.spots || []).map((spot) => {
         const [l, t, w, h] = spot.box;
@@ -251,7 +277,7 @@ export function PosterRegion({ region, view, className = '', style }) {
             style={{ left: `${l * 100}%`, top: `${t * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}
             title={tip}
             aria-label={tip}
-            onClick={() => view.press(spot)}
+            onClick={() => click(spot)}
           />
         );
       })}

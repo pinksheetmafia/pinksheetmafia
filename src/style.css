@@ -9792,6 +9792,137 @@ textarea.incorrect-answer {
    card, then what failed and NATOPS's sentence for it. One height either way, so the card under
    it never moves. */
 /* A display put out on the poster (EP recognition's failed current limiter). */
+/* The poster's live displays (epsLimits/LiveDisplays.js): the Instrument Sim's PFD and CDU over
+   the painted ones, at the painted unit's box (`--l` to `--h`, the region's fractions), and
+   enlarged within the panel's picture (`--ol` to `--oh`) when clicked. Small, a display takes no
+   clicks of its own but the one that enlarges it: the poster's targets lie over it. */
+.epl-live {
+  position: absolute;
+  left: var(--l);
+  top: var(--t);
+  width: var(--w);
+  height: var(--h);
+  line-height: normal;
+  transition: left 0.22s ease, top 0.22s ease, width 0.22s ease, height 0.22s ease;
+}
+
+.epl-live--open {
+  left: var(--ol);
+  top: var(--ot);
+  width: var(--ow);
+  height: var(--oh);
+  z-index: 6;
+  outline: none;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6));
+}
+
+.epl-live .bi-pfd {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.epl-live .bi-cdu {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.epl-live .bi-cdu-unit {
+  height: 100%;
+}
+
+.epl-live:not(.epl-live--open) .bi-pfd,
+.epl-live:not(.epl-live--open) .bi-cdu {
+  pointer-events: none;
+}
+
+/* A display the model has put out: its glass, dark. */
+.epl-live-dark {
+  position: absolute;
+  inset: 0;
+  background: #050708;
+}
+
+.epl-live--pfd .epl-live-dark {
+  left: 7.4%;
+  right: 7.4%;
+  border-radius: 2%;
+}
+
+.limits-eps-container button.epl-live-grow {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  cursor: zoom-in;
+}
+
+.limits-eps-container button.epl-live-grow:focus-visible {
+  outline: 2px solid var(--line-accent);
+  outline-offset: 1px;
+}
+
+/* Everything else on the panel, while a display is enlarged: a click there puts it back. */
+.limits-eps-container button.epl-live-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: rgba(1, 10, 14, 0.5);
+  cursor: zoom-out;
+}
+
+/* The DCP beside an enlarged PFD: the Instrument Sim's, scaled to the picture (`--k`). */
+.epl-live-dcp {
+  position: absolute;
+  left: var(--l);
+  top: var(--t);
+  width: var(--w);
+  height: var(--h);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: normal;
+}
+
+.epl-live-dcp .bi-dcp {
+  zoom: var(--k);
+  min-height: 520px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+}
+
+.limits-eps-container .epl-live-dcp button.bi-dcp-btn {
+  padding: 4px 2px;
+  border: 1px solid #15171a;
+  background-color: #4a4f55;
+  color: #f2f4f5;
+  font-weight: 600;
+  transition: none;
+}
+
+.limits-eps-container .epl-live-dcp button.bi-dcp-btn:hover {
+  background-color: #5d636a;
+}
+
+.limits-eps-container .epl-live-dcp button.bi-dcp-btn:active {
+  background-color: #33373c;
+}
+
+.limits-eps-container .epl-live-dcp button.bi-dcp-btn[aria-pressed="true"] {
+  border-color: #19a7f0;
+}
+
+.limits-eps-container .epl-live-dcp button.bi-dcp-push {
+  padding: 0;
+  border-radius: 50%;
+}
+
 .epl-screen-off {
   position: absolute;
   background: #050708;

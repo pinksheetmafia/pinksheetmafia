@@ -1993,3 +1993,16 @@ export function fmsLoad(st, spec) {
   plan = { ...plan, legs: plan.legs.filter((g) => g.t !== 'disc') };
   return { ...st, act: plan, mod: null, posSet: true, page: { id: 'LEGS', n: 1, which: 'act' } };
 }
+
+// The FMS's reading for the PFD and the flight guidance: the NAV source's and the vertical path's.
+// The path's deviation rides on the reading for the PFD's pointer: a dot is about 50 ft (the
+// avionics trainer), on an approach's final the glidepath's own. `vfpm` is the path's rate, the
+// magenta circle on the vertical speed scale.
+export function fmsGuide(st, ctx) {
+  const nav = fmsNav(st, ctx);
+  const vnav = fmsVnav(st, ctx);
+  if (nav.gs == null && vnav && vnav.tod != null && vnav.tod < 3) nav.vdev = Math.max(-2, Math.min(2, -vnav.dev / 50));
+  if (nav.gsDeg != null) nav.vfpm = -Math.max(ctx.gs || 0, 60) * 101.27 * Math.tan(nav.gsDeg * Math.PI / 180);
+  else if (vnav && vnav.tod != null && vnav.tod < 3) nav.vfpm = vnav.fpm;
+  return { nav, vnav };
+}

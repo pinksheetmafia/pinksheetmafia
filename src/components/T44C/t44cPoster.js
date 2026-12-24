@@ -53,6 +53,14 @@ export const T44C_POSTER = {
       // The three green GEAR DOWN lights and the red light in the landing gear handle are painted
       // lit; EP recognition puts them out (`lamp`, drawn round) with the gear up or where the
       // handle says (t44cRecognition.js GEAR_GREENS, GEAR_HANDLE).
+      // The PFDs drawn live over the painted ones (epsLimits/LiveDisplays.js): `box` is the
+      // painted unit, glass and line select keys; `open` where it is enlarged, to the picture's
+      // height, with its DCP (`dcp`) inboard of it as in the aircraft; `screen` the entry of
+      // `screens` that puts it out.
+      live: [
+        { id: 'pilot', kind: 'pfd', screen: 'LH PFD', box: [0.119, 0.262, 0.149, 0.34], open: [0.03, 0.02, 0.421, 0.96], dcp: [0.455, 0.02, 0.07, 0.96] },
+        { id: 'copilot', kind: 'pfd', screen: 'RH PFD', box: [0.733, 0.262, 0.149, 0.34], open: [0.549, 0.02, 0.421, 0.96], dcp: [0.475, 0.02, 0.07, 0.96] },
+      ],
       screens: [
         { id: 'LH PFD', box: [0.132, 0.258, 0.124, 0.342] },
         { id: 'RH PFD', box: [0.746, 0.258, 0.124, 0.342] },
@@ -590,6 +598,11 @@ export const T44C_POSTER = {
       alt: 'T-44C right subpanel: ignition and engine start, engine auto ignition, avionics '
         + 'master, inverters, auxiliary battery, the master switch gang bar, the FMS, the audio '
         + 'and TACAN panels, the cabin pressurization controls and the circuit breaker panels',
+      // The FMS's CDU drawn live over the painted one; enlarged, it takes the whole picture's
+      // width at its own proportions.
+      live: [
+        { id: 'cdu', kind: 'cdu', box: [0.492, 0.003, 0.483, 0.405], open: [0.02, 0.03, 0.96, 0.805] },
+      ],
       spots: [
         // Abnormal Start names the starter on two steps running. Both are answered by clicking
         // it twice: a click fills the open step and the next click moves to the next open one.

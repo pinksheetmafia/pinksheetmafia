@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARTS, Haloed, chartOf } from '../inav/NavMap';
 import ApchMap from './ApchMap';
 import MapStations from './MapStations';
-import { bearing, groundTrack, heading360 } from '../inav/inavModel';
+import { groundTrack, heading360 } from '../inav/inavModel';
 import { T44C } from '../practice/t44c/pattern/PatternWork';
 import { Choice, ControlRows, CourseBox, DriftMenu, NumBox } from './ControlPanel';
 import Pfd from './Pfd';
@@ -11,13 +11,13 @@ import { avRead, useAvionics } from './avionics';
 import { Dcp, Rtu } from './Dcp';
 import Fgp from './Fgp';
 import { fgsInit, fgsPress, fgsRead, fgsSlew, fgsStep } from './fgs';
-import { fmsGoAround, fmsInit, fmsKey, fmsLoad, fmsRead, fmsRoute, placesOf } from './fms';
-import { airport, mapPlaces, runway } from './fmsDb';
-import { fmsStartOf } from './fmsStarts';
+import { fmsGoAround, fmsRead, fmsRoute } from './fms';
+import { airport, mapPlaces } from './fmsDb';
+import { FMS_FRAME, FMS_HOME as HOME, beginOf, fmsStartOf, runwayOf } from './fmsStarts';
 import Torquemeter from './Torquemeter';
 import { LIMITS, clamp, slewed, stallOf, tasOf } from './biModel';
 import { NAV_IAS, navStart } from './navTask';
-import { along, frameOf, placeIn } from './navdb';
+import { along } from './navdb';
 import { cycleNote } from './approachModel';
 import useBiControls from './useBiControls';
 import useFms from './useFms';
@@ -44,9 +44,7 @@ const loadSettings = () => {
   }
 };
 const FLAPS = [[0, 'Flaps up'], [0.5, 'Approach'], [1, 'Down']];
-const HOME = 'KNGP';
-const HOME_RWY = '13R';
-const F = frameOf(HOME);
+const F = FMS_FRAME;
 const T44C_PLANE = <g transform="rotate(-90) scale(0.054)"><T44C aob={0} /></g>;
 const sv = (p) => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`;
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
@@ -55,38 +53,6 @@ const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).p
 const fuelFlowOf = (s) => 2 * (130 + 0.173 * s.torque);
 const TAKEOFF = { agl: 400, ias: 120, past: 0.3 };
 const LINE_KIND = { leg: 'plate', active: 'plate', hold: 'plate', missed: 'missed' };
-
-// A runway's threshold, magnetic course and length in the frame; Navy Corpus's 13R by default.
-function runwayOf(plan) {
-  const icao = plan && airport(plan.origin) ? plan.origin : HOME;
-  const r = (plan && plan.origRwy && runway(icao, plan.origRwy)) || runway(HOME, HOME_RWY);
-  return { at: placeIn(F, r), crs: r.crs + ((airport(icao) || {}).magvar || F.magvar) - F.magvar, length: r.length / 6076, elev: r.elev || 0 };
-}
-const parked = () => {
-  const r = runwayOf(null);
-  return { ...navStart({ start: { x: r.at.x, y: r.at.y, hdg: r.crs } }, r.elev), torque: 0, nose: 0 };
-};
-// Where a start begins and the FMS it begins with.
-function beginOf(start) {
-  if (start.deck) return { s0: parked(), fms: fmsInit({ cold: true }), deck: true, alt: 3000 };
-  let fms = fmsLoad(fmsInit(), start.plan);
-  const P = placesOf(F, fms.act.legs);
-  let s0;
-  if (start.direct) {
-    // Short of the waypoint on the course into the one after it, cleared direct.
-    const i = fms.act.legs.findIndex((g) => g.id === start.direct);
-    const crs = bearing(P[i], P[i + 1]);
-    const at = along(along(P[i], crs + 180, start.short), crs + 90, 1.5);
-    s0 = navStart({ start: { x: at.x, y: at.y, hdg: heading360(crs - 20) } }, start.alt);
-    const ctx = { f: F, ac: s0, gs: tasOf(s0.ias, s0.alt), track: s0.hdg, onGround: false, pre: start.alt };
-    fms = [...start.direct, 'L1', 'EXEC'].reduce((st, k) => fmsKey(st, k, ctx), fms);
-  } else {
-    const r = runwayOf(fms.act);
-    const at = along(r.at, r.crs, r.length + 2);
-    s0 = navStart({ start: { x: at.x, y: at.y, hdg: heading360(r.crs) } }, 1500);
-  }
-  return { s0, fms, deck: false, alt: start.alt || 3000 };
-}
 
 function Route({ route, show }) {
   const fs = 0.55;
