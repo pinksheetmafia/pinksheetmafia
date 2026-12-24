@@ -77,6 +77,20 @@ describe('the avionics behind the poster\'s live displays', () => {
     expect(avRead(st.av.pilot, st.s, 0, store.clock(), 0, 0, { frame: FMS_FRAME }, null).et).toBeCloseTo(65);
     expect(avRead(st.av.copilot, st.s, 0, store.clock(), 0, 0, { frame: FMS_FRAME }, null).et).toBeNull();
   });
+  it('works the flight guidance from its panel, the aircraft staying parked', () => {
+    const store = createAvionicsStore();
+    const at = { ...store.getSnapshot().s };
+    store.fgs('HDG');
+    expect(store.getSnapshot().fgs.lat).toBe('HDG');
+    expect(store.getSnapshot().fgs.fd).toBe(true);
+    store.fgs('AP');
+    expect(store.getSnapshot().fgs.ap).toBe(true);
+    const off = store.subscribe(() => {});
+    jest.advanceTimersByTime(5000);
+    expect(store.getSnapshot().s).toEqual(at);
+    store.fgs('FD');
+    off();
+  });
   it('resets to the cold FMS', () => {
     const store = createAvionicsStore();
     store.key('IDX');

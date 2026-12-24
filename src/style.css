@@ -9832,6 +9832,10 @@ textarea.incorrect-answer {
   height: 100%;
 }
 
+.epl-live .bi-fgp {
+  height: 100%;
+}
+
 .epl-live:not(.epl-live--open) .bi-pfd,
 .epl-live:not(.epl-live--open) .bi-cdu {
   pointer-events: none;

@@ -5,12 +5,15 @@
 //
 // One aircraft, one FMS, one pair of NAV radios and one weather radar (a mode selected on either
 // DCP shows on both PFDs, as the Before Takeoff radar test has both seats watch one test), and
-// for each PFD its own menus, format and references.
+// for each PFD its own menus, format and references. The flight guidance panel works the flight
+// guidance (bi/fgs.js) of an aircraft that stays where it is: its modes show on both PFDs.
 //
 // The store has the engine store's face (`subscribe`, `getSnapshot`); its clock runs only while
 // something is subscribed.
 
-import { TURB_SECONDS, avInit, avReduce } from '../bi/avionics';
+import { TURB_SECONDS, avInit, avRead, avReduce } from '../bi/avionics';
+import { fgsInit, fgsPress, fgsStep } from '../bi/fgs';
+import { NAV_IAS } from '../bi/navTask';
 import { tasOf } from '../bi/biModel';
 import { fmsKey, fmsStep, setRnavPlates } from '../bi/fms';
 import { FMS_FRAME, beginOf } from '../bi/fmsStarts';
@@ -34,10 +37,21 @@ export function deckCtx(st) {
   };
 }
 
+// What the flight guidance flies by: the bugs, and the pilot's NAV source as NAV and APPR read it
+// (bi/BiFms.js navFor).
+export function deckBugs(st) {
+  const av = st.av.pilot;
+  const a = st.s;
+  const r = avRead(av, a, st.hdg, 0, 0, 0, { frame: FMS_FRAME }, null).nav;
+  const freq = av.source === 'TCN' ? av.tacan : av.source === 'VOR2' ? av.nav2.active : av.nav1.active;
+  const nav = av.source === 'FMS' ? { ...r, hdg: a.hdg } : { ...r, key: `${av.source}:${freq}`, crs: st.hdg, hdg: a.hdg };
+  return { hdg: st.hdg, alt: st.alt, spd: NAV_IAS, nav, vnav: null };
+}
+
 export function createAvionicsStore({ now = () => Date.now() } = {}) {
   const begin = () => {
     const b = beginOf({ deck: true });
-    return { s: b.s0, alt: b.alt, t: 0, fms: b.fms, av: { pilot: avInit(AV), copilot: avInit(AV) } };
+    return { s: b.s0, alt: b.alt, hdg: Math.round(b.s0.hdg), t: 0, fms: b.fms, fgs: fgsInit(), av: { pilot: avInit(AV), copilot: avInit(AV) } };
   };
   let st = begin();
   let t0 = now();
@@ -61,7 +75,8 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
   };
   const tick = () => {
     const t = st.t + 1;
-    emit(withFms({ ...st, t }, fmsStep(st.fms, deckCtx({ ...st, t }), 1)));
+    const fgs = fgsStep(st.fgs, st.s, deckBugs(st), false, 1);
+    emit(withFms({ ...st, t, fgs }, fmsStep(st.fms, deckCtx({ ...st, t }), 1)));
   };
   // TURB alone goes back to WX+T (NATOPS §20.3.1.1.1 item 7f).
   const watchTurb = () => {
@@ -97,6 +112,12 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
       const theirs = { ...st.av[other], radar: mine.radar, nav1: mine.nav1, nav2: mine.nav2, tacan: mine.tacan };
       emit({ ...st, av: { [side]: mine, [other]: theirs } });
       watchTurb();
+    },
+    // A button, the pitch wheel or a knob's push on the flight guidance panel (bi/Fgp.js).
+    fgs(id, by) {
+      if (id === 'SYNC') { emit({ ...st, hdg: Math.round(st.s.hdg) }); return; }
+      const b = deckBugs(st);
+      emit({ ...st, fgs: fgsStep(fgsPress(st.fgs, id, st.s, by, b.alt, b.nav), st.s, b, false) });
     },
     // The elapsed time of one PFD, started or stopped (its ET key).
     et(side) {

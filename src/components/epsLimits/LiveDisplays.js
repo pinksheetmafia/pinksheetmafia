@@ -3,12 +3,13 @@ import Cdu from '../bi/Cdu';
 import { Dcp } from '../bi/Dcp';
 import Pfd from '../bi/Pfd';
 import { avRead } from '../bi/avionics';
-import { fgsInit, fgsRead } from '../bi/fgs';
+import Fgp from '../bi/Fgp';
+import { fgsRead } from '../bi/fgs';
 import { fmsRead, fmsRoute } from '../bi/fms';
 import { mapPlaces } from '../bi/fmsDb';
 import { FMS_FRAME } from '../bi/fmsStarts';
 import { NAV_IAS } from '../bi/navTask';
-import { deckCtx, sharedAvionics } from '../T44C/t44cAvionicsStore';
+import { deckBugs, deckCtx, sharedAvionics } from '../T44C/t44cAvionicsStore';
 
 // The cockpit poster's live displays: where a region lists `live` boxes, the Instrument Sim's own
 // PFD (bi/Pfd.js) and CDU (bi/Cdu.js) are drawn over the painted ones at exactly their size, lit
@@ -16,13 +17,14 @@ import { deckCtx, sharedAvionics } from '../T44C/t44cAvionicsStore';
 // the poster's targets over it answer the checklist as they always have. A click on it also
 // enlarges it within its panel's picture, where its keys work: the CDU over the whole picture, a
 // PFD to the picture's height with its DCP (bi/Dcp.js) beside it, on the side the aircraft has it.
+// The flight guidance panel (bi/Fgp.js) stays the poster's while small, its proportions not being
+// the painted panel's, and is the working one enlarged; its modes show on both PFDs.
 // A click anywhere else, or Escape, puts it back.
 //
 // Loaded only when a poster has live displays, so the other schools' pages do not carry the FMS.
 
 const NO_ENGINE = { subscribe: () => () => {}, getSnapshot: () => null };
-const FGS = fgsInit();
-const NAMES = { pilot: 'the pilot\'s PFD', copilot: 'the copilot\'s PFD', cdu: 'the FMS' };
+const NAMES = { pilot: 'the pilot\'s PFD', copilot: 'the copilot\'s PFD', cdu: 'the FMS', fgp: 'the flight guidance panel' };
 const vars = ([l, t, w, h], p) => ({ [`--${p}l`]: `${l * 100}%`, [`--${p}t`]: `${t * 100}%`, [`--${p}w`]: `${w * 100}%`, [`--${p}h`]: `${h * 100}%` });
 
 function LivePfd({ side, store, st, engine, open }) {
@@ -33,8 +35,7 @@ function LivePfd({ side, store, st, engine, open }) {
   const ctx = deckCtx(st);
   // Parked, the instruments read a parked aircraft.
   const shown = { ...s, ias: 0, vs: 0, vsi: 0, nose: 0, bank: 0, accel: 0 };
-  const hdg = Math.round(s.hdg);
-  const bugs = { hdg, alt: st.alt, spd: NAV_IAS, nav: { ...read.nav, hdg: s.hdg }, vnav: null };
+  const hdg = st.hdg;
   const key = (id) => {
     // The ET key runs the engine model's clock too, so the stopwatch beside the PFD agrees.
     if (id === 'L4' && av.menu !== 'refs' && engine && engine.toggleClock) engine.toggleClock();
@@ -43,7 +44,7 @@ function LivePfd({ side, store, st, engine, open }) {
   return (
     <Pfd
       s={shown}
-      fgs={fgsRead(FGS, shown, bugs)}
+      fgs={fgsRead(st.fgs, s, deckBugs(st))}
       et={read.et}
       hdgBug={hdg}
       course={hdg}
@@ -73,7 +74,7 @@ export default function LiveDisplays({ region, engine, open, onOpen, onClose, ap
   // What the poster's own targets do to a display: an elapsed time key runs that PFD's ET.
   useEffect(() => {
     if (!apiRef) return undefined;
-    apiRef.current = { et: (id) => { if (id !== 'cdu') store.et(id); } };
+    apiRef.current = { et: (id) => { if (id === 'pilot' || id === 'copilot') store.et(id); } };
     return () => { apiRef.current = null; };
   }, [apiRef, store]);
 
@@ -121,9 +122,10 @@ export default function LiveDisplays({ region, engine, open, onOpen, onClose, ap
               className={`epl-live epl-live--${d.kind}${isOpen ? ' epl-live--open' : ''}`}
               style={{ ...vars(d.box, ''), ...vars(d.open, 'o') }}
             >
-              {d.kind === 'pfd'
-                ? <LivePfd side={d.id} store={store} st={st} engine={engine} open={isOpen} />
-                : <Cdu view={fmsRead(st.fms, deckCtx(st))} onKey={isOpen ? store.key : () => {}} />}
+              {d.kind === 'pfd' && <LivePfd side={d.id} store={store} st={st} engine={engine} open={isOpen} />}
+              {d.kind === 'cdu' && <Cdu view={fmsRead(st.fms, deckCtx(st))} onKey={isOpen ? store.key : () => {}} />}
+              {/* The flight guidance panel is the poster's until it is enlarged. */}
+              {d.kind === 'fgp' && isOpen && <Fgp st={st.fgs} onPress={(id, by) => store.fgs(id, by)} onHdgSync={() => store.fgs('SYNC')} />}
               {out && <span className="epl-live-dark" aria-hidden="true" />}
               {!isOpen && (
                 <button type="button" className="epl-live-grow" aria-label={`Enlarge ${NAMES[d.id]}`} title={`Enlarge ${NAMES[d.id]}`} onClick={() => onOpen(d.id)} />
