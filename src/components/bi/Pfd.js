@@ -624,6 +624,33 @@ function RefLine({ r }) {
     </g>
   );
 }
+// The weather radar's self-test (NATOPS §20.6.2.2.2): six arcs in green, yellow, red and
+// magenta across the scan, 62° either side (§20.6.2.11.1), the fifth red and magenta on alternate
+// scans. A scan of six arcs alternates with one of five (the FTI's Before Takeoff radar test:
+// both patterns are verified on each PFD). ESTIMATE: the arcs' order, widths and radii, which
+// arc the five-line scan lacks, and four seconds a scan; no figure on hand shows the pattern.
+const TEST_SCAN = 62;
+const TEST_ARCS = ['#2fc34a', '#f1d53a', '#e8343a', '#e64fd6', '#e8343a', '#2fc34a'];
+function RadarTest({ r }) {
+  const band = r / 9.5;
+  const arcAt = (k) => {
+    const rr = band * (k + 2.9);
+    const dx = rr * Math.sin(TEST_SCAN * RAD);
+    const dy = rr * Math.cos(TEST_SCAN * RAD);
+    return `M${-dx} ${-dy}A${rr} ${rr} 0 0 1 ${dx} ${-dy}`;
+  };
+  return (
+    <g fill="none" strokeWidth={band * 0.62}>
+      <g className="bi-rdr-scan">
+        {TEST_ARCS.map((c, k) => <path key={k} d={arcAt(k)} stroke={c} />)}
+      </g>
+      <g className="bi-rdr-scan bi-rdr-scan--alt">
+        {TEST_ARCS.slice(0, 5).map((c, k) => <path key={k} d={arcAt(k)} stroke={k === 4 ? '#e64fd6' : c} />)}
+      </g>
+    </g>
+  );
+}
+
 function Key({ side, row, onKey }) {
   const id = `${side}${row + 1}`;
   const press = () => onKey(id);
@@ -745,6 +772,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
         </g>
         {/* The drift angle pointer: under the lubber line with no drift. */}
         {!arc && <circle cy={-cr + 8} r={6} transform={`rotate(${drift})`} fill="none" stroke={GREEN} strokeWidth={2} />}
+        {arc && av.radar && av.radar.test && <RadarTest r={RA} />}
         {map ? <path d={MAP_AIRCRAFT} transform="scale(0.85)" fill="#000" stroke={W} strokeWidth={2.5} strokeLinejoin="round" /> : <path d="M0 -22V20M-22 4L0 -6L22 4M-9 18L0 13L9 18" stroke={W} strokeWidth={3} fill="none" />}
         {ranged && (
           <g>
@@ -779,7 +807,14 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
       {!menu && (
         <g>
           <text x={586} y={av ? KEY_ROWS[0] + 6 : 516} className="bi-pfd-m" textAnchor="end" fill={CYAN}>FORMAT &gt;</text>
-          <text x={572} y={av ? KEY_ROWS[1] + 6 : 590} className="bi-pfd-m" textAnchor="end">RDR</text>
+          <text x={572} y={av ? KEY_ROWS[1] + 6 : 590} className="bi-pfd-m" textAnchor="end" fill={av && av.radar && av.radar.on ? CYAN : W}>RDR</text>
+          {/* The radar's mode and tilt, with its overlay: on the arc and the map. */}
+          {arc && av.radar && av.radar.on && (
+            <g fill={CYAN}>
+              <text x={572} y={KEY_ROWS[1] + 24} className="bi-pfd-s" textAnchor="end">{`${av.radar.mode}${av.radar.gcs ? ' GCS' : ''}`}</text>
+              <text x={572} y={KEY_ROWS[1] + 40} className="bi-pfd-s" textAnchor="end">{av.radar.tilt}</text>
+            </g>
+          )}
           <text x={586} y={av ? KEY_ROWS[2] + 6 : 656} className="bi-pfd-m" textAnchor="end" fill={!av || av.tfc ? CYAN : W}>TFC &gt;</text>
           <text x={456} y={695} className="bi-pfd-m">SAT</text>
           <text x={556} y={695} className="bi-pfd-m" textAnchor="end">9°C</text>
@@ -794,6 +829,14 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
           <Annunciator x={590} y={490} text="BRG SOURCE" end />
           <NavList items={av.lists.brg1} x={520} y={KEY_ROWS[0]} side="R" color={MAGENTA} icon={<path d={ICON_1} transform={`translate(498 ${KEY_ROWS[0]})`} stroke={MAGENTA} strokeWidth={2} fill="none" />} />
           <NavList items={av.lists.brg2} x={520} y={KEY_ROWS[2]} side="R" color={CYAN} icon={<path d={ICON_2} transform={`translate(496 ${KEY_ROWS[2]})`} stroke={CYAN} strokeWidth={2} fill="none" />} />
+        </g>
+      )}
+      {menu === 'radar' && (
+        <g>
+          <Annunciator x={14} y={490} text="RADAR" />
+          <NavList items={av.radar.modes} x={22} y={KEY_ROWS[0]} side="L" />
+          <Annunciator x={590} y={490} text="RADAR" end />
+          {av.radar.lines.map((r) => <RefLine key={r.id} r={r} />)}
         </g>
       )}
       {menu === 'refs' && (
@@ -841,7 +884,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
           <text x={198} y={412} className="bi-pfd-s">{Math.round(wind.kt)}</text>
         </g>
       )}
-      {menu !== 'refs' && brgs.map((b, n) => b && <BearingLegend key={n} n={n} brg={b} y={(av ? 632 : 644) + n * (av ? 36 : 40)} />)}
+      {menu !== 'refs' && menu !== 'radar' && brgs.map((b, n) => b && <BearingLegend key={n} n={n} brg={b} y={(av ? 632 : 644) + n * (av ? 36 : 40)} />)}
       {!menu && (
         // PRESET (L2): with the avionics, the NAV source MENU ADV scrolls to and MENU SET or L2
         // makes active (§20.3.1.3.1 step 4); without, the FMS, which is not here.

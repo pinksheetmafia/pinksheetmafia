@@ -8,10 +8,11 @@
 // R1 to R3), Fig. 20.3-12 (NAV/BRG: the NAV source list on L1, the #1 pointer's on R1, the #2's on
 // R3), §20.3.1.3.1 (PFD setup: white is OFF, cyan ON; MENU ADV highlights, MENU SET selects; with
 // no menu up MENU ADV scrolls the PRESET NAV source and MENU SET makes it active, as L2 does),
-// §20.3.7.1.6 (RTU), §20.3.8 (TACAN). Left out: the radar and terrain menus, the BARO knob, and
-// the FMS (listed, greyed, never selected).
+// §20.3.7.1.6 (RTU), §20.3.8 (TACAN); §20.3.1.1.1 items 7 to 9 and §20.6.2.2 (the RADAR menu, GCS,
+// tilt). Left out: the terrain menu and the BARO knob. There is no weather, so the radar's modes
+// are selected and annunciated and only TEST draws (its pattern).
 
-import { useReducer } from 'react';
+import { useEffect, useReducer } from 'react';
 import { CRP_CTX } from './approachModel';
 import { bearingIn, receiveIn } from './navdb';
 import { isLocFreq, tuneNav, tuneTacan } from './radios';
@@ -41,6 +42,28 @@ export const REFS = [
   { id: 'VREF', key: 'R3', step: 1, first: 110, on: true, label: 'VREF' },
 ];
 const refByKey = (key) => REFS.find((r) => r.key === key);
+
+// The RADAR menu (§20.3.1.1.1 item 7): the modes down the left with STAB under them, GAIN, SEC
+// SCAN and TARGET down the right. MENU ADV's order is down the left, then down the right.
+// ESTIMATE: which key each right-hand line sits by, and that the modes' list is by L1 and STAB
+// by L3; no figure on hand shows the menu.
+export const RADAR_MODES = ['STBY', 'TEST', 'MAP', 'WX', 'WX+T', 'TURB'];
+const RADAR_LINES = [...RADAR_MODES, 'STAB', 'GAIN', 'SEC', 'TARGET'];
+const RADAR_KEYS = { L3: 'STAB', R1: 'GAIN', R2: 'SEC', R3: 'TARGET' };
+const GAINS = [-3, -2, -1, 0, 1, 2, 3];
+export const gainText = (g) => (g === 0 ? 'NORM' : g > 0 ? `+${g}` : `−${-g}`);
+export const TILT = [-15, 15]; // degrees (§20.3.1.1.1 item 1)
+export const TURB_SECONDS = 10; // TURB alone returns to WX+T (item 7f)
+// What MENU SET, or its own key, does to a line of the RADAR menu.
+function radarPick(st, id) {
+  const r = st.radar;
+  if (RADAR_MODES.includes(id)) return { ...st, edit: null, radar: { ...r, mode: id } };
+  if (id === 'STAB') return { ...st, edit: null, radar: { ...r, stab: !r.stab } };
+  if (id === 'SEC') return { ...st, edit: null, radar: { ...r, sec: !r.sec } };
+  if (id === 'TARGET') return { ...st, edit: null, radar: { ...r, target: !r.target } };
+  // GAIN: boxed, MENU ADV then sets it; again, and it is set.
+  return { ...st, edit: st.edit === 'GAIN' ? null : 'GAIN' };
+}
 const cycle = (list, cur, by = 1) => {
   const n = list.indexOf(cur);
   return list[(n + by + list.length * 2) % list.length];
@@ -62,6 +85,10 @@ export const avInit = (o = {}) => {
     format: 'rose',
     range: 10,
     tfc: true, // TFC on (cyan), as on the poster; R3 toggles it. There is no traffic.
+    // RDR on R2: the radar's overlay and its mode line, on the arc and the map. On the ground the
+    // radar powers up in standby (§20.6.2.2.1); the tilt is the cockpit poster's T+1.0.
+    rdr: true,
+    radar: { mode: 'STBY', stab: true, gain: 0, sec: false, target: false, tilt: 1, auto: false, gcs: false },
     refs: Object.fromEntries(REFS.map((r) => [r.id, { v: r.first, on: !!r.on }])),
     et: { mode: 'off', base: 0, acc: 0 },
     ...o,
@@ -100,6 +127,16 @@ export function avReduce(st, a) {
         if (et.mode === 'run') return { ...st, et: { mode: 'stop', base: 0, acc: et.acc + a.t - et.base } };
         return { ...st, et: { mode: 'off', base: 0, acc: 0 } };
       }
+      if (st.menu === 'radar') {
+        // L1 moves the box down the modes and selects (as a NAV/BRG list's key); the others'
+        // keys toggle them (items 7g, 7j, 7k).
+        if (a.id === 'L1') {
+          const id = cycle(RADAR_MODES, st.radar.mode);
+          return { ...radarPick(st, id), cursor: RADAR_LINES.indexOf(id) };
+        }
+        const id = RADAR_KEYS[a.id];
+        return id ? { ...radarPick(st, id), cursor: RADAR_LINES.indexOf(id) } : st;
+      }
       if (st.menu === 'navbrg') {
         const list = Object.keys(NAV_LISTS).find((l) => NAV_LISTS[l].key === a.id);
         if (!list) return st;
@@ -112,6 +149,7 @@ export function avReduce(st, a) {
         const formats = st.source === 'FMS' ? ['rose', 'arc', 'map'] : ['rose', 'arc'];
         return { ...st, format: formats[(formats.indexOf(st.format) + 1) % formats.length] };
       }
+      if (a.id === 'R2') return { ...st, rdr: !st.rdr };
       if (a.id === 'R3') return { ...st, tfc: !st.tfc };
       if (a.id === 'L2') return { ...st, source: st.preset, preset: st.source };
       return st;
@@ -122,6 +160,8 @@ export function avReduce(st, a) {
       let cursor = 0;
       if (menu === 'navbrg') cursor = Math.max(0, navCursor(st).findIndex((c) => c.list === 'source' && c.id === st.source));
       if (menu === 'refs') cursor = Math.max(0, REFS.findIndex((r) => r.id === 'BARO'));
+      // The box is round the current mode (item 7).
+      if (menu === 'radar') cursor = RADAR_LINES.indexOf(st.radar.mode);
       return { ...st, menu, cursor, edit: null };
     }
     // The MENU ADV knob: the value being set (+ more), else the box (+ up the list), else the
@@ -137,6 +177,13 @@ export function avReduce(st, a) {
         return { ...st, cursor: (st.cursor + dir + REFS.length) % REFS.length };
       }
       if (st.menu === 'navbrg') return { ...st, cursor: (st.cursor + dir + navCursor(st).length) % navCursor(st).length };
+      if (st.menu === 'radar') {
+        if (st.edit === 'GAIN') {
+          const i = Math.max(0, Math.min(GAINS.length - 1, GAINS.indexOf(st.radar.gain) - dir));
+          return { ...st, radar: { ...st.radar, gain: GAINS[i] } };
+        }
+        return { ...st, cursor: (st.cursor + dir + RADAR_LINES.length) % RADAR_LINES.length };
+      }
       return { ...st, preset: cycle(presets(st).filter((p) => p !== st.source), st.preset, dir) };
     }
     // MENU SET: selects what the box is on (a value flashes to be set; a flashing one is set).
@@ -149,6 +196,7 @@ export function avReduce(st, a) {
         const c = navCursor(st)[st.cursor];
         return { ...st, [c.list]: c.id };
       }
+      if (st.menu === 'radar') return radarPick(st, RADAR_LINES[st.cursor]);
       return { ...st, source: st.preset, preset: st.source };
     }
     // The side panel's stopwatch buttons run the same ET.
@@ -164,6 +212,17 @@ export function avReduce(st, a) {
     }
     // The RTU's 1/2 button (§20.3.7.1.6 item 15): which NAV radio its line tunes.
     case 'rtu': return { ...st, rtu: st.rtu === 1 ? 2 : 1 };
+    // The DCP's GCS button, its TILT knob (a tenth of a degree a click, ESTIMATE) and PUSH AUTO
+    // (§20.3.1.1.1 items 1, 8 and 9). Any of the three is a radar action: `op`.
+    case 'radar': {
+      const r = st.radar;
+      if (a.op === 'gcs') return { ...st, radar: { ...r, gcs: !r.gcs } };
+      if (a.op === 'auto') return { ...st, radar: { ...r, auto: !r.auto } };
+      if (a.op === 'tilt') return { ...st, radar: { ...r, tilt: Math.max(TILT[0], Math.min(TILT[1], Math.round((r.tilt + (a.by > 0 ? 0.1 : -0.1)) * 10) / 10)) } };
+      // TURB alone has timed out.
+      if (a.op === 'turbOut') return r.mode === 'TURB' ? { ...st, radar: { ...r, mode: 'WX+T' } } : st;
+      return st;
+    }
     // The DCP's RANGE knob: the map's range.
     case 'range': {
       const i = RANGES.indexOf(st.range) + (a.by > 0 ? 1 : -1);
@@ -240,6 +299,22 @@ export function avRead(st, s, crs, t, turn = 0, ground = 0, ctx = CRP_CTX, fms =
       range: st.range,
       fms: !!st.fms,
       tfc: st.tfc,
+      // The radar's line under RDR: the mode (GCS with it in the weather modes, item 8) and the
+      // tilt, an A before it under auto tilt (item 9); and the RADAR menu's lines.
+      radar: {
+        on: st.rdr,
+        mode: st.radar.mode,
+        gcs: st.radar.gcs && ['WX', 'WX+T'].includes(st.radar.mode),
+        tilt: `${st.radar.auto ? 'A' : 'T'}${st.radar.tilt < 0 ? '−' : '+'}${Math.abs(st.radar.tilt).toFixed(1)}`,
+        test: st.rdr && st.radar.mode === 'TEST',
+        modes: RADAR_MODES.map((id) => ({ id, label: id, on: st.radar.mode === id, cursor: st.menu === 'radar' && RADAR_LINES[st.cursor] === id })),
+        lines: [
+          { id: 'STAB', key: 'L3', label: 'STAB', v: st.radar.stab ? 'ON' : 'OFF', on: st.radar.stab },
+          { id: 'GAIN', key: 'R1', label: 'GAIN', v: gainText(st.radar.gain), on: true, edit: st.edit === 'GAIN' },
+          { id: 'SEC', key: 'R2', label: 'SEC SCAN', v: st.radar.sec ? 'ON' : 'OFF', on: st.radar.sec },
+          { id: 'TARGET', key: 'R3', label: 'TARGET', v: st.radar.target ? 'ARM' : 'OFF', on: st.radar.target },
+        ].map((l) => ({ ...l, cursor: st.menu === 'radar' && RADAR_LINES[st.cursor] === l.id })),
+      },
       preset: navName(st, st.preset),
       lists,
       refs: REFS.map((r, n) => ({ ...r, ...st.refs[r.id], edit: st.edit === r.id, cursor: st.menu === 'refs' && st.cursor === n })),
@@ -251,5 +326,13 @@ export function avRead(st, s, crs, t, turn = 0, ground = 0, ctx = CRP_CTX, fms =
 }
 
 export function useAvionics(init) {
-  return useReducer(avReduce, init, avInit);
+  const [st, dispatch] = useReducer(avReduce, init, avInit);
+  // TURB alone times out by the wall's clock.
+  const turb = st.radar.mode === 'TURB';
+  useEffect(() => {
+    if (!turb) return undefined;
+    const id = setTimeout(() => dispatch({ type: 'radar', op: 'turbOut' }), TURB_SECONDS * 1000);
+    return () => clearTimeout(id);
+  }, [turb]);
+  return [st, dispatch];
 }

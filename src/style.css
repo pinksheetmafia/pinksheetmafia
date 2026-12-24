@@ -14019,7 +14019,7 @@ text.bi-grid,
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   width: 70px;
   padding: 10px 6px;
   border-radius: 10px;
@@ -14091,6 +14091,35 @@ text.bi-grid,
   align-items: center;
   gap: 5px;
   width: 100%;
+}
+
+/* GCS is the DCP's small button. */
+.bi-dcp-btn--small {
+  width: 70%;
+  min-height: 26px;
+  font-size: 11px;
+}
+
+/* The TILT and RANGE knobs share a centre, PUSH AUTO: side by side over it. */
+.bi-dcp-half {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  width: 100%;
+}
+
+.bi-dcp-half .bi-dcp-cap {
+  grid-column: 1 / -1;
+}
+
+.bi-dcp-half .bi-dcp-turn {
+  min-height: 24px;
+}
+
+.bi-dcp-push--auto {
+  width: 42px;
+  height: 42px;
+  font-size: 9px;
 }
 
 .bi-dcp-cap {
@@ -14914,6 +14943,25 @@ text.bi-grid,
     opacity: 1;
   }
   to {
+    opacity: 0;
+  }
+}
+
+/* The radar's self-test: its two scans turn about, four seconds each. */
+.bi-rdr-scan {
+  animation: bi-rdr-scan 8s step-end infinite;
+}
+
+.bi-rdr-scan--alt {
+  animation-delay: -4s;
+}
+
+@keyframes bi-rdr-scan {
+  0% {
+    opacity: 1;
+  }
+  50%,
+  100% {
     opacity: 0;
   }
 }

@@ -134,3 +134,67 @@ describe('the radios on the PFD', () => {
     expect(run(st, { type: 'key', id: 'R3' }).tfc).toBe(true);
   });
 });
+
+// NATOPS §20.3.1.1.1 items 1 and 7 to 9, §20.6.2.2; the Before Takeoff radar test.
+describe('the RADAR menu', () => {
+  const up = (...a) => run(avInit(), { type: 'menu', menu: 'radar' }, ...a);
+  const radar = (st) => avRead(st, at, 0, 0).pfd.radar;
+  it('opens with the box round the mode it is in, standby', () => {
+    const r = radar(up());
+    expect(r.modes.find((m) => m.cursor).id).toBe('STBY');
+    expect(r.modes.find((m) => m.on).id).toBe('STBY');
+    expect(r.lines.map((l) => `${l.label} ${l.v}`)).toEqual(['STAB ON', 'GAIN NORM', 'SEC SCAN OFF', 'TARGET OFF']);
+    expect(r.tilt).toBe('T+1.0');
+  });
+  it('MENU ADV moves the box and MENU SET makes that mode active: TEST, then standby again', () => {
+    let st = up({ type: 'adv', by: -1 });
+    expect(radar(st).modes.find((m) => m.cursor).id).toBe('TEST');
+    expect(radar(st).mode).toBe('STBY');
+    st = run(st, { type: 'set' });
+    expect(radar(st).mode).toBe('TEST');
+    expect(radar(st).test).toBe(true);
+    st = run(st, { type: 'adv', by: 1 }, { type: 'set' });
+    expect(radar(st).mode).toBe('STBY');
+    expect(radar(st).test).toBe(false);
+  });
+  it('the line keys move the box too: L1 down the modes, the others their own lines', () => {
+    expect(radar(up({ type: 'key', id: 'L1' })).mode).toBe('TEST');
+    expect(radar(up({ type: 'key', id: 'L3' })).lines[0].v).toBe('OFF');
+    expect(radar(up({ type: 'key', id: 'R2' })).lines[2].v).toBe('ON');
+    expect(radar(up({ type: 'key', id: 'R3' })).lines[3].v).toBe('ARM');
+  });
+  it('GAIN is boxed and set with MENU ADV, NORM to plus or minus 3', () => {
+    let st = up({ type: 'key', id: 'R1' });
+    expect(radar(st).lines[1].edit).toBe(true);
+    st = run(st, { type: 'adv', by: 1 }, { type: 'adv', by: 1 });
+    expect(radar(st).lines[1].v).toBe('+2');
+    st = run(st, ...Array(9).fill({ type: 'adv', by: -1 }));
+    expect(radar(st).lines[1].v).toBe('−3');
+    expect(run(st, { type: 'key', id: 'R1' }).edit).toBeNull();
+  });
+  it('TURB alone goes back to WX+T when it times out', () => {
+    const st = up(...Array(5).fill({ type: 'adv', by: -1 }), { type: 'set' });
+    expect(radar(st).mode).toBe('TURB');
+    expect(radar(run(st, { type: 'radar', op: 'turbOut' })).mode).toBe('WX+T');
+    expect(radar(run(avInit(), { type: 'radar', op: 'turbOut' })).mode).toBe('STBY');
+  });
+  it('tilts 15 degrees either way, with an A under auto tilt, and GCS shows in the weather modes', () => {
+    let st = run(avInit(), ...Array(200).fill({ type: 'radar', op: 'tilt', by: 1 }));
+    expect(radar(st).tilt).toBe('T+15.0');
+    st = run(st, ...Array(400).fill({ type: 'radar', op: 'tilt', by: -1 }), { type: 'radar', op: 'auto' });
+    expect(radar(st).tilt).toBe('A−15.0');
+    st = run(avInit(), { type: 'radar', op: 'gcs' });
+    expect(radar(st).gcs).toBe(false);
+    st = run(st, { type: 'menu', menu: 'radar' }, { type: 'key', id: 'L1' }, { type: 'key', id: 'L1' }, { type: 'key', id: 'L1' });
+    expect(radar(st).mode).toBe('WX');
+    expect(radar(st).gcs).toBe(true);
+  });
+  it('R2 turns RDR off and on with no menu up, and the test pattern with it', () => {
+    let st = up({ type: 'key', id: 'L1' }, { type: 'menu', menu: 'radar' });
+    expect(st.menu).toBeNull();
+    expect(radar(st).test).toBe(true);
+    st = run(st, { type: 'key', id: 'R2' });
+    expect(radar(st).on).toBe(false);
+    expect(radar(st).test).toBe(false);
+  });
+});
