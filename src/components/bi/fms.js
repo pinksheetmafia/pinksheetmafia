@@ -1907,7 +1907,7 @@ export function fmsRoute(st, ctx) {
     const P = placesOf(ctx.f, plan.legs);
     plan.legs.forEach((g, i) => {
       if (!P[i]) return;
-      if (g.t !== 'dir' && g.t !== 'hold' && !(mod && points.some((p) => p.id === g.id && same(p.at, P[i])))) points.push({ id: g.id, at: P[i], to: i === 1 && !mod, kind: g.t, alt: g.alt });
+      if (g.t !== 'dir' && g.t !== 'hold' && !(mod && points.some((p) => p.id === g.id && same(p.at, P[i])))) points.push({ id: g.id, at: P[i], to: i === 1 && !mod, kind: g.t, alt: g.alt, missed: g.seg === 'missed' && i > 1 });
       const a = prevPlace(plan.legs, P, i);
       if (a && g.t !== 'hold' && !(mod && lines.some((l) => l.pts.length === 2 && same(l.pts[0], a) && same(l.pts[1], P[i])))) lines.push({ pts: [a, P[i]], kind: i === 1 ? 'active' : g.seg === 'missed' && !st.ga ? 'missed' : 'leg', mod });
       // A procedure turn: its barb and loop beside the line out to the intercept.
@@ -1958,7 +1958,14 @@ export function fmsRoute(st, ctx) {
       left -= d; from = P[i];
     }
   }
-  return { lines, points, sec, fixes, tod, alts: !!st.display.altitude };
+  // LEFT DISPLAY MENU's choices: the missed approach, the altitudes, the airports and navaids.
+  const d = st.display;
+  const missedOn = d.missed || st.ga;
+  return {
+    lines: missedOn ? lines : lines.filter((l) => l.kind !== 'missed'),
+    points: missedOn ? points : points.filter((p) => !p.missed),
+    sec, fixes, tod, alts: !!d.altitude, apts: !!(d.nearest || d.apts), navs: !!(d.hi || d.lo),
+  };
 }
 
 // ---- Loading a plan whole (the page's ready-made starts).

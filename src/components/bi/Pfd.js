@@ -418,11 +418,13 @@ function RouteMap({ route, places, s, range, plain = false }) {
   const xy = (p) => [(p.x - s.x) * k, -(p.y - s.y) * k];
   const near = (p) => Math.hypot(p.x - s.x, p.y - s.y) < range * 1.6;
   const onPlan = new Set(route ? route.points.map((p) => p.id) : []);
+  // The display menu's airports and navaids (fms.js fmsRoute's `apts`, `navs`).
+  const shows = (p) => !route || (p.kind === 'apt' ? route.apts : route.navs);
   // Off the FMS the arc shows the airports about it as small white circles, and no plan.
   if (plain) {
     return (
       <g fill="none" stroke={W} strokeWidth={2}>
-        {(places || []).filter((p) => p.kind === 'apt' && near(p.at)).map((p) => {
+        {(places || []).filter((p) => shows(p) && p.kind === 'apt' && near(p.at)).map((p) => {
           const [x, y] = xy(p.at);
           return <circle key={p.id} cx={x.toFixed(1)} cy={y.toFixed(1)} r={4} />;
         })}
@@ -431,7 +433,7 @@ function RouteMap({ route, places, s, range, plain = false }) {
   }
   return (
     <g>
-      {(places || []).filter((p) => near(p.at) && !onPlan.has(p.id)).map((p) => {
+      {(places || []).filter((p) => shows(p) && near(p.at) && !onPlan.has(p.id)).map((p) => {
         const [x, y] = xy(p.at);
         const color = p.kind === 'apt' ? MAGENTA : CYAN;
         return (
@@ -734,7 +736,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
           {onSlew && <circle r={cr} fill="transparent" />}
           {!arc && ROSE}
           {map && <RouteMap route={route} places={places} s={s} range={av.range} />}
-          {ranged && !map && <RouteMap plain places={places} s={s} range={av.range} />}
+          {ranged && !map && <RouteMap plain route={route} places={places} s={s} range={av.range} />}
           <CardHints under hints={hints} arcLo={arcLo} r={cr} arcInside />
           {brgs.map((b, n) => b && <BearingPointer key={n} n={n} bearing={b.bearing} r={cr} />)}
           {map ? null : nav && !nav.invalid ? <CoursePointer nav={nav} r={cr} /> : <path d={courseOf(cr)} transform={`rotate(${nav ? nav.crs : course})`} fill="none" stroke={GREEN} strokeWidth={3} />}
