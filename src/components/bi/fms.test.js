@@ -325,6 +325,22 @@ describe('holds', () => {
     expect(ids(out.st).some((x) => x.startsWith('HOLD'))).toBe(false);
     expect(ids(out.st)[1]).not.toBe('CRP');
   });
+  test('a hold being flown is kept when another approach is loaded', () => {
+    const st0 = fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', rwy: '13R', dest: 'KCRP', appr: 'KCRP I13', apprTrans: 'CRP' });
+    // In the missed approach's hold: SOLON behind, the hold the active leg.
+    const k = st0.act.legs.findIndex((g) => g.t === 'hold');
+    const st1 = { ...st0, posSet: true, ga: true, act: { ...st0.act, legs: st0.act.legs.slice(k - 1) } };
+    const ctx = air({ x: at('SOLON').x + 1, y: at('SOLON').y + 2 }, 349);
+    let st = press(fmsStep(st1, ctx, 1), ctx, 'DEPARR', 'DEPARR', 'R2');
+    expect(screen(st, ctx)[0]).toMatch(/KCRP ARRIVAL/);
+    st = press(st, ctx, 'R1');
+    const row = fmsRead(st, ctx).rows.findIndex((r) => text(r.r) === 'GPS13');
+    expect(row).toBeGreaterThanOrEqual(0);
+    st = press(st, ctx, `R${row + 1}`, 'EXEC');
+    expect(ids(st).slice(0, 2)).toEqual(['SOLON', 'HOLD SOLON']);
+    expect(st.hold).toBeTruthy();
+    expect(ids(st)).toContain('RW13');
+  });
   test('the route drawn for the map has the racetrack', () => {
     const ctx = air({ x: at('CRP').x + 3, y: at('CRP').y - 9 }, 340);
     const st = press(loaded(), ctx, 'IDX', 'R4', 'CRP', 'L6', 'EXEC');

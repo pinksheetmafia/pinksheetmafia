@@ -265,7 +265,9 @@ function withStar(plan, icao) {
   return { ...plan, legs: splice(legs, at < 0 ? legs.length : at, starLegs(icao, plan.star, plan.starTrans, apprRw(plan, icao))) };
 }
 function withAppr(plan, icao) {
-  const legs = without(plan.legs, ['appr', 'missed']);
+  // The hold being flown is kept when its approach is replaced: it is left only by EXIT HOLD.
+  const held = plan.legs.map((g, i) => (i === 1 && g.t === 'hold' && ['appr', 'missed'].includes(g.seg) ? { ...g, seg: undefined } : g));
+  const legs = without(held, ['appr', 'missed']);
   if (!plan.appr) return { ...plan, legs };
   const a = arrivalsOf(icao).find((x) => x.key === plan.appr);
   return { ...plan, legs: splice(legs, legs.length, apprLegs(plan.appr, plan.apprTrans, a ? a.name : null)) };
@@ -666,7 +668,8 @@ export function fmsKey(st0, key, ctx) {
   if (key === 'EXEC') {
     if (!st.mod) return st;
     const act = finalize(st.mod, ctx);
-    const sameTo = st.act.legs[1] && act.legs[1] && st.act.legs[1] === act.legs[1];
+    const was = st.act.legs[1]; const now = act.legs[1];
+    const sameTo = was && now && (was === now || (was.t === 'hold' && now.t === 'hold' && was.hold === now.hold));
     return unpost({ ...st, act, mod: null, hold: sameTo ? st.hold : null, exitHold: sameTo && !st.exitCancel ? st.exitHold : false, exitCancel: false, ga: false, holdPrompt: false }, 'EXEC FPLN MOD');
   }
   if (key === 'MSG') {
