@@ -284,7 +284,7 @@ function NWCModal({ group, current, nwc, hints, onClose }) {
   );
 }
 
-function Instructions({ hasPanel, hasBand, hasLeft, hasNWC, hasModes, hasWatch, hasShows, read, calls, extraLabel, onClose }) {
+function Instructions({ hasPanel, hasBand, hasLeft, hasNWC, hasModes, hasWatch, hasShows, read, extraLabel, onClose }) {
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', onKey);
@@ -310,7 +310,6 @@ function Instructions({ hasPanel, hasBand, hasLeft, hasNWC, hasModes, hasWatch, 
           ) : (
             <li>One EP is shown at a time. Type each step exactly as the checklist prints it, item and setting together: "Mixture - IDLE CUTOFF". EPs are verbatim!</li>
           )}
-          {calls && <li>Once a step is in, what is said for it shows under the card. Say your call before you look. What you say is in bold; click it, or a step's <strong>EXP</strong> button, for the expanded action and response</li>}
           {hasPanel && <li>In Full Mode you can click the matching control instead of typing. A click fills the next empty step with that step's whole answer</li>}
           {hasPanel && hasWatch && !read && <li>A normal procedure step you check gauges or lights for also needs each of them clicked, in any order. It stays yellow until the last one is in</li>}
           {hasBand && <li>The cockpit poster is drawn above and beside the EP. Hint and Skip ring the control a step names and scroll it into view; where the poster shows one panel at a time, they bring up the panel it is on</li>}
@@ -414,10 +413,6 @@ function ReadLine({ row }) {
   );
 }
 
-// The height `.epl-call` takes under a `calls` card, its margin included (style.css), which
-// the card slot reserves on top of the tallest card.
-const CALL_ROOM = 72;
-
 const hasAction = (row) => !!((row.action && row.action.length) || (row.replies && row.replies.length));
 
 const NWC_WORDS = { note: 'NOTE', caution: 'CAUTION', warning: 'WARNING' };
@@ -469,7 +464,7 @@ function ActionPanel({ row, label, mark, onClose }) {
 
 function Drill({
   eps, title, footnote, top, above, aboveClass = '', left, right, sideWidth = 200,
-  aliases = DEFAULT_ALIASES, normal = false, read = false, calls = false, crew = false, sequential = false, modes = null, extraToggle = null,
+  aliases = DEFAULT_ALIASES, normal = false, read = false, crew = false, sequential = false, modes = null, extraToggle = null,
   practice = null, initialFull = null, onFull,
   nwc, nwcHints, isGameActive = false, onGameComplete, engine = null, detours = [], recognize = false,
 }) {
@@ -1399,21 +1394,6 @@ function Drill({
     );
   };
 
-  // `calls`: a step is in once it is right or skipped. Its EXP button, where a set has no NWCs,
-  // opens what the FTI says to do and say; it waits for the step, since the panel shows the step.
-  const isIn = (row) => results[row.id] === 'correct' || data[row.id] === answers[row.id];
-  const expButton = (row) => {
-    if (!calls || !hasAction(row)) return null;
-    const ready = isIn(row);
-    return (
-      <button type="button" className="epl-nwc-btn epl-exp-btn" disabled={!ready}
-        title={ready ? 'Show the expanded action and response' : 'Opens once the step is in'}
-        onClick={() => setOpenAction(row.id)}>
-        EXP
-      </button>
-    );
-  };
-
   // Every EP's card, rendered once, hidden, and measured — see the sizer in the middle column
   // below. It carries no state at all, so it reconciles once and never again while you type, and
   // it is real markup rather than an estimate: a decision line that wraps to two lines on a
@@ -1466,7 +1446,6 @@ function Drill({
               <input type="text" className="epl-input" readOnly tabIndex={-1} defaultValue="" data-step={row.id} />
               {row.who && <span className="epl-who">{row.who}</span>}
               {has(row.id) && <button type="button" className="epl-nwc-btn" tabIndex={-1}>NWC</button>}
-              {calls && hasAction(row) && <button type="button" className="epl-nwc-btn epl-exp-btn" tabIndex={-1}>EXP</button>}
             </div>
           );
         })}
@@ -1474,7 +1453,7 @@ function Drill({
       </div>
     );
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [eps, nwc, normal, read, calls]);
+  }), [eps, nwc, normal, read]);
 
   // Two measurements off the sizer, both re-run whenever the column changes width.
   // `useLayoutEffect` so they are in place before the browser paints rather than a frame later.
@@ -1629,7 +1608,6 @@ function Drill({
               value={data[row.id] || ''} onChange={(e) => change(row.id, e.target.value)} onKeyDown={onKeyDown} />
             {row.who && <span className="epl-who" title="Who replies">{row.who}</span>}
             {nwcButton(row.id)}
-            {expButton(row)}
           </div>
         );
       })}
@@ -1637,18 +1615,8 @@ function Drill({
     </div>
   );
 
-  // `calls`: a typed set whose steps carry what is said (the T-44C's cases). The call shows under
-  // the card once its step is in, right or skipped, never before, so the step is still recalled
-  // and not read. It is the latest step in, since the steps go in in order; a step with nothing
-  // said but something to do reads "Expanded", which opens it.
-  const lastIn = calls
-    ? [...steps].reverse().find(isIn)
-    : null;
-  const callRow = lastIn && hasAction(lastIn) ? lastIn : null;
-
-  // The open action: the clicked step's, or the one Auto Expanded opened. A typed set opens one
-  // only from its call or its EXP button.
-  const actionId = read || calls ? openAction : null;
+  // The open action: the clicked step's, or the one Auto Expanded opened.
+  const actionId = read ? openAction : null;
   const actionRow = actionId ? steps.find((s2) => s2.id === actionId && hasAction(s2)) : null;
   const actionLabel = (() => {
     if (!actionRow) return '';
@@ -1676,7 +1644,7 @@ function Drill({
       </div>
       {showHelp && <Instructions hasPanel={hasPanel} hasBand={!!(top || aboveClass)} hasLeft={!!left} hasNWC={hasNWC} hasModes={!!modes}
         hasWatch={eps.some((e) => e.rows.some((r) => r.watch))}
-        hasShows={eps.some((e) => e.rows.some((r) => r.shows))} read={read} calls={calls}
+        hasShows={eps.some((e) => e.rows.some((r) => r.shows))} read={read}
         extraLabel={extraToggle && extraToggle.label} onClose={() => setShowHelp(false)} />}
       {openNWC && (
         <NWCModal key={openNWC} group={nwcGroup} current={openNWC} nwc={nwc} hints={nwcHints}
@@ -1711,7 +1679,7 @@ function Drill({
                 below sits at the same place whichever procedure is showing. */}
             {/* EP recognition's cards run from three steps to twenty-eight and it has no
                 Previous/Next to hold still, so its card is only as tall as itself. */}
-            <div className="epl-card-slot" style={cardMin && !recognize ? { minHeight: cardMin + (calls ? CALL_ROOM : 0) } : undefined}>
+            <div className="epl-card-slot" style={cardMin && !recognize ? { minHeight: cardMin } : undefined}>
               {crew ? (
                 <div className="epl-crew">
                   {card}
@@ -1732,24 +1700,6 @@ function Drill({
                 <button type="button" className="epl-practice" onClick={() => practice.open(ep.practice)}>
                   {practice.labelOf(ep.practice)}
                 </button>
-              )}
-              {/* Always drawn on a `calls` set, one height on every card, so Previous/Next still
-                  hold still. */}
-              {calls && (
-                <div className="epl-call" aria-live="polite">
-                  {callRow ? (
-                    <button type="button" className="epl-call-say" title="Show what the FTI says to do"
-                      onClick={() => setOpenAction(callRow.id)}>
-                      {!(callRow.replies && callRow.replies.length) && <span>Expanded</span>}
-                      {(callRow.replies || []).map((reply, i) => (
-                        <span key={i} className={reply.act ? 'epl-say--act' : reply.ip ? 'epl-say--ip' : 'epl-say'}>
-                          {reply.act ? reply.text : <span>&ldquo;{reply.text}&rdquo;</span>}
-                          {reply.who ? ` (${reply.who})` : ''}
-                        </span>
-                      ))}
-                    </button>
-                  ) : <span className="epl-call-empty">{lastIn ? '' : 'The call shows here once its step is in'}</span>}
-                </div>
               )}
               {actionRow && (
                 <ActionPanel row={actionRow} label={actionLabel} mark={readMark(actionRow.id)}

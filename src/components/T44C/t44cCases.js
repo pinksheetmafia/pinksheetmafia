@@ -1,201 +1,316 @@
-// The five single-engine cases of the T-44C's SSE landing pattern, for EPDrill, typed from
-// memory like the EPs, in the Hollywood set's row shape (t44cNormals.js has the fields): each
-// step a control and setting the poster can answer. Once a step is in, its `replies` (who says
-// what) show under the card, and its `action` opens from them (EPDrill `calls`). Pure data, no
-// JSX.
+import { gradeAnswer } from '../../utils/answerUtils';
+
+// The five single-engine cases of the T-44C's SSE landing pattern as a conversation, for
+// SSECases.js: what the pilot flying says and does, line by line, and what the other seat
+// answers. Pure data and rules, no JSX.
 //
-// The NATOPS steps keep the EP sheet's wording (t44cData.js), with its asterisk and dagger; what
-// a case adds is the FTI's timing and the spoken concurrence around them.
+// A case is drawn (`drawCase`): which emergency, which engine, and how each question the crew
+// asks turns out. `scriptFor` writes that draw's lines in order:
 //
-// Sources, all read from the rendered page (the text layer loses the ¼ to ½ and the dashes):
-//   * the cases: ME FTI §106 Pattern Work, item 5, Simulated Single-Engine (SSE) Landing Pattern, Cases 1 to 5,
-//     pp. 1-37 to 1-40 (P-561 Rev 6 CH3);
-//   * every spoken line: ME FTI Appendix F §F113, Figure F-1 Emergency Engine Shutdown
-//     Checklist, pp. F-29 to F-30, and "Power up, rudder up, clean up" from §F113, p. F-28.
+//   { id, kind: 'say',  seat: 'PF', text, accept, controls }   the student's call, typed
+//   { id, kind: 'hear', seat, text }                           what someone else says back
+//   { id, kind: 'do',   text }                                 what is done or happening
+//   { id, kind: 'may',  seat: 'PF', text }                     a call that is not required
 //
-// The scope and order came from the TW-4 On-Wing Gouge Packet's "T-44 Emergency Phrases"
-// (Mar 25). None of its own wording is used: a line the FTI does not print is left out.
+// `accept` is every wording that is right, the printed one first. `controls` is the poster
+// controls that answer the line, so a click on one fills it; a line with none is typed only.
+//
+// The student is the pilot flying, in the left seat: a right-side fire extinguisher and both
+// bleed air valves are the right seat's, so the PF directs and the right seat asks "concur?".
+//
+// A flameout loses power at once. A fire, a fuel leak or a propeller malfunction does not: in
+// Cases 1 and 2 the aircraft is cleaned up and flown to the downwind first, and the engine is
+// shut down wings level at pattern altitude and 120 KIAS (ME FTI §106, pp. 1-38 to 1-39).
+// Case 4's three items and the checklist after a wave-off: p. 1-40. Alternate feathering:
+// NATOPS §15.14.3. The prop's rpm restored: NATOPS §15.14.1 step 1.
 
-const item = (id, challenge, reply, who, extra = {}) => ({ id, challenge, reply, text: `${challenge} - ${reply}`, who, ...extra });
-const memory = (id, challenge, reply, who, extra = {}) => item(id, challenge, reply, who, { critical: true, ...extra });
-const daggered = (id, challenge, reply, who, extra = {}) => memory(id, challenge, reply, who, { concur: true, ...extra });
-
-const say = (text, who) => ({ text, who });
-const act = (text, who) => ({ text, who, act: true });
-const note = (text) => ({ note: text });
-const warning = (text) => ({ warning: text });
-
-const CONCUR_OR_SIMULATE = [say('Concur', 'PM'), act('or “Simulate”', 'PM')];
-
-const BALL = 'nearly center the ball (¼ to ½ out towards the operating engine)';
-
-// The first three items of the Emergency Shutdown Checklist, as Figure F-1 runs them.
-const firstThree = (p) => [
-  daggered(`${p}-pl`, 'Power Lever', 'IDLE', 'PF', {
-    action: [
-      'Accomplish Execution of the Emergency Engine Shutdown Checklist in the following manner (the word simulate will be used only during SSE training in the aircraft):',
-      'Brief intentions. Identify the engine to be shut down and place finger on appropriate power lever. PM visually confirms correct power lever.',
-      'Slowly retard power lever to idle.',
-      warning('If the auto-feather system is activated, retarding either power lever before the feathering sequence is complete will deactivate the auto-feather circuit and prevent automatic feathering.'),
-    ],
-    replies: [
-      say('This will be an emergency shutdown of the left/right engine.', 'PF'),
-      say('Left/right Power lever – Idle, concur?', 'PF'),
-      say('Concur', 'PM'),
-    ],
-  }),
-  daggered(`${p}-prop`, 'Prop Lever', 'FEATHER', 'PF', {
-    action: ['Identify prop to feather and point to appropriate prop lever. PM visually confirms correct prop lever and guards against inadvertent movement.'],
-    replies: [say('Left/right Propeller – Feather, concur?', 'PF'), ...CONCUR_OR_SIMULATE],
-  }),
-  daggered(`${p}-cl`, 'Condition Lever', 'FUEL CUTOFF', 'PF', {
-    action: ['Identify condition lever to close and point to appropriate condition lever. PM visually confirms correct condition lever and guards against inadvertent movement. IP may add power to the “feathered” engine to simulate decrease in drag.'],
-    replies: [say('Left/right Condition lever – Fuel Cutoff concur?', 'PF'), ...CONCUR_OR_SIMULATE],
-  }),
+export const CASES = [
+  { id: '1', title: 'Case 1. Takeoff to Crosswind', where: 'Just after rotate.' },
+  { id: '2', title: 'Case 2. Crosswind Turn', where: 'In the crosswind turn.' },
+  { id: '3', title: 'Case 3. Downwind', where: 'On the downwind.' },
+  { id: '4', title: 'Case 4. Approach Turn', where: 'In the approach turn, before the 90.' },
+  { id: '5', title: 'Case 5. After the 90', where: 'Past the 90, on final.' },
 ];
 
-// Figure F-1's note after the third item: the prop check, then the props to 1900.
-const propCheck = (p) => [
-  item(`${p}-alt`, 'Alternate Prop Feather Checklist', 'As Required', 'PF', {
-    action: ['If Prop Fails to Feather, at this point in the checklist, execute the Alternate Prop Feathering Checklist.'],
-  }),
-  item(`${p}-1900`, 'Prop Lever', '1900 RPM', 'PF', {
-    action: ['If the prop is feathered, or upon completing the Alternate Prop Feather Checklist, pull the prop levers to 1900 RPM and continue the Emergency Shutdown Checklist in case of a confirmed/suspected fire or fuel leak. If there is no confirmed/suspected fire or fuel leak, continue with step 7 of the checklist.'],
-  }),
+export const EMERGENCIES = [
+  { id: 'flameout', label: 'Flameout', powerLoss: true },
+  { id: 'fire', label: 'Fire' },
+  { id: 'leak', label: 'Fuel leak' },
+  { id: 'prop', label: 'Prop malfunction' },
 ];
 
-// The remaining memory items, for a confirmed or suspected fire or fuel leak.
-const fireItems = (p) => [
-  { decision: 'IN CASE OF CONFIRMED/SUSPECTED FIRE OR FUEL LEAK, CONTINUE CHECKLIST.' },
-  daggered(`${p}-fw`, 'Firewall Valve', 'CLOSED', 'PF', {
-    action: ['Identify appropriate firewall valve by verifying corresponding power lever at idle. Because the firewall valves are aligned fore and aft, it is easy to make a mistake. Do not rush. Point at the appropriate firewall valve. PM visually confirms correct valve.'],
-    replies: [say('Left/right firewall valve closed, concur?', 'PF'), ...CONCUR_OR_SIMULATE],
-  }),
-  daggered(`${p}-ext`, 'Fire Extinguisher', 'As Required', 'PF', {
-    action: [
-      'PF, PM decide if the fire extinguisher is required and point to the appropriate extinguisher. PF, PM visually confirm correct extinguisher.',
-      'If the shutdown was caused by a fire light or a fuel leak on the side opposite the PF, the PF will direct the PM of the action to take. The PM will then point to the fire extinguisher and state the appropriate action.',
-    ],
-    replies: [
-      say('Left fire extinguisher discharge, concur?', 'PF'), ...CONCUR_OR_SIMULATE,
-      act('or'),
-      say('Left fire extinguisher not required, concur?', 'PF'), say('Concur', 'PM'),
-      act('Or, on the side opposite the PF:'),
-      say('Discharge right fire extinguisher.', 'PF'), say('Right fire extinguisher discharge, concur?', 'PM'), say('Concur', 'PF'),
-      act('or'),
-      say('Right fire extinguisher not required, concur?', 'PF'), say('Concur', 'PM'),
-    ],
-  }),
-  daggered(`${p}-bleed`, 'Bleed air valve', 'Closed', 'PM', {
-    action: ['PF identifies left/right bleed air valve and directs PM to close bleed air valve or performs the action if flying as RS after receiving concurrence from PM. PM closes bleed air valve or simulates closing.'],
-    replies: [
-      say('Close left/right bleed air valve', 'PF'),
-      say('Left/right bleed air valve closed, concur?', 'PM'),
-      say('Concur', 'PF'),
-    ],
-  }),
-  note('Decide if the rest of the checklist is required: “Continue the checklist” (PF). PM continues as directed.'),
-];
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const pick = (list, rand) => list[Math.min(list.length - 1, Math.floor(rand() * list.length))];
 
-const POWER_UP = [
-  'Before securing an engine or immediately after an unexpected power loss, the “power up, rudder up, clean up” technique may be utilized.',
-  'Power up: utilize available power as required to maintain airspeed or prevent loss of airspeed.',
-  'Rudder up: utilize rudder as required to stop the heading change and maintain balanced flight. Trim out control pressures as time permits.',
-  'Clean up: raise landing gear and flaps as required.',
-];
+// One case drawn. `opts` fixes any part of it ({ caseId, emergency, side, feather, secondary,
+// adjusts, past, waveoff }); the rest is random. `secondary` is what a flameout's "Is it a fire
+// or fuel leak?" comes back as.
+export function drawCase(opts = {}, rand = Math.random) {
+  const given = (k, draw) => (opts[k] === undefined || opts[k] === null ? draw() : opts[k]);
+  const emergency = given('emergency', () => pick(EMERGENCIES, rand).id);
+  const answer = () => { const r = rand(); return r < 0.25 ? 'fire' : r < 0.5 ? 'leak' : 'none'; };
+  return {
+    caseId: given('caseId', () => pick(CASES, rand).id),
+    emergency,
+    side: given('side', () => (rand() < 0.5 ? 'left' : 'right')),
+    feather: given('feather', () => rand() >= 0.25),
+    secondary: emergency === 'flameout' ? given('secondary', answer) : emergency === 'prop' ? 'none' : emergency,
+    adjusts: given('adjusts', () => rand() < 0.25),
+    past: given('past', () => rand() < 0.5),
+    waveoff: given('waveoff', () => rand() < 0.5),
+  };
+}
 
-const CASE_1 = {
-  id: 'case-1',
-  title: 'Case 1. Takeoff to Crosswind',
-  rows: [
-    note('If the malfunction has caused a power loss after takeoff, execute the ENGINE FAILURE AFTER TAKEOFF procedure through the first three steps of the Emergency Shutdown Checklist.'),
-    memory('c1-power', 'Power', 'As Required', 'PF', { action: POWER_UP }),
-    memory('c1-gear', 'Landing Gear', 'UP', 'PF'),
-    memory('c1-speed', 'Airspeed', 'As Required (VXSE Or VYSE)', 'PF', {
-      action: [
-        'Identify the failed engine utilizing engine instruments (torque, ITT, N1, fuel flow) and required rudder. Your foot working hard to maintain heading is on the same side as the operating engine.',
-        'Once you have reached 102 KIAS, raise the nose to stop any altitude loss, and accelerate to 110 KIAS. Banking 5° into the operating engine, while maintaining the ball nearly centered (¼ to ½ out towards the operating engine), is critical to optimizing single engine climb performance at low airspeed and high AOA.',
-      ],
-    }),
-    ...firstThree('c1'),
-    note('Hold the checklist momentarily and pull the props back to 1900 RPM. Reset maximum power and check to see if the prop feathered. If it did not, call for the Alternate Prop Feathering Checklist.'),
-    ...propCheck('c1'),
-    note('Once the prop has feathered, and with proper downwind interval, initiate the crosswind turn at 300’ AGL or above and continue the checklist.'),
-    ...fireItems('c1'),
-    note('Declare an emergency and continue the checklist as time permits. Climb to pattern altitude, and then accelerate to 120 KIAS.'),
-  ],
-};
+// What starts the case, said either way: what is seen, or what the instructor calls it.
+export function cueOf(draw) {
+  const { side: s, emergency } = draw;
+  const { where } = CASES.find((c) => c.id === draw.caseId);
+  const place = draw.caseId === '3'
+    ? `On the downwind, ${draw.past ? 'past' : 'before'} midfield.` : where;
+  const panel = s === 'left' ? 'LH' : 'RH';
+  const seen = {
+    flameout: `The nose yaws ${s}. ${cap(s)} torque, ITT, N1 and fuel flow are falling.`,
+    fire: `The ${panel} FIRE light is on. The ${s} engine is still making power.`,
+    leak: `You smell fuel, and the ${s} fuel quantity is dropping fast. The ${s} engine is still making power.`,
+    prop: `The ${s} prop is running faster than the other one. The ${s} engine is still making power.`,
+  }[emergency];
+  const named = {
+    flameout: `Simulated ${s} engine flameout.`,
+    fire: `Simulated ${s} engine fire.`,
+    leak: `Simulated ${s} side fuel leak.`,
+    prop: `Simulated ${s} prop malfunction.`,
+  }[emergency];
+  return { place, seen, named };
+}
 
-const CASE_2 = {
-  id: 'case-2',
-  title: 'Case 2. Crosswind Turn',
-  rows: [
-    note('If the malfunction has caused a power loss: roll wings level to allow proper analysis and better control of the aircraft.'),
-    item('c2-power', 'Power', 'As Required', 'PF', {
-      action: [`Add power on the operating engine (as required), ${BALL} and clean up the aircraft. Maintain a minimum of 102 KIAS (Vxse) or 110 KIAS (Vyse).`],
-    }),
-    item('c2-gear', 'Landing Gear', 'UP', 'PF'),
-    item('c2-flaps', 'Flaps', 'UP', 'PF'),
-    note('After establishing coordinated flight, continue the crosswind turn.'),
-    ...firstThree('c2'),
-    ...propCheck('c2'),
-    ...fireItems('c2'),
-    note('Declare an emergency and continue the checklist as time permits. Climb to pattern altitude, and then accelerate to 120 KIAS.'),
-  ],
-};
+export function scriptFor(draw) {
+  const { caseId, emergency, side: s, feather, secondary, adjusts, past, waveoff } = draw;
+  const S = cap(s);
+  const right = s === 'right';
+  const lines = [];
+  const add = (line) => lines.push({ id: `l${lines.length}`, ...line });
+  const say = (text, controls = [], ...also) => add({ kind: 'say', seat: 'PF', text, accept: [text, ...also], controls });
+  const hear = (text, seat = 'PM') => add({ kind: 'hear', seat, text });
+  const act = (text) => add({ kind: 'do', text });
+  const may = (text) => add({ kind: 'may', seat: 'PF', text });
 
-const CASE_3 = {
-  id: 'case-3',
-  title: 'Case 3. Downwind',
-  rows: [
-    item('c3-power', 'Power', 'As Required', 'PF', {
-      action: [`Add power on the remaining engine (as required), ${BALL} and clean up if required to maintain 120 KIAS and pattern altitude.`],
-    }),
-    item('c3-gear', 'Landing Gear', 'As Required', 'PF', {
-      action: ['Use good judgment to make your decision whether or not to cleanup. High gross weight, high density altitude, and/or other traffic in the pattern may require that you clean up in order to maintain pattern altitude. If the decision is made to clean up, raise both the gear and the flaps; however, if the emergency (Case 3) occurs nearing the 180 position, it may not be necessary or advisable to cleanup. (Midfield and beyond is a good rule of thumb).'],
-    }),
-    item('c3-flaps', 'Flaps', 'As Required', 'PF'),
-    ...firstThree('c3'),
-    ...propCheck('c3'),
-    ...fireItems('c3'),
-    note('Declare an emergency, and continue the checklist as time permits.'),
-    note('Just prior to the 180, if attitude and airspeed permit:'),
-    item('c3-flaps-app', 'Flaps', 'APPROACH', 'PF'),
-    item('c3-gear-down', 'Landing Gear', 'DOWN', 'PF', {
-      action: [
-        'Complete the Landing Checklist (if not previously completed). The PM is responsible for making radio calls.',
-        'If altitude and/or airspeed do not permit lowering of the flaps and landing gear, inform the PM and Tower you are holding the landing gear until reaching the pattern profile.',
-        'If the Landing Checklist is interrupted, it shall be reinitiated from the beginning.',
-      ],
-    }),
-    note('Maintain a minimum of 110 KIAS to the 90. The Landing Checklist shall be complete no later than the 90.'),
-  ],
-};
+  const powerLoss = emergency === 'flameout';
+  const early = caseId === '1' || caseId === '2';
 
-const CASE_4 = {
-  id: 'case-4',
-  title: 'Case 4. Approach Turn',
-  rows: [
-    item('c4-power', 'Power', 'As Required', 'PF', {
-      action: [`Add power on the operating engine (as required) while maintaining 110 KIAS minimum, ${BALL} and continue the approach turn. Do not raise the landing gear unless executing a wave-off.`],
-    }),
-    note('When a fire/fuel leak is discovered past the 180 position, only the first three memory items of the Emergency Shutdown Checklist are required. You may complete the checklist if able, but not at the expense of maintaining solid BAW.'),
-    ...firstThree('c4'),
-    note('After a wave-off is executed, the pilot should call for the remainder of the applicable procedure/checklist as appropriate. Once the memory items have been completed, the remainder of the checklist will be completed on deck.'),
-  ],
-};
+  // ---- The pieces every case is made of.
+  const powerLever = () => { say(`${S} power lever idle, concur?`, ['Power Lever']); hear('Concur.'); };
+  const propLever = () => {
+    say(`${S} prop feather, concur?`, ['Prop Lever'], `${S} prop lever feather, concur?`);
+    hear('Simulate.');
+  };
+  const conditionLever = () => {
+    say(`${S} condition lever fuel cut off, concur?`, ['Condition Lever']);
+    hear('Simulate.');
+  };
+  const firstThree = () => {
+    // A fuel leak starts with the condition lever, then the whole shutdown from the top.
+    if (emergency === 'leak') conditionLever();
+    say(`This will be an emergency shutdown of the ${s} engine.`, ['Emergency Shutdown Checklist'],
+      `This will be an emergency engine shutdown of the ${s} engine.`);
+    powerLever();
+    propLever();
+    conditionLever();
+  };
+  const didItFeather = () => {
+    say('Did the prop feather?', ['Prop Lever']);
+    hear(feather ? 'Yes.' : 'No.');
+    if (feather) return;
+    say('Alternate prop feathering checklist.', ['Alternate Prop Feather Checklist'], 'Alternate prop feather checklist.');
+    hear(`${S} condition lever.`);
+    say('Fuel cut off.', ['Condition Lever']);
+    hear(`${right ? 'Left' : 'Right'} power lever.`);
+    say('500 ft-lbs minimum.', ['Power Lever'], '500 foot-pounds minimum.', '500 ft-lbs.', '500 foot-pounds.', '500 minimum.');
+    hear('Autofeather switch.');
+    say('Holding in test.', ['Autofeather'], 'Hold in test.', 'Test.');
+    hear('The prop feathered.');
+  };
+  const fireOrLeak = () => {
+    say('Is it a fire or fuel leak?', [], 'Is it a fire or a fuel leak?');
+    hear({ none: 'No.', fire: 'Yes, fire.', leak: 'Yes, fuel leak.' }[secondary]);
+    if (secondary === 'none') return;
+    say(`${S} firewall valve close, concur?`, ['Firewall Valve']);
+    hear('Simulate.');
+    if (secondary === 'leak') {
+      say('Fire extinguisher not required, concur?', ['Fire Extinguisher'], `${S} fire extinguisher not required, concur?`);
+      hear('Concur.');
+    } else if (right) {
+      say('Discharge the right fire extinguisher.', ['Fire Extinguisher']);
+      hear('Right fire extinguisher discharge, concur?', 'RS');
+      say('Concur.', ['Fire Extinguisher'], 'Simulate.');
+    } else {
+      say('Left fire extinguisher discharge, concur?', ['Fire Extinguisher']);
+      hear('Simulate.');
+    }
+    say(`Close the ${s} bleed air valve.`, ['Bleed air valve']);
+    hear(`${S} bleed air valve close, concur?`, 'RS');
+    say('Concur.', ['Bleed air valve'], 'Simulate.');
+  };
+  const declare = (what = 'Continue') => {
+    const other = what === 'Continue' ? 'Hold' : 'Continue';
+    say(`Declare an emergency. ${what} the checklist.`, [], `Declare an emergency. ${other} the checklist.`);
+  };
+  const cleanUp = () => {
+    const long = 'Landing gear up, flaps up.';
+    const short = 'Gear up, flaps up.';
+    if (caseId === '3') say(short, ['Landing Gear', 'Flaps'], long);
+    else say(long, ['Landing Gear', 'Flaps'], short);
+  };
+  const waveOff = (single) => {
+    hear('Wave off.', 'IP');
+    const power = ['Power max continuous.', 'Power set.'];
+    if (!single) power.reverse();
+    say(power[0], ['Power Lever'], power[1]);
+    say('Flaps are approach.', ['Flaps'], 'Flaps approach.');
+    say('Landing gear up.', ['Landing Gear'], 'Gear up.');
+    hear('Landing gear selected up.');
+    hear('Landing gear up.');
+    say('Flaps up.', ['Flaps']);
+    hear('Up.');
+    say('Props 1900.', ['Prop Lever']);
+  };
+  const configure = () => {
+    act('Approaching midfield downwind, 800 feet and 120 KIAS.');
+    say('Speed checks, set flaps approach.', ['Flaps'], 'Speed checks, flaps approach.');
+    hear('Speed checks, flaps approach.');
+    say('Speed checks, gear down, landing checklist.', ['Landing Gear'], 'Speed checks, landing gear down, landing checklist.');
+    hear('Speed checks, gear down.');
+    act('The right seat lowers the gear handle. The Landing Checklist is complete by the 90.');
+  };
+  const toDownwind = () => {
+    act(caseId === '1'
+      ? 'Turn crosswind at 300 feet AGL or above with proper interval, and climb to pattern altitude.'
+      : 'Continue the turn to downwind, and climb to pattern altitude.');
+    act('Wings level on downwind, at pattern altitude and 120 KIAS.');
+  };
 
-const CASE_5 = {
-  id: 'case-5',
-  title: 'Case 5. After the 90',
-  rows: [
-    item('c5-power', 'Power', 'As Required', 'PF', {
-      action: ['Only slight additional power is normally required. The need for power is usually most noticeable nearing the runway. Maintain directional control and crosswind corrections, ensuring sufficient power to sustain 110 KIAS to the threshold.'],
-    }),
-    note('Accomplish the first three memory items (optional); however, do not sacrifice aircraft control to complete the memory items.'),
-    ...firstThree('c5'),
-    note('In the event the memory items cannot be accomplished, indicate that you will land the aircraft and then deal with the emergency on the deck.'),
-  ],
-};
+  // ---- A propeller malfunction: its own questions, no condition lever and no fire question.
+  if (emergency === 'prop') {
+    say('What is it reading and can I adjust it?', ['Prop Lever'], "What's it reading and can I adjust it?");
+    if (adjusts) {
+      hear('It was at 2250. It came back to 1900 with the prop lever.');
+      act('Normal rpm is restored. No shutdown: continue the pattern.');
+      return lines;
+    }
+    hear('2350, and it does not adjust.');
+    act('Overspeed. You are about to lose thrust on this engine: power up on the good engine, and rudder as necessary.');
+    const late = caseId === '4' || caseId === '5';
+    if (late) {
+      act('Do not land with an overspeeding prop.');
+      waveOff(false);
+      act('Climbing away, under control.');
+    } else if (early) {
+      cleanUp();
+      toDownwind();
+    } else if (!past) cleanUp();
+    powerLever();
+    propLever();
+    didItFeather();
+    if (feather) say('Alternate prop feathering checklist, not required.', ['Alternate Prop Feather Checklist'], 'Alternate prop feather checklist, not required.');
+    say('Land as soon as possible.', ['Land as soon as possible.']);
+    say('Declare an emergency.');
+    if (early || (caseId === '3' && !past)) configure();
+    return lines;
+  }
 
-export const T44C_CASES = [CASE_1, CASE_2, CASE_3, CASE_4, CASE_5];
+  // ---- Case 5: fly it to the runway.
+  if (caseId === '5') {
+    act('Power as required to hold at least 110 KIAS, proper rudder. Do not clean up.');
+    say("Declare an emergency, we'll handle the EP on the deck.", [], 'Declare an emergency, we will handle the EP on the deck.',
+      "Declare an emergency, we'll handle the emergency procedure on the deck.");
+    if (!waveoff) {
+      act('Props full forward. Land, and handle the emergency on deck.');
+      return lines;
+    }
+    waveOff(powerLoss);
+    act('Climbing away at 102 to 110 KIAS. The shutdown is still owed.');
+    firstThree();
+    didItFeather();
+    fireOrLeak();
+    say('Continue the checklist.', [], 'Hold the checklist.');
+    return lines;
+  }
+
+  // ---- Case 4: the first three items, and the rest only after a wave-off.
+  if (caseId === '4') {
+    act('Power as required, 110 KIAS minimum, proper rudder. Do not clean up.');
+    may('Power up, rudder up, not going to clean up.');
+    firstThree();
+    declare('Hold');
+    if (!waveoff) {
+      act('Props full forward. Land, and finish the checklist on deck.');
+      return lines;
+    }
+    waveOff(true);
+    act('Climbing away at 102 to 110 KIAS. The rest of the shutdown is still owed.');
+    didItFeather();
+    fireOrLeak();
+    say('Continue the checklist.', [], 'Hold the checklist.');
+    return lines;
+  }
+
+  // ---- Cases 1 to 3.
+  if (powerLoss && caseId === '1') {
+    say('Power max allowable, landing gear up, airspeed 102.', ['Power Lever', 'Landing Gear', 'Airspeed'],
+      'Power max allowable, landing gear up, airspeed 110.', 'Power max allowable, landing gear up, airspeed 102/110.');
+  } else if (powerLoss && caseId === '2') {
+    act('Roll out of the turn, max power on the operating engine, proper rudder.');
+    may('Power up, rudder up, clean up.');
+    cleanUp();
+    act('Roll back into the turn.');
+  } else if (early) {
+    act('No power loss: clean up and keep flying the pattern.');
+    cleanUp();
+    toDownwind();
+  } else {
+    act('Max power on the operating engine, proper rudder.');
+    if (past) act('Holding 800 feet and 120 KIAS: the gear and flaps stay where they are.');
+    else {
+      may('Power up, rudder up, clean up.');
+      cleanUp();
+    }
+  }
+  firstThree();
+  act('Pull the props to 1900, reset power, and adjust rudder.');
+  didItFeather();
+  fireOrLeak();
+  declare();
+  if (powerLoss && early) act('Continue the climb at 102 to 110 KIAS.');
+  if (past && caseId === '3') act('The Landing Checklist is complete by the 90.');
+  else configure();
+  return lines;
+}
+
+// A typed call against its line: 'correct', 'partial', 'incorrect' or ''. Punctuation and
+// capitals are ignored, as on the EPs, and so are the ways one word is written.
+const sameWords = (t) => String(t || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[?!]/g, ' ')
+  .replace(/\bcut[\s-]+off\b/g, 'cutoff')
+  .replace(/\bshut[\s-]+down\b/g, 'shutdown')
+  .replace(/\bpropeller/g, 'prop')
+  .replace(/\bclosed\b/g, 'close')
+  .replace(/\bauto[\s-]+feather/g, 'autofeather');
+
+export function gradeCall(typed, line) {
+  const marks = line.accept.map((a) => gradeAnswer(sameWords(typed), sameWords(a)));
+  return ['correct', '', 'partial'].find((m) => marks.includes(m)) ?? 'incorrect';
+}
+
+// The accepted wording a right call matched, so the card prints back what was said (110, not 102).
+export const wordingOf = (typed, line) => line.accept
+  .find((a) => gradeCall(typed, { accept: [a] }) === 'correct') || line.text;
+
+// Every way a case can go, for the tests and tools/check-posters.js.
+export function everyDraw() {
+  const both = [true, false];
+  const out = [];
+  CASES.forEach(({ id: caseId }) => EMERGENCIES.forEach(({ id: emergency }) => ['left', 'right'].forEach((side) => (
+    both.forEach((feather) => both.forEach((past) => both.forEach((waveoff) => both.forEach((adjusts) => (
+      (emergency === 'flameout' ? ['none', 'fire', 'leak'] : [undefined]).forEach((secondary) => {
+        out.push(drawCase({ caseId, emergency, side, feather, past, waveoff, adjusts, secondary }));
+      }))))))))));
+  return out;
+}

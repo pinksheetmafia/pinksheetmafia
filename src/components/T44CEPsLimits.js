@@ -4,7 +4,7 @@ import T44CLimits from './T44C/T44CLimits';
 import VoiceChecklists from './T44C/VoiceChecklists';
 import { T44C_EPS, T44C_EP_NWC } from './T44C/t44cData';
 import { T44C_HOLLYWOOD, T44C_MEMORY_NORMALS } from './T44C/t44cNormals';
-import { T44C_CASES } from './T44C/t44cCases';
+import SSECases from './T44C/SSECases';
 import { SCENARIOS } from './T44C/t44cEngine';
 import { createT44CEngine, RANDOM } from './T44C/t44cEngineStore';
 import { CHOOSE, EP_CHOICES, FAILURES, PHASES, SCENARIOS as REC_SCENARIOS, SIDES as FAILED_SIDES, scenarioById, T44C_RECOGNITION } from './T44C/t44cRecognition';
@@ -40,7 +40,7 @@ import EPsLimitsShell from './epsLimits/EPsLimitsShell';
 // them. A school with no NWC data passes nothing and simply has neither.
 
 // Each set of procedures is a tab of its own, EP recognition as
-// Interactive EPs. The four share one drill (`T44CEPs`), so the engine model carries across.
+// Interactive EPs. All but SSE Cases (T44C/SSECases.js) share one drill (`T44CEPs`), so the engine model carries across.
 const SET_TABS = ['eps', 'hollywood', 'cases', 'interactive'];
 const TABS = [
   { id: 'eps', label: 'EPs' },
@@ -324,13 +324,9 @@ const setsWith = (recognition) => [
     id: 'hollywood', label: 'Hollywood', eps: T44C_HOLLYWOOD, nwc: null, normal: true, read: true, sequential: true, crew: true,
     title: 'T-44C HOLLYWOOD CHECKLISTS', footnote: '* PERFORMED FROM MEMORY · # ABBREVIATED CHECKLIST ITEM',
   },
-  // The SSE cases (T44C/t44cCases.js), typed from memory like the EPs, with each
-  // step's spoken call shown once the step is in (`calls`). Also opened from Engine Failure After
-  // Takeoff and the Emergency Shutdown Checklist (`practice` in t44cData.js).
-  {
-    id: 'cases', label: 'SSE Cases', eps: T44C_CASES, nwc: null, calls: true, sequential: true,
-    title: 'T-44C SSE CASES', footnote: '* DENOTES CRITICAL ACTION MEMORY ITEMS · † REQUIRES CONCURRENCE OF BOTH PILOTS',
-  },
+  // SSE Cases is a tab with a page of its own (T44C/SSECases.js); it is named here so the
+  // "Practice SSE Cases" button on two EPs can go to it (`practice` in t44cData.js).
+  { id: 'cases', label: 'SSE Cases', eps: [] },
   // EP recognition (T44C/t44cRecognition.js): the gauges show a failure; say what failed and
   // which EP, then do it. Its own store draws the gauges, in place of the engine model.
   {
@@ -339,6 +335,8 @@ const setsWith = (recognition) => [
     above: (api) => <RecognitionPick key={`${api.epId}-${api.resetKey}`} {...api} />,
   },
 ];
+
+const CASE_PANELS = { Main: MainPanel, Left: LeftSide, Right: Console };
 
 function T44CEPs({ setId, onSet, ...game }) {
   // One model for the page, so a start carries on into the Abnormal Start EP and back.
@@ -377,6 +375,7 @@ function T44CEPsLimits() {
       limitsTab="limits"
       renderTab={(tab, game) => (tab === 'limits' ? <T44CLimits {...game} />
         : tab === 'voice' ? <VoiceChecklists />
+        : tab === 'cases' ? <SSECases panels={CASE_PANELS} aliases={T44C_ALIASES} />
           : <T44CEPs {...game} setId={SET_TABS.includes(tab) ? tab : 'eps'} onSet={onSet} />)}
     />
   );

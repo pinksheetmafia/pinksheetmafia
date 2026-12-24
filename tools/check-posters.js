@@ -65,7 +65,6 @@ const SCHOOLS = [
   // must be clickable too, and a step two targets answer in halves ("ITT and N1") must add up.
   { name: 'T-44C Hollywood', data: 'components/T44C/t44cNormals.js', eps: 'T44C_HOLLYWOOD', poster: 'components/T44C/t44cPoster.js', key: 'T44C_POSTER' },
   { name: 'T-44C memory normals', data: 'components/T44C/t44cNormals.js', eps: 'T44C_MEMORY_NORMALS', poster: 'components/T44C/t44cPoster.js', key: 'T44C_POSTER' },
-  { name: 'T-44C cases', data: 'components/T44C/t44cCases.js', eps: 'T44C_CASES', poster: 'components/T44C/t44cPoster.js', key: 'T44C_POSTER' },
   { name: 'T-44C recognition', data: 'components/T44C/t44cRecognition.js', eps: 'T44C_RECOGNITION', poster: 'components/T44C/t44cPoster.js', key: 'T44C_POSTER' },
   { name: 'T-54A', data: 'components/T54A/t54aData.js', eps: 'T54A_EPS', poster: 'components/T54A/t54aPoster.js', key: 'T54A_POSTER' },
   { name: 'T-54A flows', data: 'components/T54A/t54aNormals.js', eps: 'T54A_FLOWS', poster: 'components/T54A/t54aPoster.js', key: 'T54A_POSTER' },
@@ -210,6 +209,20 @@ for (const school of SCHOOLS) {
     console.log(`  FAIL ${label} (${list.length})`);
     for (const line of list) console.log(`        ${line}`);
   }
+}
+
+// The T-44C's SSE cases are lines, not steps: each names the controls that answer it, and every
+// one, in every way a case can go, must be a target or a button the page shows.
+{
+  const { everyDraw, scriptFor } = load('components/T44C/t44cCases.js');
+  const { T44C_POSTER: poster } = load('components/T44C/t44cPoster.js');
+  const aliases = aliasesFrom(poster);
+  const records = [...poster.regions.flatMap((r) => r.spots || []), ...poster.actions.filter((a) => !a.normal)];
+  const wanted = new Set(everyDraw().flatMap((d) => scriptFor(d).flatMap((l) => l.controls || [])));
+  const missing = [...wanted].filter((c) => !records.some((r) => matches(r, c, aliases)));
+  findings += missing.length;
+  console.log(`\nT-44C SSE cases: ${wanted.size} controls`);
+  console.log(missing.length ? `  FAIL NO CONTROL (${missing.length})\n        ${missing.join('\n        ')}` : '  ok   NO CONTROL');
 }
 
 console.log(findings ? `\n${findings} finding(s)` : '\nEvery step has something to click.');

@@ -8697,37 +8697,125 @@ textarea.incorrect-answer {
   background-color: var(--surface-eeeeee);
 }
 
-/* The spoken call of the step just answered, under a `calls` card (EPDrill). A fixed height on
-   every card, so the row below never moves; a long call scrolls inside it. */
-.epl-call {
+/* The T-44C's SSE cases (T44C/SSECases.js): the script in a box of one height, so Reveal under
+   it never moves as the lines come up. */
+.t44c-case-pick {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  height: 64px;
-  margin-top: 8px;
-  overflow-y: auto;
-  font-size: 11px;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.t44c-case-pick select {
+  padding: 8px 6px;
+  max-width: 100%;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.t44c-case-cues {
+  display: inline-flex;
+}
+
+.limits-eps-container .t44c-case-cues button {
+  padding: 8px 12px;
+  font-weight: normal;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.limits-eps-container .t44c-case-cues button.active {
+  color: var(--on-brand);
+  background: var(--btn);
+}
+
+.epl-card.t44c-case-card {
+  width: 100%;
+  max-width: 560px;
+}
+
+.t44c-case-cue {
+  padding: 10px 12px;
+  font-size: 15px;
   line-height: 1.4;
+  color: var(--ink);
+  background: var(--wash);
+  border-bottom: 1px solid var(--line);
+}
+
+.t44c-case-script {
+  height: 380px;
+  padding: 8px 12px;
+  overflow-y: auto;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.t44c-case-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.t44c-case-who {
+  flex: none;
+  width: 24px;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--ink-accent);
+}
+
+.t44c-case-line .epl-read {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.t44c-case-line--me .epl-read {
+  font-weight: bold;
+}
+
+.t44c-case-line em {
+  font-weight: normal;
+}
+
+.t44c-case-line .epl-input {
+  padding: 8px;
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.t44c-case-do {
+  margin: 8px 0;
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.t44c-case-end {
+  margin: 12px 0 4px;
+  font-size: 14px;
+  font-weight: bold;
   text-align: center;
 }
 
-.limits-eps-container button.epl-call-say {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-width: 420px;
-  padding: 6px 10px;
-  font-size: 11px;
-  font-weight: normal;
-  color: var(--ink);
-  background-color: var(--surface);
-  border: 2px solid var(--line-333333);
-  border-radius: 12px;
-  cursor: pointer;
-}
-
-.epl-call-empty {
-  color: var(--ink-444444);
+.limits-eps-container button.t44c-case-reveal {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  margin: 12px auto;
+  padding: 16px 0;
+  font-size: 20px;
 }
 
 /* A normal checklist read, not typed (EPDrill `read`), printed as the checklist card prints it:
@@ -10283,22 +10371,6 @@ button.epl-modal-close:hover {
 
 .limits-eps-container button.epl-nwc-btn:hover {
   background-color: #e53935;
-}
-
-/* The cases' EXP chip, the NWC chip's size in the site's button colour: it opens the step's
-   expanded action and response, and stays greyed until the step is in. */
-.limits-eps-container button.epl-exp-btn {
-  background-color: var(--btn-2);
-}
-
-.limits-eps-container button.epl-exp-btn:hover {
-  background-color: var(--btn);
-}
-
-.limits-eps-container button.epl-exp-btn:disabled {
-  background-color: var(--btn-off);
-  opacity: 0.45;
-  cursor: default;
 }
 
 /* On the red title bar the chip is taken out of flow, so the title stays centred on the card
