@@ -418,6 +418,11 @@ describe('other pages', () => {
     expect(st.page.id).toBe('LEGS');
     expect(fmsRead(fmsKey(st, 'MFDDATA', ctx), ctx).scratch).toBe('KEY NOT ACTIVE');
   });
+  test('DEP ARR pressed twice opens the DEP/ARR INDEX', () => {
+    const st = press(loaded(), ctx, 'DEPARR');
+    expect(['DEP', 'ARR']).toContain(st.page.id);
+    expect(press(st, ctx, 'DEPARR').page.id).toBe('DEPARR');
+  });
   test('INDEX leads to each page and back', () => {
     const st = press(loaded(), ctx, 'IDX');
     expect(screen(st, ctx).filter((_, i) => i % 2 === 0 && i > 0).slice(0, 6)).toEqual([

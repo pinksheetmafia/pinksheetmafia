@@ -389,7 +389,8 @@ export function fgsStep(st, s, bugs, single, dt = 0) {
 export function fgsRead(st, s, bugs) {
   const pre = bugs.alt;
   const nav = bugs.nav || null;
-  const blink = Math.floor(s.t * 2) % 2 === 1;
+  // A flashing field is marked `flash` and flashed by the display, not by the flying clock, so
+  // it never stays blank while the clock is stopped.
   const fresh = (since, long) => s.t - since < (long ? NAV_FLASH : FLASH);
   const latText = () => (st.lat === 'NAV' && st.nav ? navLabel(nav, st.nav.kind) : st.lat);
   // The armed fields, white; a capture inhibited by invalid data (or VNAV with no FMS) yellow,
@@ -415,12 +416,12 @@ export function fgsRead(st, s, bugs) {
   };
   let apText = null;
   if (st.ap) apText = { text: 'AP', color: 'green' };
-  else if (st.apOff != null && (st.apAuto || s.t - st.apOff < DISENGAGE_FLASH)) apText = blink ? null : { text: 'AP', color: 'red' };
+  else if (st.apOff != null && (st.apAuto || s.t - st.apOff < DISENGAGE_FLASH)) apText = { text: 'AP', color: 'red', flash: true };
   else if (st.yd) apText = { text: 'YD', color: 'green' };
-  else if (st.ydOff != null && s.t - st.ydOff < DISENGAGE_FLASH) apText = blink ? null : { text: 'YD', color: 'yellow' };
+  else if (st.ydOff != null && s.t - st.ydOff < DISENGAGE_FLASH) apText = { text: 'YD', color: 'yellow', flash: true };
   return {
-    lat: st.fd && st.lat ? { text: latText(), hide: fresh(st.since.lat, st.lat === 'NAV') && blink } : null,
-    vert: st.fd && st.vert ? { ...vertText(), hide: fresh(st.since.vert, st.vert === 'GS') && blink } : null,
+    lat: st.fd && st.lat ? { text: latText(), flash: fresh(st.since.lat, st.lat === 'NAV') } : null,
+    vert: st.fd && st.vert ? { ...vertText(), flash: fresh(st.since.vert, st.vert === 'GS') } : null,
     latArmed,
     armed: vertArmed,
     ap: apText,

@@ -106,7 +106,7 @@ describe('flight guidance', () => {
     expect(fgsPress(on, 'DISC', s0()).ap).toBe(false);
     const ydOff = fgsPress(on, 'YD', s0({ t: 3 }));
     expect([ydOff.ap, ydOff.yd, ydOff.apOff]).toEqual([false, false, 3]);
-    expect(fgsRead(ydOff, s0({ t: 3.2 }), bugs()).ap).toEqual({ text: 'AP', color: 'red' });
+    expect(fgsRead(ydOff, s0({ t: 3.2 }), bugs()).ap).toEqual({ text: 'AP', color: 'red', flash: true });
     expect(fgsRead(ydOff, s0({ t: 6 }), bugs()).ap).toBeNull();
   });
 

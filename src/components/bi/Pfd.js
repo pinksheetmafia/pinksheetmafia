@@ -118,12 +118,12 @@ function ModeBand({ fgs }) {
   );
   return (
     <g className="bi-pfd-s">
-      {lat && !lat.hide && <text x={238} y={25} textAnchor="middle" fill={GREEN}>{lat.text}</text>}
+      {lat && <text x={238} y={25} textAnchor="middle" fill={GREEN} className={lat.flash ? 'bi-pfd-flash' : undefined}>{lat.text}</text>}
       {latArmed && <text x={238} y={40} textAnchor="middle">{armedSpan(latArmed, 0)}</text>}
       {half && <text x={238} y={latArmed ? 55 : 40} textAnchor="middle" fill={W}>1/2 BANK</text>}
-      {ap && <text x={300} y={25} textAnchor="middle" fill={AP_COLOR[ap.color]}>{ap.text}</text>}
+      {ap && <text x={300} y={25} textAnchor="middle" fill={AP_COLOR[ap.color]} className={ap.flash ? 'bi-pfd-flash' : undefined}>{ap.text}</text>}
       {arrow && <text x={300} y={40} textAnchor="middle" fill={W}>{arrow}</text>}
-      {vert && !vert.hide && <text x={352} y={25} textAnchor="middle" fill={GREEN}>{vert.text}{vert.value && <tspan fill={CYAN} dx={5}>{vert.value}</tspan>}</text>}
+      {vert && <text x={352} y={25} textAnchor="middle" fill={GREEN} className={vert.flash ? 'bi-pfd-flash' : undefined}>{vert.text}{vert.value && <tspan fill={CYAN} dx={5}>{vert.value}</tspan>}</text>}
       {armed.length > 0 && <text x={352} y={40} textAnchor="middle">{armed.map(armedSpan)}</text>}
     </g>
   );

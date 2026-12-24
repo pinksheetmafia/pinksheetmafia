@@ -678,7 +678,8 @@ export function fmsKey(st0, key, ctx) {
     const n = ((st.page.n - 1 + (key === 'NEXT' ? 1 : of - 1)) % of) + 1;
     return { ...st, page: { ...st.page, n } };
   }
-  if (key === 'DEPARR') return openDepArr(st, ctx);
+  // DEP ARR pressed on a departure or arrival page opens the DEP/ARR INDEX (the trainer).
+  if (key === 'DEPARR') return st.page.id === 'DEP' || st.page.id === 'ARR' ? go(st, 'DEPARR') : openDepArr(st, ctx);
   // MFD ADV and MFD DATA as the avionics trainer answers them: a page saying the function is
   // not available, left by the same key, and KEY NOT ACTIVE in the scratchpad.
   if (key === 'MFDDATA') return bad(st, 'KEY NOT ACTIVE');
@@ -1914,7 +1915,15 @@ export function fmsRoute(st, ctx) {
       if (g.t === 'hold' && !(mod && st.act.legs.some((x) => x.t === 'hold' && x.id === g.id))) {
         const gs = Math.max(ctx.gs || 0, 120);
         const r = gs / 3600 / (3 * RAD);
-        const path = st.hold && i === 1 && !mod ? st.hold.path.slice(st.hold.lapAt) : holdPath(P[i], g.hold, 'direct', r, holdLen(g.hold, gs)).lap;
+        // The entry is drawn with the racetrack: what is left of it in the hold being flown,
+        // else the one the course into the fix would take.
+        let path;
+        if (st.hold && st.hold.kind !== 'pt' && i === 1 && !mod) path = st.hold.path.slice(Math.min(st.hold.i, st.hold.lapAt));
+        else {
+          const into = i === 1 && !ctx.onGround ? (ctx.track == null ? ctx.ac.hdg : ctx.track) : courseInto(ctx.f, plan.legs, i - 1);
+          const made = holdPath(P[i], g.hold, into == null ? 'direct' : entryKind(g.hold.inbound, g.hold.right, into), r, holdLen(g.hold, gs));
+          path = [...made.entry, ...made.lap];
+        }
         lines.push({ pts: path.flatMap((e) => (e.k === 'arc' ? arcPts(e) : [e.a, e.b])), kind: i === 1 && !mod ? 'active' : g.seg === 'missed' && !st.ga ? 'missed' : 'hold', mod });
       }
     });
