@@ -179,6 +179,30 @@ describe('in flight', () => {
     const { st: after } = fly(st, start, 400);
     expect(ids(after).slice(0, 2)).toEqual(['CRP', 'SKIDS']);
   });
+  test('the ILS 13 at KCRP from CRP has the procedure turn and the heading to intercept, as the trainer', () => {
+    const st0 = fmsLoad(fmsInit({ date: DAY }), { origin: 'KNGP', rwy: '13R', dest: 'KCRP', route: ['CRP'], appr: 'KCRP I13', apprTrans: 'CRP' });
+    expect(ids(st0).slice(1)).toEqual(['CRP', 'CEVUS', '(INTC)', 'CEVUS', 'RW13', '(500)', '(INTC)', 'SOLON', 'HOLD SOLON']);
+    const start = air({ x: at('CRP').x + 3, y: at('CRP').y - 3 }, 315, 2100, 100, { gs: 190 });
+    const st1 = fmsStep(st0, start, 1);
+    const all = [1, 2].flatMap((n) => screen({ ...st1, page: { id: 'LEGS', n, which: 'act' } }, start));
+    expect(all.join('\n')).toMatch(/P-TURN/);
+    expect(all.find((l) => /CEVUS.*1700/.test(l))).toBeTruthy();
+    expect(all.find((l) => /^ 13[23]°\s+12\.4NM/.test(l))).toBeTruthy();
+    expect(all.find((l) => /^ 13\d°H\s+\d\.\dNM/.test(l))).toBeTruthy();
+    // Flown: out from CEVUS, round the turn, and back over CEVUS to the runway.
+    let far = 0; const seen = [];
+    const { st } = fly(st1, start, 1500, (s, c) => {
+      if (s.act.legs[1].t === 'pt') far = Math.max(far, distance(c.ac, at('CEVUS')));
+      const id = `${s.act.legs[1].t}:${s.act.legs[1].id}`;
+      if (seen[seen.length - 1] !== id) seen.push(id);
+    });
+    expect(seen.slice(0, 5)).toEqual(['wp:CRP', 'wp:CEVUS', 'pt:(INTC)', 'wp:CEVUS', 'rwy:RW13']);
+    expect(far).toBeGreaterThan(11.5);
+    expect(far).toBeLessThan(15);
+    expect(st.act.legs[1].id).toBe('RW13');
+    // The turn is drawn beside the line out.
+    expect(fmsRoute(st1, start).lines.some((l) => l.pts.length > 8)).toBe(true);
+  });
   test('a turn is begun before its waypoint', () => {
     const st = loaded();
     let seen = null;
@@ -289,6 +313,14 @@ describe('holds', () => {
     expect(screen(press(run.st, run.ctx, 'LEGS'), run.ctx)[12]).toMatch(/^<EXIT HOLD/);
     st = press(run.st, run.ctx, 'LEGS', 'L6');
     expect(screen(st, run.ctx)[12]).toMatch(/^<CANCEL EXIT/);
+    expect(screen(st, run.ctx)[11]).toMatch(/EXIT SEL/);
+    // Taking the exit back is a modification: EXIT CANCLD, then EXEC.
+    const back = press(st, run.ctx, 'L6');
+    expect(screen(back, run.ctx)[0]).toMatch(/^MOD LEGS/);
+    expect(screen(back, run.ctx)[11]).toMatch(/EXIT CANCLD/);
+    expect(press(back, run.ctx, 'EXEC').exitHold).toBe(false);
+    expect(press(back, run.ctx, 'L6').exitHold).toBe(true);
+    expect(fmsNav(run.st, run.ctx).holding).toBe(true);
     const out = fly(st, run.ctx, 600);
     expect(ids(out.st).some((x) => x.startsWith('HOLD'))).toBe(false);
     expect(ids(out.st)[1]).not.toBe('CRP');

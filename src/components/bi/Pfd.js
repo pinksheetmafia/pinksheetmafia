@@ -322,7 +322,8 @@ const VS_SCALE = [1, -1].flatMap((k) => [[500, 556, 568], [1000, 558, 576], [200
     {f !== 500 && <text x={546} y={vsY(f * k, x0)} className="bi-pfd-s" dominantBaseline="central">{f / 1000}</text>}
   </g>
 )));
-function Vsi({ vs }) {
+// `path`: the VNAV path's rate, a magenta circle on the scale (the avionics trainer).
+function Vsi({ vs, path = null }) {
   const shown = Math.round(Math.abs(vs) / 100) * 100;
   return (
     <g>
@@ -331,6 +332,7 @@ function Vsi({ vs }) {
       {VS_SCALE}
       <path d={`M545 ${CY}H576`} stroke={W} strokeWidth={4} />
       <path d={vsLine(vs, 556, 600)} clipPath="url(#bi-vsi)" stroke={GREEN} strokeWidth={4} />
+      {path != null && <circle cx={566} cy={vsY(path, 566)} r={5} fill="none" stroke={MAGENTA} strokeWidth={2} clipPath="url(#bi-vsi)" />}
       {shown > 0 && <text x={589} y={372} className="bi-pfd-m" textAnchor="end" fill={GREEN}>{shown}</text>}
     </g>
   );
@@ -482,9 +484,16 @@ function RouteMap({ route, places, s, range, plain = false }) {
           <g key={`${p.id}${n}`} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${s.hdg})`}>
             <path d={STAR} fill="none" stroke={color} strokeWidth={2} />
             <text x={12} y={5} className="bi-pfd-s" fill={color}>{p.id}</text>
+            {route.alts && p.alt && <text x={12} y={21} className="bi-pfd-s" fill={MAGENTA}>{`/${p.alt.a}${p.alt.d}`}</text>}
           </g>
         );
       })}
+      {route && route.tod && near(route.tod) && (
+        <g transform={`translate(${xy(route.tod).map((v) => v.toFixed(1)).join(' ')}) rotate(${s.hdg})`}>
+          <circle r={5} fill="none" stroke={MAGENTA} strokeWidth={2} />
+          <text x={12} y={5} className="bi-pfd-s" fill={MAGENTA}>TOD</text>
+        </g>
+      )}
     </g>
   );
 }
@@ -699,7 +708,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
       <Adi nose={s.nose} bank={s.bank} fd={fgs && fgs.bars} />
       <Airspeed ias={s.ias} accel={s.accel} bug={iasBug} iss={wow ? -1000 : issOf(s)} vspeeds={av ? av.vspeeds : null} />
       <Altitude alt={s.alt} bug={altBug} alert={!!min} vnavAlt={vnavAlt} />
-      <Vsi vs={s.vsi} />
+      <Vsi vs={s.vsi} path={nav && nav.vfpm != null ? nav.vfpm : null} />
       {nav && vdev !== undefined && <Glideslope gs={vdev} fms={fmsNav} />}
       {fmsNav && !nav.invalid && nav.dots != null && <LateralDev dots={nav.dots} />}
       {min && (
@@ -796,6 +805,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
         // The active course display (Fig. 20.3-12 item 5): source and frequency, course, station, distance.
         <g>
           <text x={14} y={414} className="bi-pfd-l" dominantBaseline="central" fill={GREEN}>{nav.source}<tspan className="bi-pfd-m" dx={10}>{nav.freq}</tspan></text>
+          {nav.holding && <text x={70} y={398} className="bi-pfd-s">HOLD</text>}
           <text x={14} y={438} className="bi-pfd-s" fill={GREEN}>{`${fmsNav ? 'DTK' : 'CRS'} ${fmt3(nav.crs)}`}</text>
           <text x={14} y={454} className={`bi-pfd-s${nav.alert ? ' bi-pfd-flash' : ''}`} fill={GREEN}>{nav.ident}</text>
           {nav.dist != null && <text x={14} y={470} className="bi-pfd-s" fill={GREEN}>{`${nav.dist.toFixed(1)}NM`}</text>}

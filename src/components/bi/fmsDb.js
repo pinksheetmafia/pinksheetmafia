@@ -61,6 +61,7 @@ export function apprsOf(icao, rnavOk = () => true) {
 // The centreline is the line through the runway's two ends.
 const VISUAL_FINAL = 5; // NM
 const VISUAL_ANGLE = 3.0;
+const PT_INSIDE = 2.6; // NM (the trainer: 12.4 NM back to the fix on a turn limited to 15)
 const otherEnd = (rw) => {
   const n = ((parseInt(rw, 10) + 17) % 36) + 1;
   return String(n).padStart(2, '0') + ({ L: 'R', R: 'L', C: 'C' }[rw.slice(2)] || '');
@@ -79,7 +80,7 @@ const apprRec = (key) => FMSDATA.approaches[key] || NAVDATA.procedures[key] || n
 const altOf = (g) => {
   if (g.alt1 == null) return null;
   // A lone 18000 on a procedure's first fix is the transition altitude, no constraint.
-  return { a: g.alt1, d: g.altDesc === '+' ? 'A' : g.altDesc === '-' ? 'B' : '' };
+  return { a: g.alt1, d: g.altDesc === '+' || g.altDesc === 'H' || g.altDesc === 'J' ? 'A' : g.altDesc === '-' ? 'B' : '' };
 };
 // One coded leg (ARINC 424 path terminator) as a flight plan leg, or null for a leg the FMS shows
 // no line for: a stepdown fix (the RNAV 13's DOMIW is not on the trainer's LEGS page) or a leg to
@@ -107,10 +108,19 @@ function legOf(g, icao, seg) {
   const transitionAlt = g.pt === 'IF' && g.alt1 == null;
   return { ...base, t: 'wp', id: g.fix, lat: at.lat, lon: at.lon, alt: transitionAlt ? null : altOf(g), faf: (g.desc || '')[3] === 'F' || undefined, df: g.pt === 'DF' || undefined };
 }
+// A heading to an intercept (VI) before a course to a fix: the trainer's `132°H (INTC)`. The
+// point is where the heading meets that course into the fix (the trainer: 2.7 NM on 132, then
+// 169 for 18.2 NM to SOLON).
+function intcOf(g, next, seg) {
+  if (g.pt !== 'VI' || g.fix || !next || next.pt !== 'CF' || !next.fix || next.fix.startsWith('RW')) return null;
+  const to = lookup(next.fix);
+  if (!to) return null;
+  return { seg, t: 'intc', id: '(INTC)', crs: g.crs, toCrs: next.crs, to: { lat: to.lat, lon: to.lon }, alt: null };
+}
 function legsOf(raw, icao, seg) {
   const out = [];
-  raw.forEach((g) => {
-    const leg = legOf(g, icao, seg);
+  raw.forEach((g, k) => {
+    const leg = intcOf(g, raw[k + 1], seg) || legOf(g, icao, seg);
     if (!leg) return;
     const last = out[out.length - 1];
     // A fix coded twice running (a transition's end and the final's start) is one leg, with the
@@ -138,8 +148,28 @@ export function apprLegs(key, trans, name) {
   }
   const p = apprRec(key);
   if (!p) return [];
-  const feed = trans && p.transitions[trans] ? p.transitions[trans] : [];
-  const legs = legsOf([...feed, ...p.final], p.airport, 'appr');
+  let feed = trans && p.transitions[trans] ? p.transitions[trans] : [];
+  let fin = p.final;
+  // A transition that ends in a procedure turn (PI): the trainer's ` P-TURN` leg to `(INTC)`,
+  // the point on the course inbound, PT_INSIDE short of the turn's limit, and the final from
+  // the turn's own fix (the ILS 13 at KCRP: CEVUS, P-TURN (INTC), 12.4 NM to CEVUS, RW13).
+  let turn = null;
+  const pi = feed.length && feed[feed.length - 1].pt === 'PI' ? feed[feed.length - 1] : null;
+  if (pi) {
+    const k = fin.findIndex((g) => g.fix === pi.fix);
+    const fix = lookup(pi.fix);
+    const on = k >= 0 && fin[k + 1] && fin[k + 1].fix;
+    const nx = on && (on.startsWith('RW') ? runway(p.airport, on.slice(2)) || NAVDATA.runways[`${p.airport} ${on.slice(2)}`] : lookup(on));
+    if (fix && nx) {
+      const at = beyond(nx, fix, Math.max(4, (pi.dist || 10) - PT_INSIDE));
+      // The barb's side of the outbound course: -1 left, 1 right.
+      const side = (((pi.crs - (fin[k + 1].crs + 180)) % 360) + 540) % 360 - 180 < 0 ? -1 : 1;
+      turn = { seg: 'appr', t: 'pt', id: '(INTC)', lat: at.lat, lon: at.lon, alt: altOf(pi), turn: { lat: fix.lat, lon: fix.lon, side } };
+      feed = feed.slice(0, -1);
+      fin = fin.slice(k);
+    }
+  }
+  const legs = turn ? [...legsOf(feed, p.airport, 'appr'), turn, ...legsOf(fin, p.airport, 'appr')] : legsOf([...feed, ...fin], p.airport, 'appr');
   const missed = legsOf(p.missed, p.airport, 'missed');
   if (missed.length) missed[0] = { ...missed[0], missedStart: true };
   return tagged([...legs, ...missed], name || p.id);

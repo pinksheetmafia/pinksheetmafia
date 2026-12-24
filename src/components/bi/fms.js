@@ -96,11 +96,42 @@ export const fmsInit = ({ cold = false, date = new Date(), utc = utcNow(date) } 
 const unitOf = (b) => ({ x: Math.sin(b * RAD), y: Math.cos(b * RAD) });
 // Where each leg is: a waypoint at its place, a leg to an altitude a climb's length along its
 // course from the leg before.
+// Where a heading to an intercept ends: where it meets the course to the next fix.
+function intercept(f, from, g) {
+  const q = placeIn(f, g.to);
+  const c = g.toCrs;
+  const u = unitOf(g.crs); const w = unitOf(c);
+  const det = u.x * w.y - u.y * w.x;
+  const t = Math.abs(det) < 1e-6 ? -1 : ((q.x - from.x) * w.y - (q.y - from.y) * w.x) / det;
+  return along(from, g.crs, t > 0.2 && t < 40 ? t : 2.5);
+}
+// A procedure turn's path (the trainer's P-TURN leg): out from the fix `F` on the reciprocal of
+// the course inbound, the barb at 45 degrees to its side, a half turn away from the course, and
+// back at 45 degrees to meet the course at `I`. ESTIMATE: the shape's proportions.
+function turnPath(F, I, side, r0) {
+  const out = bearing(F, I);
+  const L = distance(F, I);
+  const r = Math.max(0.3, Math.min(r0, (L - 1) / 2.83));
+  const barb = out + 45 * side;
+  const p1 = along(F, out, L - 2.83 * r);
+  const p2 = along(p1, barb, 2 * r + 1);
+  const c = along(p2, barb - 90 * side, r);
+  const p3 = along(c, barb + 90 * side + 180, r);
+  return [
+    { k: 'line', a: F, b: p1 },
+    { k: 'line', a: p1, b: p2 },
+    { k: 'arc', c, r, dir: -side, a0: bearing(c, p2), sweep: 180 },
+    { k: 'line', a: p3, b: I, lead: r * 0.41 },
+  ];
+}
+const turnOf = (f, g, gs) => turnPath(placeIn(f, g.turn), placeIn(f, g), g.turn.side, Math.max(gs || 0, 120) / 3600 / (3 * RAD));
+const flown = (g) => g.t === 'hold' || g.t === 'pt';
 export function placesOf(f, legs) {
   const P = [];
   let lastAlt = 0;
   legs.forEach((g, i) => {
     if (positioned(g)) P[i] = placeIn(f, g);
+    else if (g.t === 'intc' && i > 0 && P[i - 1]) P[i] = intercept(f, P[i - 1], g);
     else if (g.t === 'alt' && i > 0 && P[i - 1]) P[i] = along(P[i - 1], g.crs, Math.max(0.3, (g.alt.a - lastAlt) / CLIMB_FT_PER_NM));
     else P[i] = null;
     if (g.alt && g.t !== 'alt') lastAlt = g.alt.a;
@@ -399,7 +430,7 @@ function activeOf(st, ctx) {
   const P = placesOf(ctx.f, legs);
   const to = legs[1];
   if (to.t === 'disc') return null;
-  if (to.t === 'hold' && st.hold) {
+  if (flown(to) && st.hold) {
     const e = st.hold.path[st.hold.i];
     return { hold: true, e, to, P };
   }
@@ -454,7 +485,7 @@ export function fmsNav(st, ctx) {
   const lead = act.hold || act.to.t === 'alt' ? 0 : leadOf(st, ctx, act);
   const alert = lead > 0 && !st.inhibit && alongTo(ctx.ac, act.b, act.crs) <= lead + TURN_ALERT;
   const nav = {
-    alert,
+    alert, holding: !!act.hold && act.to.t === 'hold',
     ...base, crs: norm360(crs), xtk, bank, dots: Math.max(-2, Math.min(2, (xtk / scale) * 2)), to: true, scale,
     ident: act.to.id, dist, range: null, brg: act.P[1] ? bearing(ctx.ac, act.P[1]) : null,
   };
@@ -471,7 +502,7 @@ function glidepath(st, ctx) {
   const k = legs.findIndex((g, i) => i >= 1 && g.t === 'rwy' && g.ang && g.seg === 'appr');
   if (k < 1 || !st.posSet) return null;
   const f = legs.findIndex((g, i) => i >= 1 && g.faf);
-  if (f > 1 || legs.slice(1, k).some((g) => g.t === 'disc' || g.t === 'hold')) return null;
+  if (f > 1 || legs.slice(1, k).some((g) => g.t === 'disc' || flown(g))) return null;
   const P = placesOf(ctx.f, legs);
   let d = distance(ctx.ac, P[1]);
   for (let i = 2; i <= k; i += 1) d += distance(P[i - 1], P[i]);
@@ -514,6 +545,10 @@ function sequence(st, ctx) {
   if (legs[1] && legs[1].df) {
     const ll = latLonIn(ctx.f, ctx.ac);
     n = { ...n, act: { ...n.act, legs: [{ t: 'dir', id: '(DIR)', lat: ll.lat, lon: ll.lon }, ...legs.slice(1)] } };
+  } else if (legs[1] && legs[1].t === 'intc' && legs[0].t === 'alt') {
+    // A heading flown from a leg to an altitude starts where the altitude was reached.
+    const ll = latLonIn(ctx.f, ctx.ac);
+    n = { ...n, act: { ...n.act, legs: [{ t: 'dir', id: legs[0].id, lat: ll.lat, lon: ll.lon }, ...legs.slice(1)] } };
   }
   return n;
 }
@@ -539,8 +574,8 @@ export function fmsStep(st, ctx, dt) {
   const P = placesOf(ctx.f, legs);
   const to = legs[1];
   const inhibited = n.seq === 'INHIBIT' || toDisc;
-  if (to.t === 'hold') {
-    if (!n.hold) n = enterHold(n, ctx, P);
+  if (flown(to)) {
+    if (!n.hold) n = to.t === 'pt' ? { ...n, hold: { kind: 'pt', path: turnOf(ctx.f, to, ctx.gs), lapAt: 0, i: 0, prog: 0, last: null } } : enterHold(n, ctx, P);
     const h = n.hold;
     const e = h.path[h.i];
     let done = false;
@@ -550,8 +585,10 @@ export function fmsStep(st, ctx, dt) {
       if (h.last != null) prog += angleDiff(now, h.last) * e.dir;
       done = prog >= e.sweep - 1;
       n = { ...n, hold: { ...h, prog, last: now } };
-    } else done = alongTo(ctx.ac, e.b, bearing(e.a, e.b)) <= 0.03;
+    } else done = alongTo(ctx.ac, e.b, bearing(e.a, e.b)) <= (e.lead || 0.03);
     if (done) {
+      // The procedure turn done, the course inbound is the next leg.
+      if (to.t === 'pt' && h.i + 1 >= h.path.length) return sequence(n, ctx);
       // Over the fix inbound with the exit armed, the hold is left for the next leg.
       if (e.inbound && n.exitHold) return sequenceOutOfHold(n);
       const next = h.i + 1 >= h.path.length ? h.lapAt : h.i + 1;
@@ -630,7 +667,7 @@ export function fmsKey(st0, key, ctx) {
     if (!st.mod) return st;
     const act = finalize(st.mod, ctx);
     const sameTo = st.act.legs[1] && act.legs[1] && st.act.legs[1] === act.legs[1];
-    return unpost({ ...st, act, mod: null, hold: sameTo ? st.hold : null, exitHold: sameTo ? st.exitHold : false, ga: false, holdPrompt: false }, 'EXEC FPLN MOD');
+    return unpost({ ...st, act, mod: null, hold: sameTo ? st.hold : null, exitHold: sameTo && !st.exitCancel ? st.exitHold : false, exitCancel: false, ga: false, holdPrompt: false }, 'EXEC FPLN MOD');
   }
   if (key === 'MSG') {
     if (st.page.id === 'MSG') return { ...st, page: st.back || { id: 'LEGS', n: 1, which: 'act' }, back: null };
@@ -678,7 +715,7 @@ const restriction = (g) => {
 };
 const holdsOf = (plan) => plan.legs.map((g, i) => ({ g, i })).filter((x) => x.g.t === 'hold');
 const titleOf = (st, name, which = 'act') => (which === 'sec' ? [[`SEC ${name}${name === 'FPLN' && st.sec.name ? ` ${st.sec.name}` : ''}`, 'c']] : st.mod ? [['MOD ', 'w'], [name, 'c']] : [['ACT ', 'c'], [name, 'c']]);
-const cancelMod = (st) => unpost({ ...st, mod: null, holdPrompt: false }, 'EXEC FPLN MOD');
+const cancelMod = (st) => unpost({ ...st, mod: null, holdPrompt: false, exitCancel: false }, 'EXEC FPLN MOD');
 
 // The FPLN page's rows under VIA and TO: a run of legs flown by one procedure or airway is a row.
 function routeRows(plan) {
@@ -687,7 +724,7 @@ function routeRows(plan) {
   plan.legs.forEach((g, i) => {
     if (i === 0) return;
     if (g.t === 'disc') { afterDisc = true; if (i === 1) rows.push({ via: '-----', to: BOXES, active: true }); return; }
-    if (g.t === 'hold' || g.t === 'alt') return;
+    if (g.t === 'hold' || g.t === 'alt' || g.t === 'pt' || g.t === 'intc') return;
     const last = rows[rows.length - 1];
     if (!afterDisc && last && g.via && g.via !== 'DIRECT' && last.via === g.via) last.to = g.id;
     else rows.push({ via: afterDisc ? '' : g.via || 'DIRECT', to: g.id, disc: afterDisc, active: i === 1, i });
@@ -922,14 +959,15 @@ function legLines(st, ctx, which) {
     if (i === 0) return { i, l: cy(g.id) };
     if (g.t === 'disc') return { i, L: [[' THEN', to ? 'g' : 'c']], l: [[BOXES, to ? 'g' : 'w'], [' - DISCONTINUITY -', 'w']] };
     if (g.t === 'hold') return { i, L: [['  HOLD AT', to ? 'g' : 'c']], l: [[g.id, col]], r: mg(restriction(g)) };
+    if (g.t === 'pt') return { i, L: [['  P-TURN', col]], C: mg(g.alt ? `${st.vnav.angle.toFixed(1)}${DEG}` : ''), l: [[g.id, col]], r: mg(restriction(g)) };
     const a = prevPlace(plan.legs, P, i);
     let crs = a && P[i] ? bearing(a, P[i]) : null;
     let d = a && P[i] ? distance(a, P[i]) : null;
-    if (g.t === 'alt') crs = g.crs;
+    if (g.t === 'alt' || g.t === 'intc') crs = g.crs;
     // The active leg is read from the aircraft (NATOPS, Legs page).
-    if (to && live && P[1] && g.t !== 'alt' && !ctx.onGround) { d = distance(ctx.ac, P[1]); crs = bearing(ctx.ac, P[1]); }
+    if (to && live && P[1] && g.t !== 'alt' && !ctx.onGround) { d = distance(ctx.ac, P[1]); if (g.t !== 'intc') crs = bearing(ctx.ac, P[1]); }
     if (to && plan.legs[0].t === 'dir' && plan.legs[0].pending && P[1]) { d = distance(ctx.ac, P[1]); crs = bearing(ctx.ac, P[1]); }
-    const lead = g.df && !to ? ' (DIR)' : crs == null ? '' : ` ${pad3(crs)}${DEG}`;
+    const lead = g.df && !to ? ' (DIR)' : crs == null ? '' : ` ${pad3(crs)}${DEG}${g.t === 'intc' ? 'H' : ''}`;
     const label = [[`${lead} ${d == null ? '' : nm(d).padStart(7)}`, to ? 'g' : 'w']];
     const ang = g.alt && g.seg !== 'missed' && g.t !== 'alt' ? `${(g.ang || st.vnav.angle).toFixed(1)}${DEG}` : '';
     return { i, L: label, C: g.missedStart ? undefined : mg(ang), R: g.missedStart ? 'MISSED APPR' : undefined, l: [[g.id, col]], r: mg(restriction(g)) };
@@ -950,7 +988,8 @@ PAGES.LEGS = {
     let left = which === 'sec' ? '<SEC FPLN' : ctx.onGround ? '<RWY UPDATE' : '';
     if (which === 'act' && !st.mod && plan.legs.some((g, i) => i >= 1 && i <= 2 && g.t === 'hold')) left = st.exitHold ? '<CANCEL EXIT' : '<EXIT HOLD';
     if (which === 'act' && st.mod) left = '<CANCEL MOD';
-    let tail = { L: which === 'act' && !st.mod && st.exitHold ? `${DASH.slice(0, 7)} EXIT SEL ${DASH.slice(0, 7)}` : DASH, l: left, r: 'LEG WIND>' };
+    const exitNote = which !== 'act' ? null : st.mod && st.exitCancel ? 'EXIT CANCLD' : !st.mod && st.exitHold ? 'EXIT SEL' : null;
+    let tail = { L: exitNote ? `${'-'.repeat(Math.floor((COLS - exitNote.length - 2) / 2))} ${exitNote} `.padEnd(COLS, '-') : DASH, l: left, r: 'LEG WIND>' };
     if (st.holdPrompt) tail = { L: [['-------- HOLD AT -------', 'c']], l: BOXES, r: 'LEG WIND>' };
     else if (which === 'act' && st.mod && st.mod.direct) {
       const v = st.mod.intc != null ? st.mod.intc : st.mod.intcDefault;
@@ -983,7 +1022,8 @@ PAGES.LEGS = {
       }
       if (which === 'sec') return go(st, 'FPLN', { which: 'sec' });
       if (st.mod) return cancelMod(st);
-      if (plan.legs.some((g, i) => i >= 1 && i <= 2 && g.t === 'hold')) return { ...st, exitHold: !st.exitHold };
+      // The exit is chosen at once; taking it back is a modification to execute (the trainer).
+      if (plan.legs.some((g, i) => i >= 1 && i <= 2 && g.t === 'hold')) return st.exitHold ? { ...st, mod: st.act, exitCancel: true, keyT: ctx.ac.t } : { ...st, exitHold: true };
       return st;
     }
     const i = (st.page.n - 1) * 5 + (n - 1);
@@ -1016,7 +1056,7 @@ PAGES.DIR = {
   view: (st, ctx) => {
     const plan = cur(st);
     const P = placesOf(ctx.f, plan.legs);
-    const list = plan.legs.map((g, i) => ({ g, i })).filter((x) => x.i >= 1 && x.g.t !== 'disc' && x.g.t !== 'hold' && x.g.t !== 'alt');
+    const list = plan.legs.map((g, i) => ({ g, i })).filter((x) => x.i >= 1 && x.g.t !== 'disc' && x.g.t !== 'hold' && x.g.t !== 'alt' && x.g.t !== 'pt' && x.g.t !== 'intc');
     const from = (st.page.n - 1) * 4;
     const body = [{ l: '<-----', r: '' }];
     [0, 1, 2, 3].forEach((k) => {
@@ -1039,7 +1079,7 @@ PAGES.DIR = {
       if (!r) return bad(st, 'NOT IN DATA BASE');
       return go(used({ ...st, mod: directTo(plan, r, ctx) }), 'LEGS', { which: 'act' });
     }
-    const list = plan.legs.filter((g, i) => i >= 1 && g.t !== 'disc' && g.t !== 'hold' && g.t !== 'alt');
+    const list = plan.legs.filter((g, i) => i >= 1 && g.t !== 'disc' && g.t !== 'hold' && g.t !== 'alt' && g.t !== 'pt' && g.t !== 'intc');
     const g = list[(st.page.n - 1) * 4 + (n - 2)];
     return g ? go({ ...st, mod: directTo(plan, g, ctx) }, 'LEGS', { which: 'act' }) : st;
   },
@@ -1866,6 +1906,11 @@ export function fmsRoute(st, ctx) {
       if (g.t !== 'dir' && g.t !== 'hold' && !(mod && points.some((p) => p.id === g.id && same(p.at, P[i])))) points.push({ id: g.id, at: P[i], to: i === 1 && !mod, kind: g.t, alt: g.alt });
       const a = prevPlace(plan.legs, P, i);
       if (a && g.t !== 'hold' && !(mod && lines.some((l) => l.pts.length === 2 && same(l.pts[0], a) && same(l.pts[1], P[i])))) lines.push({ pts: [a, P[i]], kind: i === 1 ? 'active' : g.seg === 'missed' && !st.ga ? 'missed' : 'leg', mod });
+      // A procedure turn: its barb and loop beside the line out to the intercept.
+      if (g.t === 'pt') {
+        const path = (st.hold && st.hold.kind === 'pt' && i === 1 && !mod ? st.hold.path : turnOf(ctx.f, g, ctx.gs)).slice(1);
+        lines.push({ pts: path.flatMap((e) => (e.k === 'arc' ? arcPts(e) : [e.a, e.b])), kind: i === 1 ? 'active' : 'leg', mod });
+      }
       if (g.t === 'hold' && !(mod && st.act.legs.some((x) => x.t === 'hold' && x.id === g.id))) {
         const gs = Math.max(ctx.gs || 0, 120);
         const r = gs / 3600 / (3 * RAD);
@@ -1889,7 +1934,19 @@ export function fmsRoute(st, ctx) {
   // distance its circle.
   const fixes = (st.fixes || []).map((_, i) => fmsFix(st, ctx, i + 1)).filter((x) => x && x.by && (x.hit || x.by.kind === 'dis'))
     .map((x) => ({ ref: x.ref, at: x.hit ? x.hit.at : null, radius: x.by.kind === 'dis' ? x.by.v : null }));
-  return { lines, points, sec, fixes };
+  // The top of descent, on the path ahead (the trainer: a magenta circle named TOD).
+  let tod = null;
+  const v = fmsVnav(st, ctx);
+  if (v && v.tod != null && v.tod > 0 && !ctx.onGround) {
+    const P = placesOf(ctx.f, st.act.legs);
+    let from = ctx.ac; let left = v.tod;
+    for (let i = 1; i < P.length && P[i] && !tod; i += 1) {
+      const d = distance(from, P[i]);
+      if (left <= d) tod = along(from, bearing(from, P[i]), left);
+      left -= d; from = P[i];
+    }
+  }
+  return { lines, points, sec, fixes, tod, alts: !!st.display.altitude };
 }
 
 // ---- Loading a plan whole (the page's ready-made starts).
