@@ -7,10 +7,10 @@ import { navChoices, parseNav, parseTacan, tacanChoices } from './radios';
 // The pseudo-DCP and the RTU on the navigation pages.
 //
 // `Dcp`, a column beside the PFD, keeps only what sets the PFD's navigation (NATOPS
-// §20.3.1.1.1, Fig. 20.3-1), in the figure's order: REFS, the MENU ADV knob (+ and −, held to
-// run on) round its PUSH MENU SET, NAV/BRG, RADAR, then the RANGE knob. There is no BARO knob,
-// GCS button or TILT knob. SLEW at its top is the site's, not the aircraft's (`slew` false
-// leaves it off).
+// §20.3.1.1.1, Fig. 20.3-1), in the figure's order and spread down the panel as it spreads
+// them: the BARO knob round its PUSH STD, REFS, the MENU ADV knob (+ and −, held to run on) round
+// its PUSH MENU SET, NAV/BRG, RADAR, then the RANGE knob. There is no GCS button or TILT knob.
+// SLEW at its top is the site's, not the aircraft's (`slew` false leaves it off).
 //
 // `Rtu` is laid out as the RTU's page (§20.3.7.1.6, Figs. 20.3-58 and 20.3-59) in the page's own
 // controls, one line a radio: NAV, the active frequency, the swap, the preset in its box, and the
@@ -124,6 +124,12 @@ export function Dcp({ av, dispatch, s, playing, onPause, onSlew, slew = true }) 
   return (
     <div className="bi-dcp" role="group" aria-label="Display control panel">
       {slew && <Slew s={s} playing={playing} onPause={onPause} onSlew={onSlew} />}
+      <div className="bi-dcp-knob" role="group" aria-label="BARO knob">
+        <span className="bi-dcp-cap">BARO</span>
+        <Turn label="BARO up" onTurn={() => dispatch({ type: 'baro', by: 1 })}>+</Turn>
+        <button type="button" className="bi-dcp-btn bi-dcp-push" title="Standard pressure, 29.92" onClick={() => dispatch({ type: 'baro', std: true })}>PUSH<br />STD</button>
+        <Turn label="BARO down" onTurn={() => dispatch({ type: 'baro', by: -1 })}>−</Turn>
+      </div>
       <button type="button" className="bi-dcp-btn" aria-pressed={av.menu === 'refs'} onClick={() => dispatch({ type: 'menu', menu: 'refs' })}>REFS</button>
       <div className="bi-dcp-knob" role="group" aria-label="MENU ADV knob">
         <span className="bi-dcp-cap">MENU ADV</span>

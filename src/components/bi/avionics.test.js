@@ -198,3 +198,14 @@ describe('the RADAR menu', () => {
     expect(radar(st).test).toBe(false);
   });
 });
+
+// NATOPS §20.3.1.1.1 items 3 and 4.
+describe('the BARO knob', () => {
+  it('sets the altimeter a hundredth a click and PUSH STD puts back 29.92', () => {
+    let st = run(avInit(), { type: 'baro', by: 1 }, { type: 'baro', by: 1 }, { type: 'baro', by: 1 });
+    expect(avRead(st, at, 0, 0).pfd.baro).toBe(29.95);
+    st = run(st, ...Array(10).fill({ type: 'baro', by: -1 }));
+    expect(avRead(st, at, 0, 0).pfd.baro).toBe(29.85);
+    expect(run(st, { type: 'baro', std: true }).baro).toBe(29.92);
+  });
+});

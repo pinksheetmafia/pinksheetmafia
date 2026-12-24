@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CardHints, HINT_COLOR } from '../inav/Hsi';
 import { fmt3, norm360 } from '../inav/inavModel';
 import { VMO, issOf } from './biModel';
+import { baroFeet } from './avionics';
 
 // The T-44C PFD: the layout is NATOPS Figures 20.3-2 to 20.3-7, the colours the cockpit poster's,
 // the HSI in its 360 degree format. Decluttered only as far as the aircraft's can be: no flight
@@ -255,7 +256,7 @@ const feet = (f) => (
 // The altitude tape (NATOPS Figure 20.3-5): a mark and a number every 100 feet and nothing between,
 // the readout's last two digits on a drum, the preselect bug right of the numbers. At the minimums
 // (`alert`) the bug and the preselect readout over the tape turn yellow and blink.
-function Altitude({ alt, bug, alert, vnavAlt }) {
+function Altitude({ alt, bug, alert, vnavAlt, baro = 29.92 }) {
   const bugColor = alert ? YELLOW : CYAN;
   const blink = alert ? 'bi-pfd-flash' : undefined;
   const PXF = 0.58;
@@ -295,7 +296,7 @@ function Altitude({ alt, bug, alert, vnavAlt }) {
       <text x={522} y={CY - 145} textAnchor="end" fill={bugColor} className={blink}>{feet(bug)}</text>
       {/* The FMS's next altitude, magenta, over the preselect (the avionics trainer's PFD). */}
       {vnavAlt != null && <text x={590} y={CY - 168} className="bi-pfd-m" textAnchor="end" fill={MAGENTA}>{vnavAlt}</text>}
-      <text x={533} y={366} className="bi-pfd-m" textAnchor="end" fill={CYAN}>29.92IN</text>
+      <text x={533} y={366} className="bi-pfd-m" textAnchor="end" fill={CYAN}>{`${baro.toFixed(2)}IN`}</text>
     </g>
   );
 }
@@ -768,7 +769,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
       {fgs && <ModeBand fgs={fgs} />}
       <Adi nose={s.nose} bank={s.bank} fd={fgs && fgs.bars} />
       <Airspeed ias={s.ias} accel={s.accel} bug={iasBug} iss={wow ? -1000 : issOf(s)} vspeeds={av ? av.vspeeds : null} />
-      <Altitude alt={s.alt} bug={altBug} alert={!!min} vnavAlt={vnavAlt} />
+      <Altitude alt={s.alt + (av && av.baro ? baroFeet(av.baro) : 0)} bug={altBug} alert={!!min} vnavAlt={vnavAlt} baro={av && av.baro ? av.baro : undefined} />
       <Vsi vs={s.vsi} path={nav && nav.vfpm != null ? nav.vfpm : null} />
       {nav && vdev !== undefined && <Glideslope gs={vdev} fms={fmsNav} />}
       {fmsNav && !nav.invalid && nav.dots != null && <LateralDev dots={nav.dots} />}

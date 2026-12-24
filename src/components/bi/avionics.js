@@ -10,7 +10,8 @@
 // no menu up MENU ADV scrolls the PRESET NAV source and MENU SET makes it active, as L2 does),
 // §20.3.7.1.6 (RTU), §20.3.8 (TACAN); §20.3.1.1.1 items 7 to 9 and §20.6.2.2 (the RADAR menu, GCS,
 // tilt). Left out: the terrain menu and the BARO knob. There is no weather, so the radar's modes
-// are selected and annunciated and only TEST draws (its pattern).
+// are selected and annunciated and only TEST draws (its pattern). The BARO knob sets the altimeter
+// setting and PUSH STD puts it back to 29.92 (items 3 and 4).
 
 import { useEffect, useReducer } from 'react';
 import { CRP_CTX } from './approachModel';
@@ -42,6 +43,12 @@ export const REFS = [
   { id: 'VREF', key: 'R3', step: 1, first: 110, on: true, label: 'VREF' },
 ];
 const refByKey = (key) => REFS.find((r) => r.key === key);
+
+export const STD_BARO = 29.92;
+// A hundredth a click; the limits are ESTIMATE.
+const BARO_RANGE = [28, 31];
+// What the altimeter adds to the altitude at the setting `baro`, feet.
+export const baroFeet = (baro) => Math.round((baro - STD_BARO) * 1000);
 
 // The RADAR menu (§20.3.1.1.1 item 7): the modes down the left with STAB under them, GAIN, SEC
 // SCAN and TARGET down the right. MENU ADV's order is down the left, then down the right.
@@ -84,6 +91,9 @@ export const avInit = (o = {}) => {
     edit: null,
     format: 'rose',
     range: 10,
+    // The altimeter setting, inches. The air is always standard, so the altimeter reads true at
+    // 29.92 and about 10 feet more for each hundredth above it.
+    baro: STD_BARO,
     tfc: true, // TFC on (cyan), as on the poster; R3 toggles it. There is no traffic.
     // RDR on R2: the radar's overlay and its mode line, on the arc and the map. On the ground the
     // radar powers up in standby (§20.6.2.2.1); the tilt is the cockpit poster's T+1.0.
@@ -223,6 +233,12 @@ export function avReduce(st, a) {
       if (a.op === 'turbOut') return r.mode === 'TURB' ? { ...st, radar: { ...r, mode: 'WX+T' } } : st;
       return st;
     }
+    // The DCP's BARO knob and its PUSH STD.
+    case 'baro': {
+      if (a.std) return { ...st, baro: STD_BARO };
+      const v = Math.round((st.baro + (a.by > 0 ? 0.01 : -0.01)) * 100) / 100;
+      return { ...st, baro: Math.max(BARO_RANGE[0], Math.min(BARO_RANGE[1], v)) };
+    }
     // The DCP's RANGE knob: the map's range.
     case 'range': {
       const i = RANGES.indexOf(st.range) + (a.by > 0 ? 1 : -1);
@@ -277,7 +293,7 @@ export function avRead(st, s, crs, t, turn = 0, ground = 0, ctx = CRP_CTX, fms =
   const { RA, BARO } = st.refs;
   let minimum = null;
   if (RA.on) minimum = { v: RA.v, kind: 'RA', reached: agl <= RA.v };
-  else if (BARO.on) minimum = { v: BARO.v, kind: 'BARO', reached: s.alt <= BARO.v };
+  else if (BARO.on) minimum = { v: BARO.v, kind: 'BARO', reached: s.alt + baroFeet(st.baro) <= BARO.v };
   const flat = navCursor(st)[st.cursor];
   const lists = Object.fromEntries(Object.keys(NAV_LISTS).map((list) => [list, NAV_LISTS[list].items.map((id) => ({
     id,
@@ -299,6 +315,7 @@ export function avRead(st, s, crs, t, turn = 0, ground = 0, ctx = CRP_CTX, fms =
       range: st.range,
       fms: !!st.fms,
       tfc: st.tfc,
+      baro: st.baro,
       // The radar's line under RDR: the mode (GCS with it in the weather modes, item 8) and the
       // tilt, an A before it under auto tilt (item 9); and the RADAR menu's lines.
       radar: {
