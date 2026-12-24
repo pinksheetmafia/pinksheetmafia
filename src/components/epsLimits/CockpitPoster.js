@@ -245,6 +245,12 @@ export function PosterRegion({ region, view, className = '', style }) {
     if (liveApi.current && wordingsOf(spot).some((w) => /elapsed time clock/i.test(w))) liveApi.current.et(d.id);
     setOpen(d.id);
   };
+  // A control of an enlarged display that is also one of the poster's targets (the flight
+  // guidance panel's ALT knob) answers for it.
+  const pressId = (id) => {
+    const spot = (region.spots || []).find((sp) => sp.id === id);
+    if (spot) view.press(spot);
+  };
   return (
     <div
       className={`epl-band-frame${view.showBoxes ? ' epl-band-frame--boxes' : ''}${className ? ` ${className}` : ''}`}
@@ -253,7 +259,7 @@ export function PosterRegion({ region, view, className = '', style }) {
       <img src={region.src} alt={region.alt} />
       {live && (
         <Suspense fallback={null}>
-          <LiveDisplays region={region} engine={view.engine} open={open} onOpen={setOpen} onClose={close} apiRef={liveApi} />
+          <LiveDisplays region={region} engine={view.engine} open={open} onOpen={setOpen} onClose={close} apiRef={liveApi} onSpot={pressId} />
         </Suspense>
       )}
       {!edit && view.engine && <EngineLayer engine={view.engine} region={region} alias={view.alias} view={view} />}

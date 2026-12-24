@@ -64,7 +64,7 @@ function LivePfd({ side, store, st, engine, open }) {
   );
 }
 
-export default function LiveDisplays({ region, engine, open, onOpen, onClose, apiRef }) {
+export default function LiveDisplays({ region, engine, open, onOpen, onClose, apiRef, onSpot }) {
   const [store] = useState(sharedAvionics);
   const st = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const e = engine || NO_ENGINE;
@@ -85,6 +85,19 @@ export default function LiveDisplays({ region, engine, open, onOpen, onClose, ap
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [open, onClose]);
+
+  // Setting the altitude is a press of the ALT knob too: the first turn each time the panel is
+  // brought up answers the poster's ALT knob target (the display's `altSpot`), as a click on the
+  // painted knob does.
+  const answered = useRef(false);
+  useEffect(() => { answered.current = false; }, [open]);
+  const turn = (d, name, by) => {
+    store.turn(name, by);
+    if (name === 'alt' && d.altSpot && onSpot && !answered.current) {
+      answered.current = true;
+      onSpot(d.altSpot);
+    }
+  };
 
   // The DCP is laid out in its own pixels; the panel's picture sets its scale.
   const probe = useRef(null);
@@ -126,7 +139,7 @@ export default function LiveDisplays({ region, engine, open, onOpen, onClose, ap
               {d.kind === 'pfd' && <LivePfd side={d.id} store={store} st={st} engine={engine} open={isOpen} />}
               {d.kind === 'cdu' && <Cdu view={fmsRead(st.fms, deckCtx(st))} onKey={isOpen ? store.key : () => {}} />}
               {/* The flight guidance panel is the poster's until it is enlarged. */}
-              {d.kind === 'fgp' && isOpen && <Fgp st={st.fgs} onPress={(id, by) => store.fgs(id, by)} onHdgSync={() => store.fgs('SYNC')} knobs={{ values: st, onTurn: (name, by) => store.turn(name, by) }} />}
+              {d.kind === 'fgp' && isOpen && <Fgp st={st.fgs} onPress={(id, by) => store.fgs(id, by)} onHdgSync={() => store.fgs('SYNC')} knobs={{ values: st, onTurn: (name, by) => turn(d, name, by) }} />}
               {out && <span className="epl-live-dark" aria-hidden="true" />}
               {!isOpen && (
                 <button type="button" className="epl-live-grow" aria-label={`Enlarge ${NAMES[d.id]}`} title={`Enlarge ${NAMES[d.id]}`} onClick={() => onOpen(d.id)} />
