@@ -743,7 +743,8 @@ const BEFORE_TAKEOFF = {
     }),
     item('bt6', 'Anti-Ice/Deice/Radar', 'CHECKED AS REQUIRED', 'PF, PM', {
       watch: ['PFD Display', 'DCP Radar', 'Menu Advance Knob'],
-      // The radar test run on the live PFDs, as listed below, and the radar back in standby.
+      // The radar test run on the pilot's live PFD, as listed below, until its second pattern
+      // starts to sweep.
       live: { pieces: ['Radar test'], keepControl: true },
       shows: ['Generator Load'],
       action: [
@@ -1155,7 +1156,6 @@ const APPROACH = {
       replies: [say('SET', 'PF'), ip('SET', 'PM')],
     }),
     abbrev('ap6', 'PFDs/FGP/ESIS', 'SET', 'PF, PM', {
-      live: { pieces: ['FGP set'] },
       action: [
         'a. Set PFD display as follows: PF and PM set primary nav source, preset nav source, #1 and #2 bearing pointers as required for the approach.',
         'b. Set FGP as follows: PF sets Course in the left CDI and directs the PM to set HDG, ALT, and Speed as required by the type of approach or to enhance situational awareness.',

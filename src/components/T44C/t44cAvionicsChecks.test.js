@@ -12,7 +12,7 @@ const lack = (name, store) => { const r = LIVE_CHECKS[name](store.getSnapshot())
 describe('the steps the live displays answer', () => {
   it('names only checks or the step\'s own clicks, and leaves the clicked version as it was', () => {
     const rows = T44C_HOLLYWOOD.flatMap((e) => e.rows).filter((r) => r.live);
-    expect(rows.map((r) => r.id).sort()).toEqual(['ap6', 'ap8', 'bt1', 'bt12', 'bt13', 'bt6']);
+    expect(rows.map((r) => r.id).sort()).toEqual(['ap8', 'bt1', 'bt12', 'bt13', 'bt6']);
     rows.forEach((r) => {
       expect(r.live.pieces.some((p) => LIVE_CHECKS[p])).toBe(true);
       const [live] = withLive([r]);
@@ -37,7 +37,7 @@ describe('the steps the live displays answer', () => {
     expect(met('Flight directors off', store)).toBe(true);
   });
 
-  it('the radar test, on the pilot\'s PFD alone: the arc with RDR selected, TEST watched through, then standby', () => {
+  it('the radar test, on the pilot\'s PFD alone: the arc with RDR selected, TEST until its second pattern starts to sweep', () => {
     const store = createAvionicsStore();
     const off = store.subscribe(() => {});
     expect(lack('Radar test', store)).toBe('PFD Display');
@@ -50,11 +50,9 @@ describe('the steps the live displays answer', () => {
     store.av('pilot', { type: 'key', id: 'L3' });
     store.av('pilot', { type: 'key', id: 'L1' });
     expect(lack('Radar test', store)).toBe('PFD Display');
-    jest.advanceTimersByTime((RADAR_TEST_SECONDS + 1) * 1000);
-    expect(lack('Radar test', store)).toBe('Menu Advance Knob');
-    store.av('pilot', { type: 'adv', by: 1 });
-    store.av('pilot', { type: 'set' });
-    expect(store.getSnapshot().av.pilot.radar.mode).toBe('STBY');
+    jest.advanceTimersByTime(RADAR_TEST_SECONDS * 1000 - 100);
+    expect(met('Radar test', store)).toBe(false);
+    jest.advanceTimersByTime(100);
     expect(met('Radar test', store)).toBe(true);
     // A new step starts the memory again.
     store.clearMarks();

@@ -9,8 +9,10 @@
 // only reads the checks' names does not carry the FMS's data base).
 const AREA_WPT = /^(CRP\d\d|CHET\d|[NS]FOX\d)$/;
 
-// Both test patterns, six lines then five, are one pass of the test (bi/Pfd.js RadarTest).
-export const RADAR_TEST_SECONDS = 12;
+// The test's second pattern starts to sweep this long after the test begins: the first scan's
+// six seconds and the two the screen is blank before a sweep (bi/Pfd.js RadarTest, style.css
+// `bi-rdr-sweep`).
+export const RADAR_TEST_SECONDS = 8;
 
 // Before Takeoff 6's radar test as the FTI lists it, up to the test running: the poster's target
 // for what is not yet so. Only the pilot's PFD is insisted on.
@@ -46,10 +48,8 @@ export const LIVE_CHECKS = {
   'Autopilot engaged': (st) => (st.fgs.ap ? null : ring('Autopilot/Yaw Damp')),
   'Disconnect bar down': (st) => (st.fgs.disc && !st.fgs.ap ? null : ring('AP Disconnect Bar')),
   'Flight directors off': (st) => (st.fgs.fd ? ring('FD Button') : null),
-  'Radar test': (st) => {
-    if (!st.marks.radar) return ring(radarSetUp(st) || 'PFD Display');
-    return st.av.pilot.radar.mode === 'STBY' ? null : ring('Menu Advance Knob');
-  },
+  // Done the moment the second pattern starts to sweep.
+  'Radar test': (st) => (st.marks.radar ? null : ring(radarSetUp(st) || 'PFD Display')),
   // BARO MIN is on as the aircraft is found, so the step asks that REFS was worked.
   'Minimums set': (st) => (st.marks.refs && st.av.pilot.refs.BARO.on ? null : ring('Minimums')),
   'FGP set': (st) => {

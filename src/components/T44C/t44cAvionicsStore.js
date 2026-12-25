@@ -65,6 +65,7 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
   const listeners = new Set();
   let timer = null;
   let turb = null;
+  let test = null;
   const emit = (next) => {
     if (next === st) return;
     st = next;
@@ -83,11 +84,19 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
   const tick = () => {
     const t = st.t + 1;
     const fgs = fgsStep(st.fgs, deckNow({ ...st, t }), deckBugs(st), false, 1);
-    // The radar test watched through: both patterns on both PFDs, set up as the checklist has it.
+    emit(withFms({ ...st, t, fgs }, fmsStep(st.fms, deckCtx({ ...st, t }), 1)));
+  };
+  // The radar test, set up as the checklist has it, is marked the moment its second pattern
+  // starts to sweep; taken out of test before then, it is not.
+  const watchTest = () => {
     const testing = !st.marks.radar && !radarSetUp(st);
-    const testFor = testing ? (st.marks.testFor || 0) + 1 : 0;
-    const marks = testing || st.marks.testFor ? { ...st.marks, testFor, radar: st.marks.radar || testFor >= RADAR_TEST_SECONDS } : st.marks;
-    emit(withFms({ ...st, t, fgs, marks }, fmsStep(st.fms, deckCtx({ ...st, t }), 1)));
+    if (testing && !test) {
+      test = setTimeout(() => {
+        test = null;
+        if (!radarSetUp(st)) emit({ ...st, marks: { ...st.marks, radar: true } });
+      }, RADAR_TEST_SECONDS * 1000);
+    }
+    if (!testing && test) { clearTimeout(test); test = null; }
   };
   // TURB alone goes back to WX+T (NATOPS §20.3.1.1.1 item 7f).
   const watchTurb = () => {
@@ -127,6 +136,7 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
       const refs = side === 'pilot' && mine.refs !== was.refs;
       emit({ ...st, marks: picked || refs ? { ...st.marks, ...(picked ? { sources: true } : {}), ...(refs ? { refs: true } : {}) } : st.marks, av: { [side]: mine, [other]: theirs } });
       watchTurb();
+      watchTest();
     },
     // A button, the pitch wheel or a knob's push on the flight guidance panel (bi/Fgp.js).
     fgs(id, by) {
@@ -161,6 +171,8 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
     // A checklist step opened: what the checks remember starts again (t44cAvionicsChecks.js).
     clearMarks() {
       if (Object.keys(st.marks).length) emit({ ...st, marks: {} });
+      if (test) { clearTimeout(test); test = null; }
+      watchTest();
     },
     // Hint, for a step worked on the FMS: what is missing, as a message on the CDU.
     hintFms(text) {
@@ -178,6 +190,8 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
     dispose() {
       if (timer) clearInterval(timer);
       if (turb) clearTimeout(turb);
+      if (test) clearTimeout(test);
+      test = null;
       timer = null;
       turb = null;
       listeners.clear();
