@@ -9841,6 +9841,12 @@ textarea.incorrect-answer {
   pointer-events: none;
 }
 
+/* Small, a PFD is drawn without its bezel and line select keys: the poster's own show. */
+.epl-live:not(.epl-live--open) .bi-pfd-bezel,
+.epl-live:not(.epl-live--open) .bi-pfd-key {
+  display: none;
+}
+
 /* A display the model has put out: its glass, dark. */
 .epl-live-dark {
   position: absolute;

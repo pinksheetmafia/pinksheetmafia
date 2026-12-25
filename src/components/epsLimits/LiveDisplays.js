@@ -60,6 +60,7 @@ function LivePfd({ side, store, st, engine, open }) {
       route={fmsRoute(st.fms, ctx)}
       places={mapPlaces(FMS_FRAME)}
       wow
+      cross={side === 'copilot'}
     />
   );
 }
