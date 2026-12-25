@@ -1,6 +1,6 @@
 import { CASES, cueOf, drawCase, EMERGENCIES, everyDraw, gradeCall, scriptFor, wordingOf } from './t44cCases';
 
-const PLAIN = { side: 'left', feather: true, secondary: 'none', adjusts: false, past: false, waveoff: false };
+const PLAIN = { side: 'left', feather: true, adjusts: false, past: false, waveoff: false };
 const script = (o) => scriptFor(drawCase({ ...PLAIN, ...o }));
 const spoken = (o) => script(o).filter((l) => l.kind === 'say' || l.kind === 'hear').map((l) => `${l.seat}: ${l.text}`);
 const calls = (o) => script(o).filter((l) => l.kind === 'say').map((l) => l.text);
@@ -20,7 +20,7 @@ const MIDFIELD = [
 
 test('Case 1 flameout, word for word', () => {
   expect(spoken({ caseId: '1', emergency: 'flameout' })).toEqual([
-    'PF: Power max allowable, landing gear up, airspeed 102.', ...THREE,
+    'PF: Power set, landing gear up, airspeed 102.', ...THREE,
     'PF: Did the prop feather?', 'PM: Yes.',
     'PF: Is it a fire or fuel leak?', 'PM: No.',
     'PF: Declare an emergency. Continue the checklist.', ...MIDFIELD,
@@ -130,11 +130,22 @@ test('every draw is cued, and random draws reach every case, emergency and answe
   });
   const got = Array.from({ length: 600 }, () => drawCase());
   expect(new Set(got.map((d) => `${d.caseId}${d.emergency}`)).size).toBe(CASES.length * EMERGENCIES.length);
-  ['none', 'fire', 'leak'].forEach((x) => expect(got.some((d) => d.emergency === 'flameout' && d.secondary === x)).toBe(true));
   expect(got.some((d) => !d.feather)).toBe(true);
+});
+
+test('a flameout is never a fire or a fuel leak', () => {
+  ALL.filter((d) => d.emergency === 'flameout').forEach((d) => {
+    expect(scriptFor(d).some((l) => /^Yes, |firewall|extinguisher|bleed air/.test(l.text))).toBe(false);
+  });
+});
+
+test('power is always called "Power set"', () => {
+  ALL.forEach((d) => scriptFor(d).filter((l) => l.kind === 'say').forEach((l) => (
+    expect(l.accept.join(' ')).not.toMatch(/max|allowable|continuous/i))));
+  expect(calls({ caseId: '4', emergency: 'flameout', waveoff: true })).toContain('Power set.');
 });
 
 test('a right call is printed back in the wording that was said', () => {
   const [line] = script({ caseId: '1', emergency: 'flameout' });
-  expect(wordingOf('power max allowable landing gear up airspeed 110', line)).toBe('Power max allowable, landing gear up, airspeed 110.');
+  expect(wordingOf('power set landing gear up airspeed 110', line)).toBe('Power set, landing gear up, airspeed 110.');
 });

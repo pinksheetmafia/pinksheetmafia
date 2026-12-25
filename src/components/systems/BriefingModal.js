@@ -153,10 +153,12 @@ function BriefingModal({
                 <span style={{ color: C.muted, fontSize: 9, letterSpacing: '0.08em' }}>CAUSE — </span>
                 <span style={{ color: C.text, fontSize: 11, lineHeight: 1.6 }}>{msg.cause}</span>
               </div>
-              <div>
-                <span style={{ color: C.muted, fontSize: 9, letterSpacing: '0.08em' }}>RESPONSE — </span>
-                <span style={{ color: C.text, fontSize: 11, lineHeight: 1.6 }}>{msg.response}</span>
-              </div>
+              {msg.response && (
+                <div>
+                  <span style={{ color: C.muted, fontSize: 9, letterSpacing: '0.08em' }}>RESPONSE — </span>
+                  <span style={{ color: C.text, fontSize: 11, lineHeight: 1.6 }}>{msg.response}</span>
+                </div>
+              )}
             </div>
           );
         })}

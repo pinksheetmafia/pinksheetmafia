@@ -7,10 +7,11 @@ import { CASES, EMERGENCIES, cueOf, drawCase, gradeCall, scriptFor, wordingOf } 
 // way a question is about to go. The call is typed, or filled by clicking its control on the
 // panel, by Reveal or by Skip.
 //
-// The script scrolls in a box of one height, so Reveal under it stays put and a student can
-// click straight through a case. `panels` is the page's own cockpit ({ Main, Left, Right }).
+// The card is built of the EP card's own rows (`.epl-step`, `.epl-note`, `.epl-decision`), the PF's
+// calls numbered. It grows inside a slot of one height and then scrolls, so Reveal under it stays
+// put and a student can click straight through a case. `panels` is the page's own cockpit ({ Main, Left, Right }).
 
-const CUES = [{ id: 'seen', label: 'Indications' }, { id: 'named', label: 'Named' }];
+const CUES = [{ id: 'named', label: 'Named' }, { id: 'seen', label: 'Indications' }];
 const nextSay = (lines, from) => {
   const i = lines.findIndex((l, k) => k >= from && l.kind === 'say');
   return i < 0 ? lines.length : i;
@@ -26,7 +27,7 @@ const fresh = (opts, last) => {
 export default function SSECases({ panels, aliases }) {
   const { Main, Left, Right } = panels;
   const [want, setWant] = useState('');           // the emergency asked for, '' for random
-  const [cue, setCue] = useState('seen');
+  const [cue, setCue] = useState('named');
   const [draw, setDraw] = useState(() => drawCase({ caseId: '1' }));
   const lines = useMemo(() => scriptFor(draw), [draw]);
   const [at, setAt] = useState(() => nextSay(lines, 0));
@@ -34,7 +35,7 @@ export default function SSECases({ panels, aliases }) {
   const [mark, setMark] = useState('');           // the open box's marking
   const [done, setDone] = useState({});           // line id -> { how: 'correct' or 'shown', text }
   const [hint, setHint] = useState(false);
-  const [full, setFull] = useState(() => window.innerWidth >= 750);
+  const [full, setFull] = useState(false);        // the calls are words, so the panel is opt-in
   const inputRef = useRef(null);
   const scriptRef = useRef(null);
   const toBox = useRef(false);                    // put the cursor in the next box
@@ -50,6 +51,12 @@ export default function SSECases({ panels, aliases }) {
     setHint(false);
   }, []);
   const again = (caseId, emergency) => begin(fresh({ caseId, emergency: emergency || undefined }, draw));
+
+  // Everything drawn afresh, an emergency picked from the list included.
+  const random = () => {
+    setWant('');
+    again();
+  };
 
   // The open line is in: show what follows, up to the next call.
   const advance = (how, text = open && open.text) => {
@@ -102,6 +109,7 @@ export default function SSECases({ panels, aliases }) {
   const { place, seen, named } = cueOf(draw);
   const theCase = CASES.find((c) => c.id === draw.caseId);
   const finished = at >= lines.length;
+  const numberOf = (line) => lines.filter((l) => l.kind === 'say').indexOf(line) + 1;
   const firstWords = open ? `${open.text.split(' ').slice(0, 2).join(' ')} …` : '';
 
   return (
@@ -128,7 +136,7 @@ export default function SSECases({ panels, aliases }) {
 
           <div className={`epl-center${full ? '' : ' epl-center--simple'}`}>
             <div className="t44c-case-pick">
-              <button type="button" className="t44c-case-random" onClick={() => again(undefined, want)}
+              <button type="button" className="t44c-case-random" onClick={random}
                 title="A new case, emergency and engine">
                 Random
               </button>
@@ -150,40 +158,38 @@ export default function SSECases({ panels, aliases }) {
               </span>
             </div>
 
-            <div className="epl-card t44c-case-card">
-              <div className="epl-card-title">{theCase.title}</div>
-              <div className="t44c-case-cue">{place} <strong>{cue === 'named' ? named : seen}</strong></div>
-              <div className="t44c-case-script" ref={scriptRef} aria-live="polite">
-                {lines.slice(0, at + (open ? 1 : 0)).map((l) => {
-                  if (l.kind === 'do') return <p key={l.id} className="t44c-case-do">{l.text}</p>;
-                  if (l === open) {
+            <div className="t44c-case-slot">
+              <div className="epl-card t44c-case-card">
+                <div className="epl-card-title">{theCase.title}</div>
+                <div className="epl-decision">{place} <strong>{cue === 'named' ? named : seen}</strong></div>
+                <div className="t44c-case-script" ref={scriptRef} aria-live="polite">
+                  {lines.slice(0, at + (open ? 1 : 0)).map((l) => {
+                    if (l.kind === 'do') return <div key={l.id} className="epl-note">{l.text}</div>;
+                    const how = (done[l.id] || {}).how;
                     return (
-                      <div key={l.id} className="t44c-case-line t44c-case-line--me">
-                        <span className="t44c-case-who">PF</span>
-                        <input ref={inputRef} type="text" aria-label="Your call" autoComplete="off"
-                          className={`epl-input${mark ? ` ${mark}-answer` : ''}`}
-                          placeholder="Your call" value={typed}
-                          onChange={(e) => { setTyped(e.target.value); setMark(''); }}
-                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } }} />
+                      <div key={l.id} className={`epl-step${l.kind === 'say' ? '' : ' t44c-case-reply'}`}>
+                        <span className="epl-num">{l.kind === 'say' ? `${numberOf(l)}.` : ''}</span>
+                        {l === open ? (
+                          <input ref={inputRef} type="text" aria-label="Your call" autoComplete="off"
+                            className={`epl-input${mark ? ` ${mark}-answer` : ''}`} value={typed}
+                            onChange={(e) => { setTyped(e.target.value); setMark(''); }}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } }} />
+                        ) : (
+                          <span className={`epl-read${how === 'correct' ? ' correct-answer' : how ? ' epl-read--done' : ''}`}>
+                            &ldquo;{(done[l.id] || l).text}&rdquo;{l.kind === 'may' && <em> (recommended, not required)</em>}
+                          </span>
+                        )}
+                        <span className="epl-who">{l.seat}</span>
                       </div>
                     );
-                  }
-                  const mine = l.seat === 'PF';
-                  return (
-                    <div key={l.id} className={`t44c-case-line${mine ? ' t44c-case-line--me' : ''}`}>
-                      <span className="t44c-case-who">{l.seat}</span>
-                      <span className={`epl-read${(done[l.id] || {}).how === 'correct' ? ' correct-answer' : ''}`}>
-                        &ldquo;{(done[l.id] || l).text}&rdquo;{l.kind === 'may' && <em> (recommended, not required)</em>}
-                      </span>
-                    </div>
-                  );
-                })}
-                {hint && open && <p className="t44c-case-do">Starts with: &ldquo;{firstWords}&rdquo;</p>}
-                {finished && <p className="t44c-case-end">End of the case.</p>}
+                  })}
+                  {hint && open && <div className="epl-note">Starts with: &ldquo;{firstWords}&rdquo;</div>}
+                  {finished && <div className="epl-done">End of the case.</div>}
+                </div>
               </div>
             </div>
 
-            <button type="button" className="t44c-case-reveal" onClick={finished ? () => again(undefined, want) : reveal}>
+            <button type="button" className="t44c-case-reveal" onClick={finished ? random : reveal}>
               {finished ? 'Next random case' : 'Reveal'}
             </button>
             <div className="button-row epl-controls" style={{ justifyContent: 'center', marginTop: 0 }}>
@@ -204,8 +210,6 @@ export default function SSECases({ panels, aliases }) {
           )}
         </div>
       </div>
-
-      <p className="epl-footnote">You are the PF, in the left seat. Type what you say and press Enter, or press Reveal.</p>
     </div>
   );
 }

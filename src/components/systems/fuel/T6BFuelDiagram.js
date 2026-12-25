@@ -586,9 +586,8 @@ const LABELS_LOWER = (
 // ── Main component ───────────────────────────────────────────────────────────
 // Opened from the engine diagram, `engine` is the engine's live state: the start sequence
 // is the engine's starter (so the boost pump runs through the start), fuel reaches the
-// engine only once the start sequence opens it, and the draw follows torque. `fullPage`
-// goes to the shell.
-const ENGINE_PPH = tq => Math.round(200 + 3 * tq);   // ESTIMATE: 200 PPH at idle, 500 at 100%
+// engine only once the start sequence opens it, and the draw is the engine's fuel flow.
+// `fullPage` goes to the shell.
 
 function T6BFuelDiagram({ engine, fullPage } = {}) {
   const [starter,    setStarter]    = useState(() => !!engine?.starter); // AUTO/RESET engaged
@@ -599,10 +598,10 @@ function T6BFuelDiagram({ engine, fullPage } = {}) {
   // Live fuel state: quantity per side (lbs), engine draw rate (PPH), quick-fill flag
   const [leftFuel,  setLeftFuel]  = useState(MAX_FUEL);
   const [rightFuel, setRightFuel] = useState(MAX_FUEL);
-  const [pph,       setPph]       = useState(() => (engine ? (engine.fuel ? ENGINE_PPH(engine.tq) : 0) : 200));
-  const engStarter = engine?.starter, engTq = engine?.tq, engFuel = engine?.fuel;
+  const [pph,       setPph]       = useState(() => (engine ? engine.ff : 200));
+  const engStarter = engine?.starter, engFf = engine?.ff, engFuel = engine?.fuel;
   useEffect(() => { if (engStarter != null) setStarter(engStarter); }, [engStarter]);
-  useEffect(() => { if (engTq != null) setPph(engFuel ? ENGINE_PPH(engTq) : 0); }, [engTq, engFuel]);
+  useEffect(() => { if (engFf != null) setPph(engFf); }, [engFf]);
   const [service,   setService]   = useState(0);       // 0 none, 1 REFUEL (fill), 2 DEFUEL (empty)
   const [paused,    setPaused]    = useState(false);   // freeze the whole simulation
 

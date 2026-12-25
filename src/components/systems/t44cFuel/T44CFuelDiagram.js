@@ -63,6 +63,9 @@ function F({ d, v, on = true, anim = false }) {
   );
 }
 
+// A part the figure draws and no publication describes: its name on hover, no modal.
+const Named = ({ name, children }) => <g><title>{name}</title>{children}</g>;
+
 // ── Symbols ──
 // Check valve: a box with an arrow in the flow direction (default +x; use rot).
 const CheckValve = ({ x, y, rot = 0 }) => (
@@ -135,9 +138,10 @@ const Sov = ({ x, y }) => (
 );
 
 // ── Annunciator light: after the cockpit poster's: a cell about 3.2 to 1, two lines of
-// condensed capitals set close, colored words on a black face, dark when out ──
+// condensed capitals set close, the words in the light's own color on a
+// black face, dim when out and bright when lit ──
 const ANN_LIT = { warn: C.annWarning, caution: C.annCaution };
-const ANN_UNLIT = '#3d4f60';
+const ANN_OUT = 0.5;                     // a light that is out still shows its color, dimmed
 const ANN_W = 84;
 const ANN_H = 26;
 const ANN_FONT = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
@@ -148,7 +152,7 @@ const Ann = ({ x, y, lines, kind, on = false }) => (
     {lines.map((line, i) => (
       <text key={line} x={x + ANN_W / 2} y={y + ANN_H / 2 + (i - (lines.length - 1) / 2) * 10.6} style={{
         fontFamily: ANN_FONT, fontSize: 11.4, fontWeight: 700, fontStretch: 'condensed', letterSpacing: '-0.01em',
-        fill: on ? ANN_LIT[kind] : ANN_UNLIT, textAnchor: 'middle', dominantBaseline: 'central',
+        fill: ANN_LIT[kind], opacity: on ? 1 : ANN_OUT, textAnchor: 'middle', dominantBaseline: 'central',
       }}>{line}</text>
     ))}
   </g>
@@ -600,10 +604,10 @@ function T44CFuelDiagram() {
           {/* Overflow from the nacelle tank back to the wing tanks. */}
           <F v="vent" on anim={overfill} d="M 522,360 H 461 V 566" />
           <Hot x={461} y={354} w={56} h={12} r={2} onClick={sel('vents')} />
-          <Hot x={442} y={598} w={20} h={14} r={2} onClick={sel('flamearrestor')}>
+          <Named name="Flame Arrestor">
             <rect x={444} y={598} width={16} height={14} fill={C.box} stroke={C.text} strokeWidth={1} />
             <path d="M 446,602 h 12 M 446,605 h 12 M 446,608 h 12" stroke={C.text} strokeWidth={0.7} />
-          </Hot>
+          </Named>
           <Hot x={436} y={624} w={32} h={12} r={2} onClick={sel('vents')}>
             <path d="M 440,626 h 24 l -4,8 h -16 Z" fill={C.box} stroke={C.text} strokeWidth={1} />
           </Hot>
@@ -669,10 +673,10 @@ function T44CFuelDiagram() {
           <Hot cx={640} cy={326} rc={9} out={2} onClick={sel('collector')}><Pump x={640} y={326} /></Hot>
           <Hot x={604} y={143} w={20} h={14} r={2} onClick={sel('purge')} />
           {/* The figure draws two flame arrestors: this one over the collector tank. */}
-          <Hot x={652} y={343} w={16} h={14} r={2} onClick={sel('flamearrestor')}>
+          <Named name="Flame Arrestor">
             <rect x={653} y={344} width={14} height={12} fill={C.box} stroke={C.text} strokeWidth={1} />
             <path d="M 655,348 h 10 M 655,352 h 10" stroke={C.text} strokeWidth={0.7} />
-          </Hot>
+          </Named>
 
           {v === 'L' ? (<>
             {/* Crossfeed valve, with the thermal relief bypass round it. */}
@@ -700,9 +704,9 @@ function T44CFuelDiagram() {
           <Hot x={642} y={633} w={16} h={14} r={2} onClick={sel('gravityport')}><CheckValve x={650} y={640} /></Hot>
           <text x={650} y={653} style={{ ...T.sym, fontSize: 11 }}>✱</text>
           <Hot x={682} y={547} w={16} h={16} r={2} onClick={sel('gravityport')}><CheckValve x={690} y={555} rot={-90} /></Hot>
-          <Hot x={584} y={594} w={12} h={14} r={2} onClick={sel('restrictor')}>
+          <Named name="Fuel Transfer Pump Restrictor">
             <rect x={585} y={595} width={10} height={12} fill={C.box} stroke={C.text} strokeWidth={0.9} />
-          </Hot>
+          </Named>
           {/* The drain the figure marks in the inboard end of the 40-gallon tank. */}
           <Hot cx={428} cy={470} rc={4} out={2} onClick={sel('drain')}>
             <circle cx={428} cy={470} r={3.5} fill={C.box} stroke={C.text} strokeWidth={1} />

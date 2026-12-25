@@ -117,10 +117,10 @@ function PropCB({ x, y, live, isOpen = false, onToggle, label }) {
 
 // Opened from the engine diagram, `engine` is the engine's live state: the PCL is the
 // engine's (START reads as IDLE), torque is the engine's, and the governor's oil comes up
-// with the propeller's speed, so the blades leave feather as NP rises to idle's 48%.
+// with the propeller's speed, so the blades leave feather as NP rises to idle's 50%.
 // `fullPage` goes to the shell.
 const ENGINE_PCL = { off: -0.15, start: 0, idle: 0, max: 1 };
-const IDLE_NP = 48;
+const IDLE_NP = 50;   // the engine page's ground idle
 
 export default function T6BPropDiagram({ engine, fullPage } = {}) {
 

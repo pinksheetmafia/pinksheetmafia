@@ -42,19 +42,15 @@ export const EMERGENCIES = [
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const pick = (list, rand) => list[Math.min(list.length - 1, Math.floor(rand() * list.length))];
 
-// One case drawn. `opts` fixes any part of it ({ caseId, emergency, side, feather, secondary,
-// adjusts, past, waveoff }); the rest is random. `secondary` is what a flameout's "Is it a fire
-// or fuel leak?" comes back as.
+// One case drawn. `opts` fixes any part of it ({ caseId, emergency, side, feather, adjusts, past,
+// waveoff }); the rest is random.
 export function drawCase(opts = {}, rand = Math.random) {
   const given = (k, draw) => (opts[k] === undefined || opts[k] === null ? draw() : opts[k]);
-  const emergency = given('emergency', () => pick(EMERGENCIES, rand).id);
-  const answer = () => { const r = rand(); return r < 0.25 ? 'fire' : r < 0.5 ? 'leak' : 'none'; };
   return {
     caseId: given('caseId', () => pick(CASES, rand).id),
-    emergency,
+    emergency: given('emergency', () => pick(EMERGENCIES, rand).id),
     side: given('side', () => (rand() < 0.5 ? 'left' : 'right')),
     feather: given('feather', () => rand() >= 0.25),
-    secondary: emergency === 'flameout' ? given('secondary', answer) : emergency === 'prop' ? 'none' : emergency,
     adjusts: given('adjusts', () => rand() < 0.25),
     past: given('past', () => rand() < 0.5),
     waveoff: given('waveoff', () => rand() < 0.5),
@@ -84,7 +80,7 @@ export function cueOf(draw) {
 }
 
 export function scriptFor(draw) {
-  const { caseId, emergency, side: s, feather, secondary, adjusts, past, waveoff } = draw;
+  const { caseId, emergency, side: s, feather, adjusts, past, waveoff } = draw;
   const S = cap(s);
   const right = s === 'right';
   const lines = [];
@@ -131,11 +127,12 @@ export function scriptFor(draw) {
   };
   const fireOrLeak = () => {
     say('Is it a fire or fuel leak?', [], 'Is it a fire or a fuel leak?');
-    hear({ none: 'No.', fire: 'Yes, fire.', leak: 'Yes, fuel leak.' }[secondary]);
-    if (secondary === 'none') return;
+    // A flameout is neither: the engine quit, and nothing is burning or leaking.
+    hear({ flameout: 'No.', fire: 'Yes, fire.', leak: 'Yes, fuel leak.' }[emergency]);
+    if (emergency === 'flameout') return;
     say(`${S} firewall valve close, concur?`, ['Firewall Valve']);
     hear('Simulate.');
-    if (secondary === 'leak') {
+    if (emergency === 'leak') {
       say('Fire extinguisher not required, concur?', ['Fire Extinguisher'], `${S} fire extinguisher not required, concur?`);
       hear('Concur.');
     } else if (right) {
@@ -160,11 +157,9 @@ export function scriptFor(draw) {
     if (caseId === '3') say(short, ['Landing Gear', 'Flaps'], long);
     else say(long, ['Landing Gear', 'Flaps'], short);
   };
-  const waveOff = (single) => {
+  const waveOff = () => {
     hear('Wave off.', 'IP');
-    const power = ['Power max continuous.', 'Power set.'];
-    if (!single) power.reverse();
-    say(power[0], ['Power Lever'], power[1]);
+    say('Power set.', ['Power Lever']);
     say('Flaps are approach.', ['Flaps'], 'Flaps approach.');
     say('Landing gear up.', ['Landing Gear'], 'Gear up.');
     hear('Landing gear selected up.');
@@ -201,7 +196,7 @@ export function scriptFor(draw) {
     const late = caseId === '4' || caseId === '5';
     if (late) {
       act('Do not land with an overspeeding prop.');
-      waveOff(false);
+      waveOff();
       act('Climbing away, under control.');
     } else if (early) {
       cleanUp();
@@ -226,7 +221,7 @@ export function scriptFor(draw) {
       act('Props full forward. Land, and handle the emergency on deck.');
       return lines;
     }
-    waveOff(powerLoss);
+    waveOff();
     act('Climbing away at 102 to 110 KIAS. The shutdown is still owed.');
     firstThree();
     didItFeather();
@@ -245,7 +240,7 @@ export function scriptFor(draw) {
       act('Props full forward. Land, and finish the checklist on deck.');
       return lines;
     }
-    waveOff(true);
+    waveOff();
     act('Climbing away at 102 to 110 KIAS. The rest of the shutdown is still owed.');
     didItFeather();
     fireOrLeak();
@@ -255,8 +250,8 @@ export function scriptFor(draw) {
 
   // ---- Cases 1 to 3.
   if (powerLoss && caseId === '1') {
-    say('Power max allowable, landing gear up, airspeed 102.', ['Power Lever', 'Landing Gear', 'Airspeed'],
-      'Power max allowable, landing gear up, airspeed 110.', 'Power max allowable, landing gear up, airspeed 102/110.');
+    say('Power set, landing gear up, airspeed 102.', ['Power Lever', 'Landing Gear', 'Airspeed'],
+      'Power set, landing gear up, airspeed 110.', 'Power set, landing gear up, airspeed 102/110.');
   } else if (powerLoss && caseId === '2') {
     act('Roll out of the turn, max power on the operating engine, proper rudder.');
     may('Power up, rudder up, clean up.');
@@ -308,9 +303,8 @@ export function everyDraw() {
   const both = [true, false];
   const out = [];
   CASES.forEach(({ id: caseId }) => EMERGENCIES.forEach(({ id: emergency }) => ['left', 'right'].forEach((side) => (
-    both.forEach((feather) => both.forEach((past) => both.forEach((waveoff) => both.forEach((adjusts) => (
-      (emergency === 'flameout' ? ['none', 'fire', 'leak'] : [undefined]).forEach((secondary) => {
-        out.push(drawCase({ caseId, emergency, side, feather, past, waveoff, adjusts, secondary }));
-      }))))))))));
+    both.forEach((feather) => both.forEach((past) => both.forEach((waveoff) => both.forEach((adjusts) => {
+      out.push(drawCase({ caseId, emergency, side, feather, past, waveoff, adjusts }));
+    }))))))));
   return out;
 }

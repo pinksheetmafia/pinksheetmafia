@@ -14,7 +14,9 @@ const FONT = DIAGRAM_FONT;
 
 // The modal reads only bg/stroke/text/muted, so a diagram's own `C` palette satisfies
 // `theme` with no adapter — and THEME itself is the sensible default.
-function InfoModalBase({ title, items = [], photos = [], onClose, theme = THEME }) {
+// `maxWidth` and `photoHeight` let a diagram whose pictures are lettered drawings show them
+// large enough to read.
+function InfoModalBase({ title, items = [], photos = [], onClose, theme = THEME, maxWidth = 480, photoHeight = 300 }) {
   const [photoIdx, setPhotoIdx] = useState(0);
 
   useEffect(() => {
@@ -44,7 +46,7 @@ function InfoModalBase({ title, items = [], photos = [], onClose, theme = THEME 
           background: theme.bg,
           border: `0.5px solid ${theme.stroke}`,
           borderRadius: 7,
-          width: '100%', maxWidth: 480,
+          width: '100%', maxWidth,
           maxHeight: '90vh',
           display: 'flex', flexDirection: 'column',
           fontFamily: FONT,
@@ -79,7 +81,7 @@ function InfoModalBase({ title, items = [], photos = [], onClose, theme = THEME 
                 <img
                   src={photos[photoIdx].src}
                   alt={photos[photoIdx].caption ?? ''}
-                  style={{ width: '100%', display: 'block', maxHeight: 300, objectFit: 'contain' }}
+                  style={{ width: '100%', display: 'block', maxHeight: photoHeight, objectFit: 'contain' }}
                 />
                 {/* Prev / Next buttons */}
                 {photos.length > 1 && (

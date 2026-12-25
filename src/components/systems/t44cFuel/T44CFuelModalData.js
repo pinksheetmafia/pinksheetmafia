@@ -431,8 +431,6 @@ export const T44C_FUEL_INFO = {
     ],
   },
 
-  flamearrestor: { title: 'Flame Arrestor' },
-
   // ── Fuel management panel ──────────────────────────────────────────────────
 
   qtysw: {
@@ -518,7 +516,6 @@ export const T44C_FUEL_INFO = {
     ],
   },
 
-  restrictor: { title: 'Fuel Transfer Pump Restrictor' },
   drain: {
     title: 'Drain',
     items: [

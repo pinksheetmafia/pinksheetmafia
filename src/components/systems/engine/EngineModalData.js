@@ -703,6 +703,15 @@ export const ENGINE_INFO = {
     ],
   },
 
+  ignitionswitch: {
+    title: 'IGNITION Switch',
+    items: [
+      'The IGNITION switch, located in both cockpits, has two positions: NORM and ON.',
+      'During an auto start or normal operation with the ignition switch set to NORM, the PMU will energize and de-energize the igniters as required.',
+      'When the IGNITION switch is set to ON or when the igniters are activated for an auto start, a green IGN SEL annunciator is illuminated.',
+    ],
+  },
+
   fire: {
     title: 'Fire Warning System',
     items: [

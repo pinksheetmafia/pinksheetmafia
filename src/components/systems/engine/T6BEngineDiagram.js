@@ -304,10 +304,11 @@ const ROTORS = (
 // the stage's output. The first carrier turns the second sun, and the second
 // carrier is the propeller shaft.
 //
-// ESTIMATE: tooth counts, gear sizes and the number of planets are the site's. The
-// speeds follow from the sizes drawn (carrier = sun x S / (S + R)), which gives about
-// 19:1 over the two stages where the publication gives over 30,000 RPM to 2000.
-const PG = { sun: 9.5, planet: 11, ring: 31.5, rim: 35 };
+// ESTIMATE: tooth counts and the number of planets are the site's. The gear sizes give
+// the publication's 15:1 (over 30,000 RPM to 2000): each stage turns its carrier once for
+// (S + R) / S = 3.873 turns of its sun, and 3.873 squared is 15.
+const PG_RING = 31.5, PG_SUN = PG_RING / (Math.sqrt(15) - 1);
+const PG = { sun: PG_SUN, planet: (PG_RING - PG_SUN) / 2, ring: PG_RING, rim: 35 };
 const PG_ORBIT = PG.sun + PG.planet;
 const PG_CARRIER = (PG.sun + PG.ring) / PG.sun;                    // sun turns per carrier turn
 const PG_PLANET = 1 / ((1 - 1 / PG_CARRIER) * (PG.sun / PG.planet)); // sun turns per planet turn, in the carrier
@@ -507,17 +508,19 @@ const BTN_H = 26, BTN_PITCH = 30;
 // Two columns under the engine: the fire light and the controls, then the display.
 const COL_X = 177, CTL_Y = ROW_Y + 66;
 const PCL_X = COL_X, PCL_W = 68, STR_X = COL_X + 80, STR_W = 80;
-const QS = { x: COL_X, y: CTL_Y + 148, w: 160, h: 26 };
+// The IGNITION switch under the STARTER switch: ON up, NORM down (NATOPS Figure 1-12).
+const IGN_Y = CTL_Y + 118;
+const QS = { x: COL_X, y: CTL_Y + 200, w: 160, h: 26 };
 
-function Stack({ x, w, title, options, onPick }) {
+function Stack({ x, y = CTL_Y, w, title, options, onPick }) {
   return (
     <g>
-      <text x={x + w / 2} y={CTL_Y + 5} style={{ ...T.sym, fontSize: 8.5, letterSpacing: '0.10em' }}>{title}</text>
+      <text x={x + w / 2} y={y + 5} style={{ ...T.sym, fontSize: 8.5, letterSpacing: '0.10em' }}>{title}</text>
       {options.map((o, i) => (
         <g key={o.label} className="dgm-hot" onClick={() => onPick(o.val)}>
-          <rect x={x} y={CTL_Y + 16 + i * BTN_PITCH} width={w} height={BTN_H} rx={3}
+          <rect x={x} y={y + 16 + i * BTN_PITCH} width={w} height={BTN_H} rx={3}
             fill={o.on ? C.accent : C.boxAlt} stroke={o.on ? C.accent : C.stroke} strokeWidth={1.1} />
-          <text x={x + w / 2} y={CTL_Y + 16 + i * BTN_PITCH + BTN_H / 2} style={{
+          <text x={x + w / 2} y={y + 16 + i * BTN_PITCH + BTN_H / 2} style={{
             ...T.sym, fontSize: 8, letterSpacing: '0.04em', fill: o.on ? '#ffffff' : C.muted,
           }}>{o.label}</text>
         </g>
@@ -587,9 +590,11 @@ const bandColor = (d, v) => ([...d.bands].reverse().find(([a, b]) => v >= a && v
 const MSG_Y = GP.y + 396;
 const MSG_COLS = 5, MSG_W = (GP.w - 20) / MSG_COLS, MSG_ROW = 11;
 const MSGS = [
+  { key: 'chkEng', text: 'CHK ENG',    col: DR },
   { key: 'gen',    text: 'GEN',        col: DR },
   { key: 'fuelPx', text: 'FUEL PX',    col: DR },
   { key: 'oilPx',  text: 'OIL PX',     col: DR },
+  { key: 'oilPxAmber', text: 'OIL PX', col: DY },
   { key: 'stReady', text: 'ST READY',  col: DG },
   { key: 'ignSel', text: 'IGN SEL',    col: DG },
   { key: 'boost',  text: 'BOOST PUMP', col: DG },
@@ -716,57 +721,93 @@ const FLAMES = (
 // ─────────────────────────────────────────────────────────────────────────────
 //  Simulation
 //
-//  Published: fuel is not introduced below 13% N1 (the airstart procedures' figure,
-//  used here for when the PMU adds fuel); the starter and igniters drop out at
-//  approximately 50% N1; ground idle is 60-61% N1 and 46-50% NP; the PMU aborts a
-//  start with no light-off 10 seconds after AUTO/RESET, on ITT above 940 °C for 2
-//  seconds, 870 °C for 4 seconds or 840 °C for 19 seconds, and on an N1 acceleration
-//  under half the normal rate; a flamed-out engine indicates 0% N1 within
-//  approximately 5 seconds, and N1 does not indicate below 8%.
+//  Published: the starter and igniters drop out at approximately 50% N1; ground idle is
+//  60-61% N1 and 46-50% NP (the diagram takes 50); the PMU aborts a start with no light-off 10 seconds after AUTO/RESET, on
+//  ITT above 940 °C for 2 seconds, 870 °C for 4 seconds or 840 °C for 19 seconds, and on
+//  an N1 acceleration under half the normal rate; the IGNITION switch's ON position
+//  fires the igniters whatever the PMU does; OIL PX and CHK ENG light as NATOPS Figures
+//  1-10 and 1-53 give.
 //
-//  ESTIMATE, the site's own and tuned only to look right: every rate and time
-//  constant below, the motoring speed, the ITT peak, the
-//  way oil pressure, oil temperature and hydraulic pressure come up, the delay before a hung start is
-//  called, and the temperatures of the parts of the gas path that no instrument reads.
-//  OIL PX is the red message, lit at 15 psi or below.
+//  Recorded: everything else that the gauges show is read off the T-6B simulator's
+//  EICAS, one reading a second, in clips of a normal start, a motoring run, no, hung
+//  and hot starts, idle to MAX and back, a shutdown, and a fire at idle (IOAT 15 °C).
+//  The starts were battery starts, which run hotter than a start on external power.
+//  Idle, 61% torque and MAX are the sim's warm, steady readings.
+//
+//  ESTIMATE, the site's own: the odds of each kind of fire, the erratic fire's swing at
+//  idle (the clip shows it at MAX), the lags that smooth one reading into the next, and
+//  the temperatures of the parts of the gas path that no instrument reads.
 // ─────────────────────────────────────────────────────────────────────────────
-const SECOND_FUEL_N1 = 34;
-// ESTIMATE: where a hung start hangs.
-const HUNG_N1 = 30;
-const FUEL_N1 = 13, STARTER_OUT_N1 = 50;
-// ESTIMATE: ground idle readings. N1 and NP are inside the published 60-61% and 46-50%,
-// torque inside 1-10%; ITT, oil pressure, oil temperature and hydraulic pressure are
-// placeholders, the figures the cockpit poster's display happens to show.
-const IDLE_N1 = 60.2, IDLE_NP = 48, IDLE_ITT = 591, IDLE_TQ = 4;
-const IDLE_OIL_PSI = 104, IDLE_OIL_T = 69, HYD_PSI = 3040;
-// ESTIMATE: PCL MAX on the ground. Torque and NP are the published 100%; the N1 and ITT
-// that go with them are placeholders.
-const MAX_N1 = 95, MAX_ITT = 720, MAX_TQ = 100, MAX_NP = 100;
+
+// Straight lines between the points of a table of [x, y], held flat past either end.
+function lerp(tab, x) {
+  if (x <= tab[0][0]) return tab[0][1];
+  for (let i = 1; i < tab.length; i++) {
+    const [x1, y1] = tab[i];
+    if (x <= x1) {
+      const [x0, y0] = tab[i - 1];
+      return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+    }
+  }
+  return tab[tab.length - 1][1];
+}
+
+const STARTER_OUT_N1 = 50;
+const FUEL_N1 = 11;          // fuel flow shows at 10 to 13% N1 in the clips
+const LIGHTOFF_S = 3.5;      // fuel flow to the ITT rise: 3 to 4 s
+const MOTOR_N1 = 18;         // the starter alone holds 18% N1
+const MOTOR_TAU = 2;         // and gets there along a curve of this time constant, s
+const SECOND_FUEL_N1 = 30;   // where the start's fuel flow begins to climb off 80 PPH
+const HUNG_N1 = 29;          // a hung start hangs at 27 to 29% N1
+const HUNG_CALL_S = 22;      // and the PMU cuts the fuel 22 s after AUTO/RESET
 const NO_START_S = 10;
 const HOT_RULES = [[940, 2], [870, 4], [840, 19]];
 
-const MOTOR_N1 = 20;        // ESTIMATE
-const CRANK_RATE = 4.2;     // ESTIMATE, % N1 a second on the starter alone
-const ACCEL_RATE = 3.0;     // ESTIMATE, % N1 a second after light-off
-const LIGHTOFF_S = 1.2;     // ESTIMATE, fuel to light-off
-const HUNG_CALL_S = 4;      // ESTIMATE, how long the slow acceleration runs before the abort
-const HYD_FULL_N1 = 25;     // ESTIMATE
-const OIL_PX_RED = 15;
+const IDLE_N1 = 60, IDLE_NP = 50, IDLE_ITT = 527, IDLE_TQ = 4, IDLE_FF = 175;
+const IDLE_OIL_PSI = 102, IDLE_OIL_T = 67, HYD_PSI = 3010;
+const MAX_N1 = 97, MAX_NP = 100, MAX_OIL_T = 72;
+
+// Steady running, by N1: ground idle, 61% torque and MAX.
+const RUN_TQ  = [[60, 4], [95, 61], [97, 100]];
+const RUN_ITT = [[60, 527], [95, 652], [97, 698]];
+const RUN_FF  = [[60, 175], [95, 525], [97, 665]];
+
+// A start, by N1, from light-off to idle (the normal start clip).
+const START_RATE = [[15, 1.4], [24, 1.3], [26, 0.4], [28.5, 0.4], [30, 1.2], [33, 2], [38, 2.8], [46, 2.6], [49, 2.4]];
+const START_ITT  = [[17, 650], [26, 640], [28, 645], [30, 671], [33, 709], [35, 759], [38, 776], [41, 755],
+  [43, 732], [46, 710], [48, 691], [51, 670], [56, 645], [58, 591], [60, 545]];
+const HOT_ITT    = [[17, 650], [28, 662], [36, 760], [43, 861], [45, 916], [48, 1061], [50, 1092], [60, 1180]];
+const START_FF   = [[0, 80], [28, 80], [30, 100], [33, 120], [35, 135], [38, 145], [43, 155], [48, 165], [51, 170], [60, 175]];
+const START_NP   = [[17, 0], [19, 4], [21, 8], [23, 10], [33, 10], [38, 12], [46, 12], [49, 16], [53, 20], [58, 24], [60, 26]];
+const START_TQ   = [[17, 1], [45, 1], [48, 3], [49, 5], [53, 8], [56, 10], [60, 13]];
+// Pumps on the accessory gearbox, by N1, running or turning on the starter.
+const OIL_PSI = [[0, 0], [10, 4], [18, 7], [22, 14], [25, 25], [27, 80], [31, 92], [43, 96], [49, 98], [60, 102], [95, 109]];
+const HYD     = [[0, 0], [7, 1100], [11, 1430], [13, 1680], [15, 1900], [17, 2080], [18, 2240], [20, 2520],
+  [21, 2700], [23, 2870], [24, 2980], [25, 3010]];
+const FIRE_ITT = 1180;       // a fire at idle: 527 to 1133 °C in about 3 s
+const IGN_CUT_S = 2;         // IGN SEL stays lit after a cutoff or a PMU abort
+const IGN_REDUCE_S = 4;      // and after a quick power reduction
+
+// N1 falls this many % a second with the fuel off: 62 to 21% in 9 s, then 10% at 20 s.
+const spoolDown = n1 => 0.0012 * n1 * n1 + 0.06 * n1 + 0.25;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const toward = (v, target, k, dt) => v + (target - v) * Math.min(1, k * dt);
 
 const newModel = () => ({
-  pcl: 'off', sw: 'norm',
-  seq: false, seqT: 0, fuel: false, fuelT: 0, lit: false,
-  starter: false, ign: false,
-  n1: 0, itt: AMB, np: 0, tq: 0, tComb: AMB, oil: 0, oilT: AMB, hyd: 0,
-  hot: [0, 0, 0], hungT: 0,
+  pcl: 'off', sw: 'norm', ignSw: 'norm',
+  seq: false, seqT: 0, fuel: false, fuelT: 0, lit: false, litT: 0, running: false,
+  starter: false, ign: false, ignT: 0, gen: false,
+  n1: 0, itt: AMB, soak: 0, np: 0, tq: 0, ff: 0, tComb: AMB, oil: 0, oilT: AMB, hyd: 0,
+  hot: [0, 0, 0], oilLowT: 0, ittHighT: 0,
   abort: null,      // 'nostart' | 'hung' | 'hot' | 'manual'
-  failed: false, fault: null, stall: false, fire: false, fireReal: false,
+  failed: false, fault: null,
+  fire: null,       // the FIRE light: 'false' (nothing behind it) | 'itt' | 'erratic'
   t: 0,
 });
 
 function abortStart(m, why) {
+  if (m.fuel) m.ignT = IGN_CUT_S;
   m.seq = false; m.fuel = false; m.lit = false; m.abort = why;
 }
 
@@ -774,101 +815,134 @@ function step(m, dt) {
   m.t += dt;
   const manual = m.sw === 'manual';
   m.starter = manual || (m.seq && m.n1 < STARTER_OUT_N1);
-  m.ign = m.seq && m.n1 < STARTER_OUT_N1;
+  m.ignT = Math.max(0, m.ignT - dt);
+  m.ign = (m.seq && m.n1 < STARTER_OUT_N1) || m.ignSw === 'on' || m.ignT > 0;
 
   if (m.seq) {
     m.seqT += dt;
     if (!m.fuel && m.n1 >= FUEL_N1) { m.fuel = true; m.fuelT = 0; }
-    if (m.fuel && !m.lit) {
-      m.fuelT += dt;
-      if (m.fault !== 'nostart' && m.fuelT >= LIGHTOFF_S) m.lit = true;
-    }
     if (!m.lit && m.seqT >= NO_START_S) abortStart(m, 'nostart');
     if (m.lit) {
       HOT_RULES.forEach(([deg], i) => { m.hot[i] = m.itt > deg ? m.hot[i] + dt : 0; });
       if (HOT_RULES.some(([, s], i) => m.hot[i] >= s)) abortStart(m, 'hot');
-      else if (m.fault === 'hung') {
-        // Called once N1 has stopped climbing.
-        if (m.n1 >= HUNG_N1 - 1) m.hungT += dt;
-        if (m.hungT >= HUNG_CALL_S) abortStart(m, 'hung');
-      }
+      else if (m.fault === 'hung' && m.seqT >= HUNG_CALL_S) abortStart(m, 'hung');
     }
+  } else if (manual && m.pcl === 'idle' && !m.fuel && !m.running && m.n1 >= FUEL_N1) {
+    // A start on the MANUAL starter, as an airstart: the PCL to IDLE gives fuel, and only
+    // the IGNITION switch lights it.
+    m.fuel = true; m.fuelT = 0;
   }
-  if (!m.fuel) m.lit = false;
-  // ESTIMATE: the second set of nozzles comes in part-way through the start, at the foot
-  // of the second ITT peak. The top nozzle stands for them.
+  if (m.fuel && !m.lit) {
+    m.fuelT += dt;
+    if (m.ign && m.fault !== 'nostart' && m.fuelT >= LIGHTOFF_S) { m.lit = true; m.litT = 0; }
+  }
+  if (!m.fuel) { m.lit = false; m.running = false; }
+  if (m.lit) m.litT += dt;
+  if (m.lit && m.n1 >= IDLE_N1 - 1) m.running = true;
+  const starting = m.lit && !m.running;
+  const fault = (m.seq || manual) ? m.fault : null;    // the start sims shape a start only
+  // The second set of nozzles comes in where the start's fuel flow climbs. The top
+  // nozzle stands for them.
   m.fuel2 = m.fuel && (m.fuel2 || m.n1 >= SECOND_FUEL_N1);
 
   // N1
-  const decay = (0.25 * m.n1 + 3) * dt;
-  const power = m.lit && !m.seq && m.pcl === 'max';
-  // A stall shows above idle: retarding the PCL below the stall threshold clears it.
-  const stalling = m.stall && power;
-  // A fire shows more than the light only when it is one (half the time).
-  const burning = m.fire && m.fireReal && m.lit;
-  if (m.lit) {
-    const hung = m.seq && m.fault === 'hung';
-    const dip = stalling ? 8 - 3 * Math.sin(m.t * 6) : 0;
-    const target = hung ? HUNG_N1 : (power ? MAX_N1 : IDLE_N1) - dip;
-    const rate = (hung ? ACCEL_RATE * 0.4 : m.seq ? ACCEL_RATE : 9) * dt;
-    m.n1 += clamp(target - m.n1, -rate * 1.5, rate);
+  const power = m.running && !m.seq && m.pcl === 'max';
+  // A fire is one of three, drawn when the light comes on: the light with nothing behind
+  // it, ITT running away, or torque and NP reading erratically.
+  const burning = m.fire === 'itt' && m.lit;
+  const erratic = m.fire === 'erratic' && m.lit;
+  if (starting) {
+    const r = m.n1 < 49 ? lerp(START_RATE, m.n1) : Math.min(2.4, 0.35 * (IDLE_N1 - m.n1) + 0.2);
+    const top = fault === 'hung' ? HUNG_N1 : IDLE_N1;
+    m.n1 = Math.min(Math.max(top, m.n1), m.n1 + r * dt);
+  } else if (m.lit) {
+    const target = power ? MAX_N1 : IDLE_N1;
+    // Idle to MAX in about 6 s, slowing as it arrives; back down as fast.
+    m.n1 += clamp((target - m.n1) * Math.min(1, 0.9 * dt), -9 * dt, 9 * dt);
   } else if (m.starter) {
-    m.n1 += clamp(MOTOR_N1 - m.n1, -decay, CRANK_RATE * dt);
+    // Up the starter's curve to 18%, or down to it on the spool-down's.
+    const down = spoolDown(m.n1) * dt;
+    m.n1 += m.n1 < MOTOR_N1 ? (MOTOR_N1 - m.n1) * Math.min(1, dt / MOTOR_TAU) : -Math.min(down, m.n1 - MOTOR_N1);
   } else {
-    m.n1 = Math.max(0, m.n1 - decay);
+    m.n1 = Math.max(0, m.n1 - spoolDown(m.n1) * dt);
   }
   const up = clamp((m.n1 - IDLE_N1) / (MAX_N1 - IDLE_N1), 0, 1);     // how far above idle
 
-  // ITT, and the combustion chamber above it
+  // Fuel flow: 80 PPH until the start's fuel flow climbs, then the running schedule.
+  const ffT = !m.fuel ? 0 : starting || !m.lit ? lerp(START_FF, m.n1) : lerp(RUN_FF, m.n1);
+  m.ff = Math.max(0, toward(m.ff, ffT, m.fuel ? 2 : 3, dt));
+  if (m.ff < 1) m.ff = 0;
+
+  // ITT, and the combustion chamber above it. Shut down, ITT falls fast toward the heat
+  // soaked into the hot section, which itself cools over minutes.
   const tcd = AMB + 330 * Math.pow(m.n1 / 100, 1.6);
-  let ittT, k;
+  let ittT, k = 1.5;
   if (m.lit) {
-    k = 1.2;
-    if (m.seq) {
-      ittT = m.fault === 'hot' ? 990 : m.fault === 'hung' ? 800
-        // ESTIMATE: ITT peaks twice on a start. The second peak is drawn as the higher.
-        : IDLE_ITT + 95 * Math.exp(-(((m.n1 - 25) / 4.5) ** 2)) + 150 * Math.exp(-(((m.n1 - 41) / 7) ** 2));
+    if (starting) {
+      const tab = fault === 'hot' ? HOT_ITT : START_ITT;
+      const peak = fault === 'hung' && m.n1 >= 26 ? 662 : lerp(tab, m.n1);
+      ittT = AMB + (peak - AMB) * (1 - Math.exp(-m.litT / 2.5));
     } else {
-      ittT = IDLE_ITT + (MAX_ITT - IDLE_ITT) * up
-        + (stalling ? 170 + 30 * Math.sin(m.t * 5) : 0)
-        + (burning ? 190 + 45 * Math.sin(m.t * 1.7) : 0);
+      ittT = lerp(RUN_ITT, m.n1);
     }
+    if (burning) { ittT = FIRE_ITT; k = 0.8; }
+    m.soak = toward(m.soak, 0.6 * (m.itt - AMB), 0.5, dt);
   } else {
-    ittT = Math.max(AMB, tcd);
-    k = m.starter ? 0.25 : 0.06;       // motoring is what brings ITT down
+    m.soak = Math.max(0, m.soak - m.soak * dt / (m.starter ? 30 : 60));
+    ittT = AMB + m.soak;
+    k = 0.28;
   }
-  m.itt += (ittT - m.itt) * Math.min(1, k * dt);
+  m.itt = toward(m.itt, ittT, k, dt);
   const combT = m.lit ? m.itt + 400 : Math.max(tcd, m.itt);
-  m.tComb += (combT - m.tComb) * Math.min(1, 2 * dt);
+  m.tComb = toward(m.tComb, combT, 2, dt);
 
   // The power spool follows the gas
-  const npT = m.lit ? IDLE_NP * clamp((m.n1 - 22) / 30, 0, 1) + (MAX_NP - IDLE_NP) * clamp(up * 3, 0, 1) : 0;
-  m.np += (npT - m.np) * Math.min(1, (m.lit ? 0.8 : 0.35) * dt);
+  let npT, npK;
+  if (starting) { npT = lerp(START_NP, m.n1); npK = 1.5; }
+  else if (m.lit) { npT = IDLE_NP + (MAX_NP - IDLE_NP) * clamp(up * 3, 0, 1); npK = power ? 0.8 : 0.25; }
+  else { npT = 0; npK = 0.5; }
+  // The erratic fire at MAX reads 118 down to 63% NP. ESTIMATE: the swing at idle.
+  if (erratic) { npT *= 0.9 + 0.28 * Math.sin(m.t * 0.5 + 1) + 0.06 * Math.sin(m.t * 1.9); npK = 1.5; }
+  m.np = toward(m.np, npT, npK, dt);
   if (m.np < 0.05) m.np = 0;
-  const tqT = !m.lit ? 0 : m.seq ? IDLE_TQ * clamp((m.n1 - 45) / 15, 0, 1)
-    : (IDLE_TQ + (MAX_TQ - IDLE_TQ) * Math.pow(up, 1.3)) * (stalling ? 0.5 + 0.12 * Math.sin(m.t * 7) : 1);
-  m.tq += (tqT - m.tq) * Math.min(1, 1.5 * dt);
+  // At idle the propeller still coming up to speed takes more torque than when it is there.
+  const tqT = !m.lit ? 0 : starting ? lerp(START_TQ, m.n1)
+    : (lerp(RUN_TQ, m.n1) + (power ? 0 : 9 * clamp((IDLE_NP - m.np) / (IDLE_NP - 26), 0, 1)))
+      // The erratic fire at MAX reads 84 to 153% torque; ESTIMATE: the same swing at idle.
+      * (erratic ? 1.18 + 0.28 * Math.sin(m.t * 0.7) + 0.07 * Math.sin(m.t * 2.3) : 1);
+  m.tq = toward(m.tq, tqT, 1.2, dt);
   if (m.tq < 0.05) m.tq = 0;
 
-  // The accessory gearbox turns the oil pumps and the hydraulic pump. A confirmed fire
-  // sets all three fluctuating.
-  const oilT_ = IDLE_OIL_PSI * clamp(m.n1 / IDLE_N1, 0, 1.08) + (burning ? 32 * Math.sin(m.t * 3.1) : 0);
-  m.oil = Math.max(0, m.oil + (oilT_ - m.oil) * Math.min(1, 2 * dt));
-  const oilTempT = (m.lit ? IDLE_OIL_T : AMB) + (burning ? 30 + 9 * Math.sin(m.t * 2.3) : 0);
-  m.oilT += (oilTempT - m.oilT) * Math.min(1, (burning ? 0.6 : m.lit ? 0.03 : 0.004) * dt);
-  const hydT = HYD_PSI * clamp(m.n1 / HYD_FULL_N1, 0, 1) + (burning ? 420 * Math.sin(m.t * 2.6) : 0);
-  m.hyd = Math.max(0, m.hyd + (hydT - m.hyd) * Math.min(1, (burning || hydT > m.hyd ? 1.2 : 0.12) * dt));
+  // The accessory gearbox turns the oil pumps and the hydraulic pump. Hydraulic pressure
+  // holds at 3010 psi down to about 23% N1, falls with N1, and once the pump has stopped
+  // bleeds off slowly.
+  const oilP = lerp(OIL_PSI, m.n1);
+  m.oil = Math.max(0, toward(m.oil, oilP, oilP > m.oil ? 0.5 : 3, dt));
+  m.oilT = toward(m.oilT, m.lit ? IDLE_OIL_T + (MAX_OIL_T - IDLE_OIL_T) * up : AMB, m.lit ? 0.006 : 0.004, dt);   // 17 °C through the start clip, 67 °C warm
+  const hydT = lerp(HYD, m.n1);
+  m.hyd = Math.max(0, toward(m.hyd, hydT, hydT > m.hyd ? 3 : m.n1 > 8 ? 2 : 0.035, dt));
+
+  // OIL PX (NATOPS Figure 1-10): red at or below 15 psi, or 15 to 40 psi at idle for 5
+  // seconds; amber at 15 to 40 psi at idle; red at or below 40 psi above idle.
+  const aboveIdle = m.running && m.pcl === 'max';
+  m.oilLowT = !aboveIdle && m.oil > 15 && m.oil < 40 ? m.oilLowT + dt : 0;
+  // CHK ENG (red): out of start mode, ITT at or above 870 °C, or 821 °C for 20 seconds.
+  m.ittHighT = !m.seq && m.itt >= 821 ? m.ittHighT + dt : 0;
 }
 
 // What the page draws, rounded so a settled engine stops committing.
 function snapshot(m) {
   const tcd = AMB + 330 * Math.pow(m.n1 / 100, 1.6);
   const hot = Math.max(tcd, m.itt);
+  const aboveIdle = m.running && m.pcl === 'max';
+  const oil = Math.round(m.oil);
   return {
-    pcl: m.pcl, sw: m.sw, seq: m.seq, fuel: m.fuel, fuel2: !!m.fuel2, lit: m.lit, starter: m.starter, ign: m.ign,
-    fault: m.fault, failed: m.failed, stall: m.stall, fire: m.fire, fireReal: m.fire && m.fireReal,
+    pcl: m.pcl, sw: m.sw, ignSw: m.ignSw, seq: m.seq, fuel: m.fuel, fuel2: !!m.fuel2, lit: m.lit,
+    starter: m.starter, ign: m.ign, gen: m.gen,
+    fault: m.fault, failed: m.failed, fire: m.fire,
     n1: Math.round(m.n1), itt: Math.round(m.itt), np: Math.round(m.np), tq: Math.round(m.tq),
-    oil: Math.round(m.oil), oilT: Math.round(m.oilT), hyd: Math.round(m.hyd / 10) * 10,
+    ff: Math.round(m.ff / 5) * 5,
+    oil, oilT: Math.round(m.oilT), hyd: Math.round(m.hyd / 10) * 10,
     cAxial: tempColor(AMB + (tcd - AMB) * 0.75),
     cImp: tempColor(AMB + (tcd - AMB) * 0.9),
     cAnn: tempColor(tcd),
@@ -878,9 +952,12 @@ function snapshot(m) {
     cExh: tempColor(Math.max(AMB, m.itt - 150)),
     raw: needleValues(m),
     lit6: {
-      gen: m.starter || m.n1 < STARTER_OUT_N1,
-      fuelPx: !m.starter && m.n1 < 45,
-      oilPx: m.oil <= OIL_PX_RED,
+      chkEng: !m.seq && m.lit && (m.itt >= 870 || m.ittHighT > 20 || m.tq > 131 || m.np > 106 || m.n1 > 105),
+      // The generator is off for a start; QUICK START leaves it on line.
+      gen: !m.gen || m.starter || m.n1 < STARTER_OUT_N1,
+      fuelPx: !m.fuel || m.n1 < IDLE_N1 - 1,
+      oilPx: aboveIdle ? oil <= 40 : oil <= 15 || m.oilLowT >= 5,
+      oilPxAmber: !aboveIdle && oil > 15 && oil < 40,
       stReady: m.pcl === 'start' && !m.abort,
       ignSel: m.ign,
       boost: m.starter,
@@ -951,8 +1028,7 @@ function T6BEngineDiagram() {
 
       // Every timeline takes its rate from the spool, the air or the fuel that drives
       // it. One a node has lost (a remount) is given back here.
-      const wobble = m.stall && m.lit && !m.seq && m.pcl === 'max' ? 0.6 + 0.4 * Math.sin(m.t * 9) : 1;
-      const rates = { n1: m.n1 / IDLE_N1, np: m.np / IDLE_NP, air: (m.n1 / IDLE_N1) * wobble, fuel: m.fuel ? 1 : 0 };
+      const rates = { n1: m.n1 / IDLE_N1, np: m.np / IDLE_NP, air: m.n1 / IDLE_N1, fuel: m.fuel ? 1 : 0 };
       if (el) el.querySelectorAll(`.${ANIM}`).forEach(n => {
         const rate = rates[n.dataset.g] ?? 0;
         const as = n.getAnimations();
@@ -972,13 +1048,15 @@ function T6BEngineDiagram() {
     if (p === m.pcl) return;
     if (p === 'off') {
       if (m.seq) abortStart(m, m.fuel ? 'manual' : null);
+      if (m.lit) m.ignT = IGN_CUT_S;      // IGN SEL lights at the cutoff
       m.fuel = false; m.lit = false; m.failed = false; m.pcl = 'off';
     } else if (p === 'start') {
       if (m.lit) return;      // the cutoff gate stops the PCL at IDLE
       m.pcl = 'start'; m.abort = null;
     } else if (p === 'max') {
       if (m.lit && !m.seq) m.pcl = 'max';
-    } else if (m.pcl === 'max' || (m.seq && m.lit && m.n1 >= 60)) {
+    } else if (m.pcl === 'max' || (m.pcl === 'start' && m.running) || (m.sw === 'manual' && !m.lit)) {
+      if (m.pcl === 'max') m.ignT = IGN_REDUCE_S;   // and on a quick power reduction
       m.seq = false; m.pcl = 'idle';
     }
   });
@@ -988,7 +1066,7 @@ function T6BEngineDiagram() {
       if (m.seq) { abortStart(m, m.fuel ? 'manual' : null); return; }   // reselecting AUTO/RESET aborts
       if (m.lit) return;
       if (m.pcl !== 'start' || m.abort) return;      // no ST READY, no auto start
-      Object.assign(m, { sw: 'norm', seq: true, seqT: 0, fuel: false, fuelT: 0, hot: [0, 0, 0], hungT: 0 });
+      Object.assign(m, { sw: 'norm', seq: true, seqT: 0, fuel: false, fuelT: 0, hot: [0, 0, 0], gen: false });
     } else if (v === 'manual') {
       if (m.lit || m.seq) return;
       m.sw = 'manual';
@@ -997,18 +1075,19 @@ function T6BEngineDiagram() {
     }
   });
 
-  // Straight to a running engine at ground idle, for looking at one without the start.
+  // Straight to a running engine at ground idle, generator on line, for looking at one
+  // without the start.
   const quickStart = () => act(m => {
     Object.assign(m, newModel(), {
-      fault: m.fault, stall: m.stall, fire: m.fire, fireReal: m.fireReal, t: m.t,
-      pcl: 'idle', fuel: true, lit: true,
-      n1: IDLE_N1, np: IDLE_NP, tq: IDLE_TQ, itt: IDLE_ITT, tComb: IDLE_ITT + 400,
-      oil: IDLE_OIL_PSI, oilT: IDLE_OIL_T, hyd: HYD_PSI,
+      fault: m.fault, fire: m.fire, t: m.t, ignSw: m.ignSw,
+      pcl: 'idle', fuel: true, fuel2: true, lit: true, litT: 60, running: true, gen: true,
+      n1: IDLE_N1, np: IDLE_NP, tq: IDLE_TQ, ff: IDLE_FF, itt: IDLE_ITT, tComb: IDLE_ITT + 400,
+      soak: 0.6 * (IDLE_ITT - AMB), oil: IDLE_OIL_PSI, oilT: IDLE_OIL_T, hyd: HYD_PSI,
     });
   });
 
   const quickShutdown = () => act(m => {
-    Object.assign(m, newModel(), { fault: m.fault, stall: m.stall, fire: m.fire, fireReal: m.fireReal, t: m.t });
+    Object.assign(m, newModel(), { fault: m.fault, fire: m.fire, t: m.t, ignSw: m.ignSw });
   });
 
   const armFault = f => act(m => { m.fault = m.fault === f ? null : f; });
@@ -1030,8 +1109,8 @@ function T6BEngineDiagram() {
         { active: s.fault === 'hung',    onClick: () => armFault('hung'),    label: 'Hung Start', kind: 'caution', col: 2, row: 1 },
         { active: s.fault === 'nostart', onClick: () => armFault('nostart'), label: 'No Start',   kind: 'caution', col: 3, row: 1 },
         { active: s.failed,              onClick: failEngine,                label: 'Engine Failure', kind: 'warn', col: 1, row: 2 },
-        { active: s.stall, onClick: () => act(m => { m.stall = !m.stall; }), label: 'Compressor Stall', kind: 'warn', col: 2, row: 2 },
-        { active: s.fire,  onClick: () => act(m => { m.fire = !m.fire; m.fireReal = m.fire && Math.random() < 0.5; }),   label: 'Fire', kind: 'warn', col: 3, row: 2 },
+        { active: !!s.fire, onClick: () => act(m => { m.fire = m.fire ? null : ['false', 'itt', 'erratic'][Math.floor(Math.random() * 3)]; }),
+          label: 'Fire', kind: 'warn', col: 2, row: 2 },
       ]}
     >
       <>
@@ -1075,7 +1154,7 @@ function T6BEngineDiagram() {
           ))}
 
           {AIR_FLOW}
-          {s.fireReal && FLAMES}
+          {(s.fire === 'itt' || s.fire === 'erratic') && FLAMES}
           {ARROWS}
           {ROTORS}
 
@@ -1231,6 +1310,11 @@ function T6BEngineDiagram() {
             { label: 'NORM',       val: 'norm',   on: !s.seq && s.sw === 'norm' },
             { label: 'MANUAL',     val: 'manual', on: s.sw === 'manual' },
           ]} />
+          <Stack x={STR_X} y={IGN_Y} w={STR_W} title="IGNITION" onPick={v => act(m => { m.ignSw = v; })} options={[
+            { label: 'ON',   val: 'on',   on: s.ignSw === 'on' },
+            { label: 'NORM', val: 'norm', on: s.ignSw === 'norm' },
+          ]} />
+          <Named k="ignitionswitch" x={STR_X + 10} y={IGN_Y - 3} w={STR_W - 20} h={16} r={3} />
           <Named k="pcl" x={PCL_X + 4} y={CTL_Y - 3} w={PCL_W - 24} h={16} r={3} />
           <Named k="starterswitch" x={STR_X + 10} y={CTL_Y - 3} w={STR_W - 20} h={16} r={3} />
 
@@ -1244,7 +1328,7 @@ function T6BEngineDiagram() {
           ))}
 
           <Named k="fire" x={FL.x - 4} y={FL.y - 4} w={FL.w + 8} h={FL.h + 8} r={5}>
-            <FireLight on={s.fire} />
+            <FireLight on={!!s.fire} />
           </Named>
 
           {TEMP_KEY}

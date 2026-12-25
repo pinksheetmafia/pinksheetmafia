@@ -21,13 +21,17 @@ import { ELEC_COLORS, Wire, Hop, HopLayerContext, CB, RedX } from '../elecSymbol
 // ─────────────────────────────────────────────────────────────────────────────
 
 const KEYFRAMES = `
-  @keyframes t44cElecFlash { 0%,49% { opacity: 1; } 50%,100% { opacity: 0.25; } }
+  @keyframes t44cElecFlash { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
 `;
 
 // Bus colours. Subpanel and fuel buses are this diagram's own.
 const LOCAL = { ...ELEC_COLORS, sub: '#3f6f8f', fuel: '#7a5c3a' };
 const C = { ...THEME, ...LOCAL };
 const FONT = DIAGRAM_FONT;
+// Cockpit hardware (the lights, gauges and switch panel) is lettered as on the fuel diagram.
+const PANEL_FONT = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+const PANEL_INK = '#ecebf2';
+const PANEL_TEXT = { fontFamily: PANEL_FONT, fill: PANEL_INK, textAnchor: 'middle', dominantBaseline: 'central' };
 
 const W_TOTAL = 760;
 // The main bus row and everything under it are laid out from these, then drawn UP higher
@@ -49,10 +53,10 @@ const VOLTS_HELD = 3;
 const AUX_TEST_HELD = 1;
 
 // ── Small text ───────────────────────────────────────────────────────
-function Tx({ x, y, children, size = 6, anchor = 'middle', fill = C.muted, bold = false }) {
+function Tx({ x, y, children, size = 6, anchor = 'middle', fill = C.muted }) {
   return (
     <text x={x} y={y} style={{
-      fontFamily: FONT, fontSize: size, fontWeight: bold ? 700 : 400, fill,
+      fontFamily: FONT, fontSize: size, fontWeight: 700, fill,
       textAnchor: anchor, dominantBaseline: 'central', letterSpacing: '0.03em',
     }}>
       {children}
@@ -166,21 +170,26 @@ function Fuse({ x1, x2, y, failed, flow, onClick }) {
 }
 
 // ── Annunciator light, as the cockpit poster draws them ──────────────
-// A black lens whose legend lights in its colour; `solid` (FAULT WARNING) lights the whole
-// lens and leaves the legend dark.
+// A black lens whose legend is printed in its own colour, dim when out and bright when lit;
+// `solid` (FAULT WARNING) is a red lens with a black legend, and the whole lens lights.
 const LAMP_LIT = { warning: '#ff4d3d', caution: '#f2c230', white: '#f4f4f4' };
-function Lamp({ x, y, w, h = 13, lines, on, kind = 'warning', solid = false, flash = false, size = 4.6, onClick }) {
+const LAMP_OUT = 0.5;
+const LENS = { out: '#7d2a24', lit: '#ff3b2e' };
+function Lamp({ x, y, w, h = 13, lines, on, kind = 'warning', solid = false, flash = false, size = 7.8, onClick }) {
   const colour = LAMP_LIT[kind];
-  const lh = size + 1;
+  const lh = size * 0.93;
   return (
-    <g className={onClick ? 'dgm-hot' : undefined} onClick={onClick}
-      style={on && flash ? { animation: 't44cElecFlash 0.7s linear infinite' } : undefined}>
-      <rect x={x} y={y} width={w} height={h} rx={1.5} fill={on && solid ? '#c22a22' : '#0b0b0b'}
-        stroke="#3a3a3a" strokeWidth={0.8} />
+    <g className={onClick ? 'dgm-hot' : undefined} onClick={onClick}>
+      <rect x={x} y={y} width={w} height={h} rx={1.5} fill={solid ? LENS.out : '#0b0b0d'}
+        stroke="#2a2a2e" strokeWidth={0.9} />
+      {on && solid && (
+        <rect x={x} y={y} width={w} height={h} rx={1.5} fill={LENS.lit}
+          style={flash ? { animation: 't44cElecFlash 0.7s linear infinite' } : undefined} />
+      )}
       {lines.map((l, i) => (
         <text key={l} x={x + w / 2} y={y + h / 2 + (i - (lines.length - 1) / 2) * lh} style={{
-          fontFamily: FONT, fontSize: size, fontWeight: 700, textAnchor: 'middle', dominantBaseline: 'central',
-          fill: on ? (solid ? '#1c0606' : colour) : '#565656', letterSpacing: '0.02em',
+          ...PANEL_TEXT, fontSize: size, fontWeight: 700, fontStretch: 'condensed',
+          fill: solid ? '#0b0b0b' : colour, opacity: on || solid ? 1 : LAMP_OUT, letterSpacing: '-0.01em',
         }}>
           {l}
         </text>
@@ -229,28 +238,28 @@ function Loadmeter({ cx, cy, load, volts, onPress }) {
   };
   const tick = (f, r1, r2, wd, key) => {
     const [x1, y1] = pt(f, r1), [x2, y2] = pt(f, r2);
-    return <line key={key} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#e8e8e8" strokeWidth={wd} />;
+    return <line key={key} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#ecebf2" strokeWidth={wd} />;
   };
   const txt = (f, R, t, size) => {
     const [x, y] = pt(f, R);
-    return <text key={`${t}${R}`} x={x} y={y} style={{ fontFamily: FONT, fontSize: size, fill: '#e8e8e8', textAnchor: 'middle', dominantBaseline: 'central' }}>{t}</text>;
+    return <text key={`${t}${R}`} x={x} y={y} style={{ ...PANEL_TEXT, fontSize: size }}>{t}</text>;
   };
   const [ax, ay] = pt(0, 21), [bx, by] = pt(1, 21);
   const shown = useEased(volts != null ? Number(volts) / 30 : load, 1.4);
   return (
     <g className="dgm-hot" onClick={onPress}>
       <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy} Z`} fill={C.gaugeFace} stroke={C.gaugeBezel} strokeWidth={1} />
-      <path d={`M ${ax} ${ay} A 21 21 0 0 1 ${bx} ${by}`} fill="none" stroke="#e8e8e8" strokeWidth={0.9} />
+      <path d={`M ${ax} ${ay} A 21 21 0 0 1 ${bx} ${by}`} fill="none" stroke="#ecebf2" strokeWidth={0.9} />
       {Array.from({ length: 11 }, (_, i) => tick(i / 10, 21, i % 5 ? 23.5 : 25.5, i % 5 ? 0.7 : 1.2, `l${i}`))}
-      {[[0, '0'], [0.5, '.5'], [1, '1.0']].map(([f, t]) => txt(f, 28.5, t, 4.4))}
+      {[[0, '0'], [0.5, '.5'], [1, '1.0']].map(([f, t]) => txt(f, 28.5, t, 5.4))}
       {Array.from({ length: 13 }, (_, i) => tick(i / 12, 18.5, 21, 0.6, `v${i}`))}
-      {[[0, '0'], [1 / 3, '10'], [2 / 3, '20'], [1, '30']].map(([f, t]) => txt(f, 15.5, t, 3.2))}
-      <text x={cx} y={py - 9.5} style={{ fontFamily: FONT, fontSize: 3.6, fill: '#e8e8e8', textAnchor: 'middle', dominantBaseline: 'central' }}>VOLTS</text>
+      {[[0, '0'], [1 / 3, '10'], [2 / 3, '20'], [1, '30']].map(([f, t]) => txt(f, 15.5, t, 4))}
+      <text x={cx} y={py - 9.5} style={{ ...PANEL_TEXT, fontSize: 4 }}>VOLTS</text>
       <Needle cx={cx} cy={py} deg={deg(shown)} len={24} />
       <path d={`M ${cx - 9} ${cy} A 9 6.5 0 0 1 ${cx + 9} ${cy} Z`} fill="#3d3d3d" />
       <circle cx={cx - 24} cy={cy + 10} r={4.4} fill={C.gaugeFace} stroke={C.gaugeBezel} strokeWidth={0.9} />
       <circle cx={cx - 24} cy={cy + 10} r={volts != null ? 1.8 : 2.6} fill="#4a4a4a" />
-      <Tx x={cx - 16} y={cy + 10} size={4.8} anchor="start" fill={volts != null ? C.text : C.muted} bold={volts != null}>
+      <Tx x={cx - 16} y={cy + 10} size={4.8} anchor="start" fill={volts != null ? C.text : C.muted}>
         {volts != null ? `${volts} V` : 'PUSH FOR VOLTS'}
       </Tx>
       <rect className="dgm-hot-ring" x={cx - r - 2} y={cy - r - 2} width={r * 2 + 4} height={r + 19} rx={5}
@@ -274,13 +283,13 @@ function BattMeter({ cx, cy, state, volts, onClick }) {
   const pt = (d, R) => [cx + Math.cos(d * Math.PI / 180) * R, cy + Math.sin(d * Math.PI / 180) * R];
   const tick = (d, major, key) => {
     const [x1, y1] = pt(d, major ? 24.5 : 26.5), [x2, y2] = pt(d, 29);
-    return <line key={key} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#e8e8e8" strokeWidth={major ? 1.2 : 0.6} />;
+    return <line key={key} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#ecebf2" strokeWidth={major ? 1.2 : 0.6} />;
   };
   const shownVolts = useEased(Number(volts), 6);
   const shownAmps = useEased(BATT_AMPS_SHOWN[state] ?? 0, 45);
-  const txt = (d, R, t, size = 4.4) => {
+  const txt = (d, R, t, size = 5.8) => {
     const [x, y] = pt(d, R);
-    return <text key={`${t}${d}`} x={x} y={y} style={{ fontFamily: FONT, fontSize: size, fill: '#e8e8e8', textAnchor: 'middle', dominantBaseline: 'central' }}>{t}</text>;
+    return <text key={`${t}${d}`} x={x} y={y} style={{ ...PANEL_TEXT, fontSize: size }}>{t}</text>;
   };
   return (
     <Hot cx={cx} cy={cy} rc={r} out={2} onClick={onClick}>
@@ -290,8 +299,8 @@ function BattMeter({ cx, cy, state, volts, onClick }) {
       {[10, 20, 30, 40].map(v => txt(vDeg(v), 19.5, v))}
       {txt(aDeg(60), 19.5, '60')}{txt(0, 21.5, '0')}{txt(aDeg(-60), 19.5, '60')}
       {txt(-27, 15, '+', 5.5)}{txt(27, 15, '−', 5.5)}
-      {txt(270, 23, 'DC', 3.8)}
-      {txt(180, 12, 'VOLT', 3.2)}{txt(0, 12, 'AMP', 3.2)}
+      {txt(270, 23, 'DC', 4.4)}
+      {txt(180, 12, 'VOLT', 4)}{txt(0, 12, 'AMP', 4)}
       <Needle cx={cx} cy={cy} deg={vDeg(shownVolts)} len={23} />
       <Needle cx={cx} cy={cy} deg={aDeg(shownAmps)} len={23} />
       <circle cx={cx} cy={cy} r={5.5} fill="#3d3d3d" />
@@ -314,7 +323,7 @@ function MiniPfd({ x, y, w = 34, h = 36, on }) {
           <rect x={x + w - 7.5} y={y + 3} width={5} height={a - 3} fill="#0a0a0a" opacity={0.6} />
           <path d={`M ${mx - 5} ${y + 3.5 + a / 2} L ${mx} ${y + 1.5 + a / 2} L ${mx + 5} ${y + 3.5 + a / 2}`}
             fill="none" stroke="#f2c230" strokeWidth={1} />
-          <circle cx={mx} cy={hy} r={5.6} fill="none" stroke="#e8e8e8" strokeWidth={0.6} />
+          <circle cx={mx} cy={hy} r={5.6} fill="none" stroke="#ecebf2" strokeWidth={0.6} />
           <line x1={mx} y1={hy - 5.6} x2={mx} y2={hy + 5.6} stroke="#d14fd1" strokeWidth={0.8} />
         </>
       )}
@@ -326,13 +335,12 @@ function MiniPfd({ x, y, w = 34, h = 36, on }) {
 // 0 to 14, pounds x 100, a dome cut flat under the hub, with the yellow arc to 265 pounds
 // (NATOPS §4.2.4). It reads only while its fuel bus is powered. The quantity shown is for
 // illustration.
-const FQ = { r: 66.8, flat: 48.6, k: 34 / 66.8, shownLb: 1000, yellowLb: 265, ink: '#ecebf2' };
+const FQ = { r: 66.8, flat: 48.6, k: 34 / 66.8, shownLb: 1000, yellowLb: 265 };
 const fqDeg = lb => 150 + (Math.max(0, Math.min(1400, lb)) / 1400) * 240;
 const fqPt = (lb, R) => {
   const t = fqDeg(lb) * Math.PI / 180;
   return [Math.cos(t) * R, Math.sin(t) * R];
 };
-const FQ_TEXT = { fontFamily: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', fill: FQ.ink, textAnchor: 'middle', dominantBaseline: 'central' };
 const FQ_FACE = (() => {
   const half = Math.sqrt(FQ.r * FQ.r - FQ.flat * FQ.flat);
   const [yx1, yy1] = fqPt(0, FQ.r - 15), [yx2, yy2] = fqPt(FQ.yellowLb, FQ.r - 15);
@@ -343,15 +351,15 @@ const FQ_FACE = (() => {
       {Array.from({ length: 29 }, (_, i) => {
         const long = i % 4 === 0;
         const [x1, y1] = fqPt(i * 50, FQ.r - 5), [x2, y2] = fqPt(i * 50, FQ.r - (long ? 17 : 13));
-        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={FQ.ink} strokeWidth={long ? 1.8 : 1.1} />;
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={PANEL_INK} strokeWidth={long ? 1.8 : 1.1} />;
       })}
       {[0, 2, 4, 6, 8, 10, 12, 14].map(n => {
         const [x, y] = fqPt(n * 100, FQ.r - 27);
-        return <text key={n} x={x} y={y} style={{ ...FQ_TEXT, fontSize: 12 }}>{n}</text>;
+        return <text key={n} x={x} y={y} style={{ ...PANEL_TEXT, fontSize: 12 }}>{n}</text>;
       })}
-      <text x={0} y={-21} style={{ ...FQ_TEXT, fontSize: 11 }}>FUEL</text>
-      <text x={0} y={28} style={{ ...FQ_TEXT, fontSize: 11 }}>QTY</text>
-      <text x={0} y={41} style={{ ...FQ_TEXT, fontSize: 7 }}>LBS X 100</text>
+      <text x={0} y={-21} style={{ ...PANEL_TEXT, fontSize: 11 }}>FUEL</text>
+      <text x={0} y={28} style={{ ...PANEL_TEXT, fontSize: 11 }}>QTY</text>
+      <text x={0} y={41} style={{ ...PANEL_TEXT, fontSize: 7 }}>LBS X 100</text>
     </g>
   );
 })();
@@ -377,9 +385,9 @@ function Part({ x, y, w, h, lines, onClick, size = 6, fill }) {
   const lh = size + 1.5;
   const body = (
     <>
-      <rect x={x} y={y} width={w} height={h} rx={2.5} fill={fill ?? C.box} stroke={C.stroke} strokeWidth={0.7} />
+      <rect x={x} y={y} width={w} height={h} rx={2.5} fill={fill ?? C.box} stroke={C.text} strokeWidth={0.9} />
       {arr.map((l, i) => (
-        <Tx key={i} x={x + w / 2} y={y + h / 2 + (i - (arr.length - 1) / 2) * lh} size={size} fill={C.text} bold>{l}</Tx>
+        <Tx key={i} x={x + w / 2} y={y + h / 2 + (i - (arr.length - 1) / 2) * lh} size={size} fill={C.text}>{l}</Tx>
       ))}
     </>
   );
@@ -407,12 +415,12 @@ function FuelLoad({ x, amps, lines, live, dual }) {
 
 // ── A toggle switch on the control panel: lever up, centred or down ──
 function Toggle({ x, y, pos, onClick }) {
-  const dy = pos === 'up' ? -7 : pos === 'down' ? 7 : 0;
+  const dy = pos === 'up' ? -5 : pos === 'down' ? 5 : 0;
   return (
     <Hot cx={x} cy={y} rc={8} out={1} onClick={onClick}>
-      <circle cx={x} cy={y} r={4.4} fill={C.bg} stroke={C.stroke} strokeWidth={0.8} />
-      <line x1={x} y1={y} x2={x} y2={y + dy} stroke={C.text} strokeWidth={3.2} strokeLinecap="round" />
-      <circle cx={x} cy={y + dy} r={1.6} fill={C.text} />
+      <circle cx={x} cy={y} r={6.4} fill="#17181d" stroke="#5b5d66" strokeWidth={1} />
+      <line x1={x} y1={y} x2={x} y2={y + dy} stroke="#b9bcc3" strokeWidth={4.4} strokeLinecap="round" />
+      <circle cx={x} cy={y + dy} r={dy === 0 ? 3.3 : 2.8} fill="#f1f2f4" stroke="#8d9098" strokeWidth={0.4} />
     </Hot>
   );
 }
@@ -420,41 +428,45 @@ function Toggle({ x, y, pos, onClick }) {
 // The control panel's frame and lettering, placed as on the pedestal's start and
 // electrical panel (the engine auto ignition and inverter switches, which this diagram
 // does not draw, left out).
+const Pt = ({ x, y, children, size = 5.8, anchor = 'middle' }) => (
+  <text x={x} y={y} style={{ ...PANEL_TEXT, fontSize: size, textAnchor: anchor }}>{children}</text>
+);
 const PANEL = (
   <g>
-    <rect x={616} y={12} width={134} height={142} rx={4} fill={C.box} stroke={C.stroke} strokeWidth={0.8} />
-    <Tx x={682.5} y={21} size={5} fill={C.text} bold>IGN &amp; ENG START</Tx>
-    <Tx x={682.5} y={51} size={5} fill={C.text} bold>STARTER ONLY</Tx>
-    <Lbl x={638} y={64} lines={['AVIONICS', 'MASTER PWR']} size={4.8} lh={5.8} fill={C.text} />
-    <Tx x={638} y={99} size={4.8} fill={C.text} bold>OFF</Tx>
-    <Lbl x={722} y={64} lines={['AUX BATT', 'ON/ARMED']} size={4.8} lh={5.8} fill={C.text} />
-    <Tx x={733} y={85} size={4.8} anchor="start" fill={C.text} bold>OFF</Tx>
-    <Tx x={722} y={99} size={4.8} fill={C.text} bold>TEST</Tx>
-    <line x1={628} y1={111} x2={654} y2={111} stroke={C.muted} strokeWidth={0.6} />
-    <line x1={711} y1={111} x2={737} y2={111} stroke={C.muted} strokeWidth={0.6} />
-    <Tx x={682.5} y={111} size={4.6} fill={C.text} bold>MASTER SWITCHES</Tx>
-    <Tx x={682.5} y={140} size={4.2} fill={C.muted}>OFF</Tx>
-    <path d="M 647 140 L 676 140 M 689 140 L 718 140" stroke={C.muted} strokeWidth={0.6} fill="none" />
-    <Tx x={655.7} y={147} size={4.6} fill={C.text} bold>BATT</Tx>
-    <Tx x={682.5} y={147} size={4.6} fill={C.text} bold>GEN NO 1</Tx>
-    <Tx x={709.3} y={147} size={4.6} fill={C.text} bold>GEN NO 2</Tx>
+    <rect x={616} y={12} width={134} height={142} rx={6} fill="#0e1016" stroke="#2c2e38" strokeWidth={1.4} />
+    <Pt x={682.5} y={21} size={6.4}>IGN &amp; ENG START</Pt>
+    <Pt x={682.5} y={51}>STARTER ONLY</Pt>
+    <Pt x={638} y={64}>AVIONICS</Pt>
+    <Pt x={638} y={70.4}>MASTER PWR</Pt>
+    <Pt x={638} y={99}>OFF</Pt>
+    <Pt x={722} y={64}>AUX BATT</Pt>
+    <Pt x={722} y={70.4}>ON/ARMED</Pt>
+    <Pt x={732} y={85} anchor="start">OFF</Pt>
+    <Pt x={722} y={99}>TEST</Pt>
+    <path d="M 628 111 H 652 M 713 111 H 737" stroke={PANEL_INK} strokeWidth={0.5} fill="none" />
+    <Pt x={682.5} y={111}>MASTER SWITCHES</Pt>
+    <Pt x={682.5} y={140.5} size={5}>OFF</Pt>
+    <path d="M 647 140.5 H 675 M 690 140.5 H 718" stroke={PANEL_INK} strokeWidth={0.5} fill="none" />
+    <Pt x={655.7} y={147.5} size={5}>BATT</Pt>
+    <Pt x={682.5} y={147.5} size={5}>GEN NO 1</Pt>
+    <Pt x={709.3} y={147.5} size={5}>GEN NO 2</Pt>
   </g>
 );
 
 // Static captions, built once.
 const CAPTIONS = (
   <g>
-    <Lbl x={90} y={34} lines={['EXT PWR', 'RECEPTACLE']} size={6} lh={7} fill={C.muted} bold={false} />
+    <Lbl x={90} y={34} lines={['EXT PWR', 'RECEPTACLE']} size={6} lh={7} />
     <Tx x={78} y={142} size={5} anchor="end">(SMALL PIN)</Tx>
-    <Lbl x={226} y={40} lines={['EXT PWR', 'RELAY']} size={6} lh={7} fill={C.muted} bold={false} />
-    <Lbl x={166} y={111} lines={['EXT PWR', 'MONITOR']} size={5.5} lh={6.5} fill={C.muted} bold={false} />
-    <Lbl x={182} y={150} lines={['EXT PWR', 'CONT']} size={5.5} lh={6.5} anchor="end" fill={C.muted} bold={false} />
-    <Tx x={397} y={33} size={6}>BATT VOLT / AMMETER</Tx>
-    <Lbl x={300} y={266} lines={['BATT', 'RELAY']} size={6} lh={7} anchor="end" fill={C.muted} bold={false} />
+    <Lbl x={226} y={40} lines={['EXT PWR', 'RELAY']} size={6} lh={7} />
+    <Lbl x={166} y={111} lines={['EXT PWR', 'MONITOR']} size={5.5} lh={6.5} />
+    <Lbl x={182} y={150} lines={['EXT PWR', 'CONT']} size={5.5} lh={6.5} anchor="end" />
+    <Tx x={397} y={33} size={6} fill={C.text}>BATT VOLT / AMMETER</Tx>
+    <Lbl x={300} y={266} lines={['BATT', 'RELAY']} size={6} lh={7} anchor="end" />
     <Tx x={602} y={62} size={5.5} anchor="start">ON</Tx>
     <Tx x={602} y={86} size={5.5} anchor="start">OFF</Tx>
-    <Lbl x={255} y={302} lines={['LEFT', 'STARTER', 'RELAY']} size={6} lh={7} fill={C.muted} bold={false} />
-    <Lbl x={526} y={302} lines={['RIGHT', 'STARTER', 'RELAY']} size={6} lh={7} fill={C.muted} bold={false} />
+    <Lbl x={255} y={302} lines={['LEFT', 'STARTER', 'RELAY']} size={6} lh={7} />
+    <Lbl x={526} y={302} lines={['RIGHT', 'STARTER', 'RELAY']} size={6} lh={7} />
     <Tx x={368} y={196} size={5}>5A</Tx>
     <Tx x={414} y={316} size={5}>5A</Tx>
     <Tx x={124} y={145} size={5}>5A</Tx>
@@ -464,14 +476,14 @@ const CAPTIONS = (
 // Captions of the main bus row and below, inside the LOW group.
 const CAPTIONS_LOW = (
   <g>
-    <Lbl x={294} y={485} lines={['LEFT CURRENT', 'LIMITER']} size={5.6} lh={6.6} fill={C.muted} bold={false} />
-    <Lbl x={487} y={485} lines={['RIGHT CURRENT', 'LIMITER']} size={5.6} lh={6.6} fill={C.muted} bold={false} />
+    <Lbl x={294} y={485} lines={['LEFT CURRENT', 'LIMITER']} size={5.6} lh={6.6} />
+    <Lbl x={487} y={485} lines={['RIGHT CURRENT', 'LIMITER']} size={5.6} lh={6.6} />
     <Tx x={294} y={531} size={5.5}>325A</Tx>
     <Tx x={487} y={531} size={5.5}>325A</Tx>
-    <Tx x={335} y={FUEL_Y - 43} size={6}>L. FUEL QTY</Tx>
-    <Tx x={446} y={FUEL_Y - 43} size={6}>R. FUEL QTY</Tx>
-    <Tx x={238} y={762} size={5.5} anchor="start" fill={C.text} bold>AHRS1</Tx>
-    <Tx x={543} y={762} size={5.5} anchor="end" fill={C.text} bold>AHRS2</Tx>
+    <Tx x={335} y={FUEL_Y - 43} size={6} fill={C.text}>L. FUEL QTY</Tx>
+    <Tx x={446} y={FUEL_Y - 43} size={6} fill={C.text}>R. FUEL QTY</Tx>
+    <Tx x={238} y={762} size={5.5} anchor="start" fill={C.text}>AHRS1</Tx>
+    <Tx x={543} y={762} size={5.5} anchor="end" fill={C.text}>AHRS2</Tx>
     <Tx x={222} y={747.5} size={5}>10A</Tx>
     <Tx x={222} y={771} size={5}>2A</Tx>
     <Tx x={559} y={747.5} size={5}>10A</Tx>
@@ -627,9 +639,9 @@ export default function T44CElecDiagram({ fullPage } = {}) {
           {/* ═══ External power ═══ */}
           <g className="dgm-hot" onClick={() => setExtPwr(v => !v)}>
             <rect x={16} y={104} width={52} height={20} rx={2}
-              fill={extPwr ? C.boxAlt : 'transparent'} stroke={extPwr ? C.wire : C.stroke} strokeWidth={0.7} />
-            <Tx x={42} y={110} size={5.5} bold fill={extPwr ? C.wire : C.muted}>{extPwr ? 'UNPLUG' : 'PLUG IN'}</Tx>
-            <Tx x={42} y={118} size={5.5} bold fill={extPwr ? C.wire : C.muted}>EXT PWR</Tx>
+              fill={extPwr ? C.boxAlt : 'transparent'} stroke={extPwr ? C.wire : C.text} strokeWidth={0.9} />
+            <Tx x={42} y={110} size={5.5} fill={extPwr ? C.wire : C.text}>{extPwr ? 'UNPLUG' : 'PLUG IN'}</Tx>
+            <Tx x={42} y={118} size={5.5} fill={extPwr ? C.wire : C.text}>EXT PWR</Tx>
           </g>
           <Wire d="M 86 62 L 66 62 L 66 72" />
           <GroundDown x={66} y={72} />
@@ -641,11 +653,11 @@ export default function T44CElecDiagram({ fullPage } = {}) {
           <Diode x={190} y={155} dir="d" />
           <GroundDown x={190} y={164} />
           <Hot x={82} y={50} w={16} h={96} r={3} out={2} onClick={info('extPwr')}>
-            <rect x={82} y={50} width={16} height={96} rx={2} fill={C.box} stroke={C.stroke} strokeWidth={0.7} />
+            <rect x={82} y={50} width={16} height={96} rx={2} fill={C.box} stroke={C.text} strokeWidth={0.9} />
             {[62, 93, 133].map(y => <circle key={y} cx={90} cy={y} r={2.6} fill={C.bg} stroke={C.muted} strokeWidth={0.9} />)}
           </Hot>
-          <rect x={160} y={127} width={12} height={12} fill={C.box} stroke={C.stroke} strokeWidth={0.7} />
-          <rect x={220} y={126} width={12} height={22} fill={C.box} stroke={C.stroke} strokeWidth={0.7} />
+          <rect x={160} y={127} width={12} height={12} fill={C.box} stroke={C.text} strokeWidth={0.9} />
+          <rect x={220} y={126} width={12} height={22} fill={C.box} stroke={C.text} strokeWidth={0.9} />
           <line x1={226} y1={126} x2={226} y2={70} stroke={C.muted} strokeWidth={0.8} strokeDasharray="3 2" />
           <Hot x={210} y={54} w={32} h={18} r={4} onClick={info('extRelay')}>
             <Contact x={226} y={66} closed={extPwr} live={extPwr} />
@@ -653,8 +665,8 @@ export default function T44CElecDiagram({ fullPage } = {}) {
 
           {/* ═══ Battery, shunt, meter ═══ */}
           <GroundUp x={329} y={44} />
-          <rect x={323} y={44} width={12} height={56} fill={C.box} stroke={C.stroke} strokeWidth={0.7} />
-          {'SHUNT'.split('').map((ch, i) => <Tx key={i} x={329} y={52 + i * 10} size={5.5}>{ch}</Tx>)}
+          <rect x={323} y={44} width={12} height={56} fill={C.box} stroke={C.text} strokeWidth={0.9} />
+          {'SHUNT'.split('').map((ch, i) => <Tx key={i} x={329} y={52 + i * 10} size={5.5} fill={C.text}>{ch}</Tx>)}
           <path d="M 335 58 L 368 58 M 335 86 L 368 86" stroke={C.stroke} strokeWidth={0.8} fill="none" />
           <Wire d="M 329 100 L 329 130" live reverse={charging} />
           <BattMeter cx={397} cy={72} state={s.battery} volts={s.battVolts} onClick={info('battMeter')} />
@@ -680,12 +692,12 @@ export default function T44CElecDiagram({ fullPage } = {}) {
           <Brk x={414} y={304} live={batt && L.bb} dim />
           <Diode x={470} y={304} />
           <Wire d="M 560 74 L 478 74 L 478 245 L 376 245 L 376 264" live={batt} dim />
-          <rect x={370} y={264} width={34} height={12} fill={C.box} stroke={C.stroke} strokeWidth={0.7} />
+          <rect x={370} y={264} width={34} height={12} fill={C.box} stroke={C.text} strokeWidth={0.9} />
           <path d="M 398 264 L 398 254 L 455 254 L 455 263" stroke={C.stroke} strokeWidth={1} fill="none" />
           <GroundDown x={455} y={263} />
           <line x1={370} y1={270} x2={337} y2={270} stroke={C.muted} strokeWidth={0.8} strokeDasharray="3 2" />
           <Hot x={516} y={50} w={28} h={18} r={3} onClick={info('battSw')}>
-            <Lbl x={530} y={58} lines={['BATT', 'SW']} size={6} lh={7} fill={C.muted} bold={false} />
+            <Lbl x={530} y={58} lines={['BATT', 'SW']} size={6} lh={7} />
           </Hot>
           <Hot x={552} y={54} w={48} h={40} r={4} onClick={info('battSw')}>
             <line x1={560} y1={74} x2={594} y2={batt ? 62 : 86} stroke={batt ? C.wire : C.wireDead} strokeWidth={1.4} />
@@ -695,25 +707,25 @@ export default function T44CElecDiagram({ fullPage } = {}) {
           </Hot>
 
           {/* ═══ The FAULT WARNING flasher and the GEN OUT annunciators, top centre ═══ */}
-          <Lamp x={316} y={3} w={28} h={18} lines={['FAULT', 'WARNING']} on={faultWarning && L.sub} solid flash
-            size={4.2} onClick={() => setFaultWarning(false)} />
-          <Lamp x={352} y={4} w={42} h={16} lines={['LH GEN', 'OUT']} on={s.lights.lhGenOut} />
-          <Lamp x={402} y={4} w={42} h={16} lines={['RH GEN', 'OUT']} on={s.lights.rhGenOut} />
+          <Lamp x={300} y={3} w={32} h={18} lines={['FAULT', 'WARNING']} on={faultWarning && L.sub} solid flash
+            size={6.4} onClick={() => setFaultWarning(false)} />
+          <Lamp x={338} y={3} w={56} h={18} lines={['LH GEN', 'OUT']} on={s.lights.lhGenOut} />
+          <Lamp x={398} y={3} w={56} h={18} lines={['RH GEN', 'OUT']} on={s.lights.rhGenOut} />
 
           {/* ═══ Control panel: every switch, where the pedestal has it ═══ */}
           {PANEL}
           <Toggle x={667.2} y={36} pos={starter.l ? 'up' : 'mid'} onClick={() => setStarter(v => ({ ...v, l: !v.l }))} />
           <Toggle x={697.8} y={36} pos={starter.r ? 'up' : 'mid'} onClick={() => setStarter(v => ({ ...v, r: !v.r }))} />
           <Hot x={711} y={26.5} w={36} h={19} r={3} out={1.5} onClick={info('aps')}>
-            <Lamp x={712} y={27.5} w={34} h={8.5} kind="caution" lines={['AUX ON']} on={s.lights.auxOn} />
-            <Lamp x={712} y={36} w={34} h={8.5} kind="white" lines={['AUX TEST']} on={s.lights.auxTest} />
+            <Lamp x={712} y={27.5} w={34} h={8.5} kind="caution" size={6} lines={['AUX ON']} on={s.lights.auxOn} />
+            <Lamp x={712} y={36} w={34} h={8.5} kind="white" size={6} lines={['AUX TEST']} on={s.lights.auxTest} />
           </Hot>
           <Toggle x={638} y={85} pos={avMaster ? 'up' : 'down'} onClick={() => setAvMaster(v => !v)} />
           <Toggle x={722} y={85} pos={aux === 'on' ? 'up' : aux === 'test' ? 'down' : 'mid'} onClick={clickAux} />
           {/* The gang bar: pushed, it takes the three master switches to OFF */}
           <Hot x={641} y={115} w={83} h={7} r={3} out={1} onClick={gangbar}>
             <path d="M 644 135 L 644 120 Q 644 118 646 118 L 719 118 Q 721 118 721 120 L 721 135"
-              fill="none" stroke={C.muted} strokeWidth={2.2} strokeLinecap="round" />
+              fill="none" stroke="#b9bcc3" strokeWidth={2.2} strokeLinecap="round" />
           </Hot>
           <Toggle x={655.7} y={129} pos={batt ? 'up' : 'down'} onClick={() => setBatt(v => !v)} />
           {[['l', 682.5], ['r', 709.3]].map(([side, x]) => (
@@ -732,11 +744,11 @@ export default function T44CElecDiagram({ fullPage } = {}) {
                 <Wire d={`M ${x} ${G + 30} L ${x} ${G + 96}`} live={on} />
                 <Wire d={`M ${x} ${G + 122} L ${x} ${G + 132}`} live={on} />
                 <Wire d={`M ${x} ${G + 156} L ${x} ${MAIN_Y - UP}`} live={on} />
-                <rect x={x - 6} y={G + 48} width={12} height={30} fill={C.box} stroke={C.stroke} strokeWidth={0.7} />
+                <rect x={x - 6} y={G + 48} width={12} height={30} fill={C.box} stroke={C.text} strokeWidth={0.9} />
                 <path d={`M ${x + 6 * m} ${G + 56} L ${mx - 32 * m} ${G + 72} M ${x + 6 * m} ${G + 70} L ${mx - 34 * m} ${G + 82}`}
                   stroke={C.stroke} strokeWidth={0.8} fill="none" />
                 <Hot cx={x} cy={G} rc={30} out={2} onClick={info('gen')}>
-                  <circle cx={x} cy={G} r={30} fill={C.box} stroke={on || cranking ? C.wire : C.stroke} strokeWidth={on || cranking ? 1.4 : 0.8} />
+                  <circle cx={x} cy={G} r={30} fill={C.box} stroke={on || cranking ? C.wire : C.text} strokeWidth={on || cranking ? 1.4 : 0.9} />
                   <Lbl x={x} y={G - 7} lines={[side === 'l' ? 'LEFT' : 'RIGHT', 'STARTER', 'GENERATOR']} size={5.6} lh={7} fill={C.text} />
                 </Hot>
                 {bad && <RedX cx={x} cy={G} size={34} />}
@@ -746,10 +758,10 @@ export default function T44CElecDiagram({ fullPage } = {}) {
                 {genSwitch(side, x)}
                 <Hot x={side === 'l' ? x + 9 : x - 37} y={G + 162} w={28} h={16} r={3} onClick={info('genSw')}>
                   <Lbl x={x + 12 * m} y={G + 168} lines={[side === 'l' ? 'L. GEN' : 'R. GEN', 'SWITCH']} size={5.4} lh={6.4}
-                    anchor={side === 'l' ? 'start' : 'end'} fill={C.muted} bold={false} />
+                    anchor={side === 'l' ? 'start' : 'end'} />
                 </Hot>
                 <Hot x={mx - 26} y={G + 27} w={52} h={18} r={3} onClick={info('loadmeter')}>
-                  <Lbl x={mx} y={G + 34} lines={[side === 'l' ? 'LEFT VOLT /' : 'RIGHT VOLT /', 'LOAD METER']} size={6} lh={7} fill={C.muted} bold={false} />
+                  <Lbl x={mx} y={G + 34} lines={[side === 'l' ? 'LEFT VOLT /' : 'RIGHT VOLT /', 'LOAD METER']} size={6} lh={7} />
                 </Hot>
               </g>
             );
@@ -767,10 +779,10 @@ export default function T44CElecDiagram({ fullPage } = {}) {
               </Hot>
               <line x1={x} y1={340} x2={x} y2={358} stroke={C.muted} strokeWidth={0.8} strokeDasharray="3 2" />
               <rect x={x - 6} y={358} width={12} height={20} rx={1.5}
-                fill={starter[side] ? C.boxAlt : C.box} stroke={starter[side] ? C.wire : C.stroke} strokeWidth={0.8} />
-              <Tx x={x} y={368} size={4.6} fill={starter[side] ? C.wire : C.muted} bold>{starter[side] ? 'ON' : 'OFF'}</Tx>
+                fill={starter[side] ? C.boxAlt : C.box} stroke={starter[side] ? C.wire : C.text} strokeWidth={0.9} />
+              <Tx x={x} y={368} size={4.6} fill={starter[side] ? C.wire : C.muted}>{starter[side] ? 'ON' : 'OFF'}</Tx>
               <Lbl x={side === 'l' ? x - 12 : x + 12} y={362} lines={[side === 'l' ? 'LEFT' : 'RIGHT', 'STARTER', 'SWITCH']}
-                size={5.6} lh={6.8} anchor={side === 'l' ? 'end' : 'start'} fill={C.muted} bold={false} />
+                size={5.6} lh={6.8} anchor={side === 'l' ? 'end' : 'start'} />
             </g>
           ))}
 
@@ -811,9 +823,9 @@ export default function T44CElecDiagram({ fullPage } = {}) {
           <line x1={140} y1={643} x2={128} y2={641} stroke={C.muted} strokeWidth={0.8} strokeDasharray="3 2" />
           <Hot x={140} y={632} w={62} h={22} r={4} out={2} onClick={info('avMaster')}>
             <rect x={140} y={632} width={62} height={22} rx={2.5} fill={avMaster ? C.boxAlt : C.box}
-              stroke={avMaster ? C.wire : C.stroke} strokeWidth={0.8} />
-            <Tx x={171} y={639} size={5.2} fill={C.text} bold>AVIONICS MASTER</Tx>
-            <Tx x={171} y={647} size={5.2} fill={avMaster ? C.wire : C.muted} bold>{avMaster ? 'ON' : 'OFF'}</Tx>
+              stroke={avMaster ? C.wire : C.text} strokeWidth={0.9} />
+            <Tx x={171} y={639} size={5.2} fill={C.text}>AVIONICS MASTER</Tx>
+            <Tx x={171} y={647} size={5.2} fill={avMaster ? C.wire : C.muted}>{avMaster ? 'ON' : 'OFF'}</Tx>
           </Hot>
 
           {/* Fuel buses */}
@@ -838,9 +850,9 @@ export default function T44CElecDiagram({ fullPage } = {}) {
             stroke={C.muted} strokeWidth={1} fill="none" />
           <Hot x={300} y={645} w={58} h={22} r={4} out={2} onClick={info('aps')}>
             <rect x={300} y={645} width={58} height={22} rx={2.5} fill={aux === 'off' ? C.box : C.boxAlt}
-              stroke={aux === 'off' ? C.stroke : C.wire} strokeWidth={0.8} />
-            <Tx x={329} y={652} size={5.2} fill={C.text} bold>AUX BATT SWITCH</Tx>
-            <Tx x={329} y={660} size={5.2} fill={aux === 'off' ? C.muted : C.wire} bold>
+              stroke={aux === 'off' ? C.text : C.wire} strokeWidth={0.9} />
+            <Tx x={329} y={652} size={5.2} fill={C.text}>AUX BATT SWITCH</Tx>
+            <Tx x={329} y={660} size={5.2} fill={aux === 'off' ? C.muted : C.wire}>
               {aux === 'on' ? 'ON/ARMED' : aux === 'test' ? 'TEST' : 'OFF'}
             </Tx>
           </Hot>
@@ -849,7 +861,7 @@ export default function T44CElecDiagram({ fullPage } = {}) {
             <g key={name}>
               <Wire d={`M ${x} 701 L ${x} 728`} live={L.ess} />
               <VB x={x} y={714} live={L.ess} amps={amps} />
-              <Tx x={x} y={736} size={5.4} fill={C.text} bold>{name}</Tx>
+              <Tx x={x} y={736} size={5.4} fill={C.text}>{name}</Tx>
             </g>
           ))}
 
@@ -869,7 +881,7 @@ export default function T44CElecDiagram({ fullPage } = {}) {
                 <Brk x={edge + 14 * m} y={762} live={on} rev={side === 'r'} />
                 <Part x={bx} y={733} w={56} h={36} lines={[side === 'l' ? 'NO.1' : 'NO.2', 'DC-DC', 'CONV']} size={5.6} onClick={info('conv')} />
                 <MiniPfd x={px} y={712} on={pfd} />
-                <Tx x={px + 17} y={753.5} size={5.2} fill={C.text} bold>{side === 'l' ? 'PFD1' : 'PFD2'}</Tx>
+                <Tx x={px + 17} y={753.5} size={5.2} fill={C.text}>{side === 'l' ? 'PFD1' : 'PFD2'}</Tx>
               </g>
             );
           })}
@@ -899,9 +911,9 @@ export default function T44CElecDiagram({ fullPage } = {}) {
           ))}
           <Wire d={`M 438 ${HOT_Y} L 438 ${HOT_Y - 40}`} live />
           <VB x={438} y={HOT_Y - 22} live rev />
-          <rect x={396} y={HOT_Y - 82} width={84} height={42} rx={2} fill={C.box} stroke={C.stroke} strokeWidth={0.6} />
+          <rect x={396} y={HOT_Y - 82} width={84} height={42} rx={2} fill={C.box} stroke={C.text} strokeWidth={0.9} />
           <Lbl x={438} y={HOT_Y - 74} lines={['WING SPAR LIGHT', 'AFT COMPARTMENT LIGHT', 'BAGGAGE DOOR OPEN LIGHT', 'CABIN DOOR OBSERVER LIGHT', 'CROSSFEED LIGHT']}
-            size={4.5} lh={7.2} fill={C.text} bold={false} />
+            size={4.5} lh={7.2} fill={C.text} />
 
           {/* ═══ Buses, drawn over the wire ends ═══ */}
           <PBus x1={ROW.lm[0]} x2={ROW.lm[1]} y={MAIN_Y} label="LEFT MAIN BUS" color={C.gen} live={L.lm} onClick={info('lm')} />

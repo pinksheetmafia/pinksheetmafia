@@ -73,8 +73,7 @@ const TABS = [
   { id: 'radio-navigation', label: 'Radio Navigation', items: NAV_TASKS },
   { id: 'approaches', label: 'Local Approaches', folders: APPROACH_FOLDERS },
   // A start that flies an RNAV (GPS) approach is offered once that approach's plate is in.
-  // Off the bar until it is listed: reached by its address, and shown in the bar while open.
-  { id: 'fms', label: 'FMS', hidden: true, items: FMS_STARTS.filter((x) => !x.rnav || RNAV_PLATES.some((p) => p.rnav === x.rnav)) },
+  { id: 'fms', label: 'FMS', items: FMS_STARTS.filter((x) => !x.rnav || RNAV_PLATES.some((p) => p.rnav === x.rnav)) },
 ];
 const holds = (tab, pattern) => itemsOf(tab).some((i) => i.id === pattern);
 

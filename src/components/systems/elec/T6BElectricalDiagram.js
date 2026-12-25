@@ -24,13 +24,13 @@ const T = {
 };
 // ── Main component ───────────────────────────────────────────────────
 // Opened from the engine diagram, `engine` is the engine's live state, and the switches
-// are set as the start checklist leaves them: battery and generator ON throughout (the
-// engine page's displays are lit, so the battery is on), the starter relay closed while
-// the starter runs (MANUAL holds it), the generator on line only once the starter has
-// dropped out above 50% N1, and the avionics master ON once the engine is running.
+// are set as the engine page leaves them: battery ON throughout (the engine page's
+// displays are lit, so the battery is on), the generator OFF for a start and ON after
+// QUICK START, the starter relay closed while the starter runs (MANUAL holds it), and the
+// avionics master ON once the engine is running.
 // `fullPage` goes to the shell.
 const engineSwitches = e => ({
-  fBat: true, fGen: true, rBat: false, rGen: false, rStarter: 0, rStrAuto: false,
+  fBat: true, fGen: e.gen, rBat: false, rGen: false, rStarter: 0, rStrAuto: false,
   fStarter: e.sw === 'manual' ? 2 : 0,
   fStrAuto: e.starter && e.sw !== 'manual',
   fAviMstr: e.lit && !e.starter,
@@ -65,11 +65,11 @@ export default function T6BElectricalDiagram({ engine, fullPage } = {}) {
     fStrAuto: false, rStrAuto: false, // relay-engaged flag set by AUTO/RESET, cleared at N1>=60
     ...(engine ? engineSwitches(engine) : {}),
   }));
-  const engSw = engine?.sw, engStarter = engine?.starter, engLit = engine?.lit;
+  const engSw = engine?.sw, engStarter = engine?.starter, engLit = engine?.lit, engGen = engine?.gen;
   useEffect(() => {
     if (engSw == null) return;
-    setSw(s => ({ ...s, ...engineSwitches({ sw: engSw, starter: engStarter, lit: engLit }) }));
-  }, [engSw, engStarter, engLit]);
+    setSw(s => ({ ...s, ...engineSwitches({ sw: engSw, starter: engStarter, lit: engLit, gen: engGen }) }));
+  }, [engSw, engStarter, engLit, engGen]);
   // The generator can carry the bus only once the engine has it turning fast enough.
   const genTurning = !engine || (!engine.starter && engine.n1 >= 50);
   const tog    = (k) => setSw(s => ({ ...s, [k]: !s[k] }));

@@ -50,6 +50,13 @@ export const T44C_PROP_NUMBERS = {
     { value: '-5°', label: 'Zero thrust (top of the reverse range marks)', highlight: false },
     { value: '-11°', label: 'Maximum reverse', highlight: false },
 
+    { section: 'Acceleration' },
+    { value: '2 seconds', label: 'Maximum time', highlight: 'warning' },
+    { value: '2,420 rpm', label: 'Np', highlight: 'warning' },
+    { value: '102.6 percent', label: 'N1', highlight: 'warning' },
+    { value: '2,100 lb-ft', label: 'Torque', highlight: 'warning' },
+    { value: '850 °C', label: 'ITT', highlight: 'warning' },
+
     { section: 'Maximum Reverse' },
     { value: '1 minute', label: 'Maximum time', highlight: 'warning' },
     { value: '2,100 rpm', label: 'Np', highlight: 'warning' },
@@ -154,6 +161,10 @@ export const T44C_PROP_INFO = {
       'Each propeller lever establishes rpm for the respective propeller by altering the setting of a primary governor attached to the propeller gear reduction housing.',
       'The primary governor controls the prop rpm for the entire normal range of rpm by sensing the flyweight rotation against the speeder spring and metering oil through the pilot valve.',
       'If the propeller governor fails, the propeller will either feather or overspeed.',
+      'The engine with the disabled prop may be operated to provide electrical power.',
+    ],
+    photos: [
+      { src: '/systems/t44cprop/engine-front-and-accessory-sections.webp', caption: 'Systems Course handout Figure 3-1, PT6A-34B Engine' },
     ],
   },
 
@@ -162,6 +173,10 @@ export const T44C_PROP_INFO = {
     items: [
       'Each prop lever sets the rpm for its respective propeller by adjusting the speeder spring tension on top of the primary governor.',
       'If the prop governor control linkage fails, the affected prop will go to 2,200 rpm or maintain the last rpm setting.',
+    ],
+    photos: [
+      { src: '/systems/t44cprop/quadrant-to-engine.webp', caption: 'Systems Course handout Figure 3-3, Power Quadrant Controls' },
+      { src: '/systems/t44cprop/quadrant-lever-notes.webp', caption: 'Systems Course handout Figure 3-3, Power Quadrant Controls' },
     ],
   },
   speeder: { title: 'Speeder Spring' },
@@ -186,6 +201,9 @@ export const T44C_PROP_INFO = {
     items: [
       'Should a primary governor malfunction (exceeding 2,200 rpm by more than 4 percent), an overspeed governor cuts in (2,288 ±40 rpm), dumping oil from the propeller to prevent rpm from exceeding safe limits.',
       'The overspeed governor may not control minimum blade angle.',
+    ],
+    photos: [
+      { src: '/systems/t44cprop/engine-front-and-accessory-sections.webp', caption: 'Systems Course handout Figure 3-1, PT6A-34B Engine' },
     ],
   },
   rpmadjust: { title: 'RPM Adjustment (2288 RPM)' },
@@ -222,6 +240,10 @@ export const T44C_PROP_INFO = {
       'Moving the power levers aft of IDLE without the engine running will result in damage to the reverse linkage mechanism.',
       'To prevent damage to reversing linkage, propeller levers must be in HIGH RPM position prior to propeller reversing.',
     ],
+    photos: [
+      { src: '/systems/t44cprop/quadrant-to-engine.webp', caption: 'Systems Course handout Figure 3-3, Power Quadrant Controls' },
+      { src: '/systems/t44cprop/quadrant-lever-notes.webp', caption: 'Systems Course handout Figure 3-3, Power Quadrant Controls' },
+    ],
   },
 
   lowstop: {
@@ -233,6 +255,11 @@ export const T44C_PROP_INFO = {
       'Zero thrust at -5°.',
       'Reverse at -11°.',
     ],
+    photos: [
+      { src: '/systems/t44cprop/blade-angle-idle.webp', caption: 'Systems Course handout Figure 4-3, Specific Blade Angles' },
+      { src: '/systems/t44cprop/blade-angle-top-of-reverse.webp', caption: 'Systems Course handout Figure 4-3, Specific Blade Angles' },
+      { src: '/systems/t44cprop/blade-angle-max-reverse.webp', caption: 'Systems Course handout Figure 4-3, Specific Blade Angles' },
+    ],
   },
 
   blades: {
@@ -241,6 +268,10 @@ export const T44C_PROP_INFO = {
       'A three-bladed aluminum propeller is installed on each engine.',
       'These propellers are hydraulically controlled, constant-speed, full-feathering, and reversible.',
       'The blades are twisted to maintain even thrust.',
+    ],
+    photos: [
+      { src: '/systems/t44cprop/spinner-deice-boots.webp', caption: 'Spinner and blade deicing boots' },
+      { src: '/systems/t44cprop/prop-blade.webp', caption: 'Propeller blade' },
     ],
   },
 
@@ -275,7 +306,12 @@ export const T44C_PROP_INFO = {
       'Distinct movement (pulling up and then aft on the power lever) is required to obtain beta or reverse thrust.',
       'Power lever movement in the beta range (area from IDLE to REVERSE, 15 to -5° blade angle) controls propeller pitch only.',
       'In the REVERSE range (-5 to -11° blade angle), power lever movement controls both N1 rpm and propeller pitch.',
+      'The best power lever position for taxi is generally at the boundary of beta and reverse where an increase in engine rpm and engine noise is first detected.',
       'With the autofeather switch in the ARMED position, retarding one or both power levers below the 90% position will completely disengage the autofeather system.',
+    ],
+    photos: [
+      { src: '/systems/t44cprop/quadrant-to-engine.webp', caption: 'Systems Course handout Figure 3-3, Power Quadrant Controls' },
+      { src: '/systems/t44cprop/quadrant-lever-notes.webp', caption: 'Systems Course handout Figure 3-3, Power Quadrant Controls' },
     ],
   },
 
@@ -330,6 +366,9 @@ export const T44C_PROP_INFO = {
       'System operation requires synchronization of the propellers in the normal manner and then selecting ON position of the PROP SYNC switch.',
       'When the switch is placed in the OFF position, the actuator will automatically run to the center range before stopping.',
     ],
+    photos: [
+      { src: '/systems/t44cprop/prop-sync-switch.webp', caption: 'PROP SYNC switch' },
+    ],
   },
 
   gear: {
@@ -359,6 +398,7 @@ export const T44C_PROP_INFO = {
       'The autofeather system has a cross-interlocking safety feature designed into the control circuit to prevent automatic feathering of both propellers.',
       'Before a propeller feathers automatically, the interlock disarms the autofeather circuit of the opposite propeller.',
       'After feathering has occurred for one propeller, the opposite propeller can be feathered only by the manual control.',
+      'Do not pull the power levers to idle during the autofeathering sequence as the autofeather system would be disarmed while feathering.',
     ],
   },
 

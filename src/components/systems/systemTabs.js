@@ -9,7 +9,7 @@
 // reached by its address only: it has no button in the sub-navbar unless it is the one open,
 // and the page opens on the first listed system.
 export const SYSTEM_TABS = [
-  { id: 'engine', label: 'Engine', unlisted: true },
+  { id: 'engine', label: 'Engine' },
   { id: 'hyds',  label: 'Hydraulics' },
   { id: 'oil',   label: 'Oil' },
   { id: 'prop',  label: 'Propeller' },
@@ -23,4 +23,5 @@ export const T44C_SYSTEM_TABS = [
   { id: 'fuel', label: 'Fuel' },
   { id: 'elec', label: 'Electrical' },
   { id: 'prop', label: 'Propeller' },
+  { id: 'engine', label: 'Engines' },
 ];

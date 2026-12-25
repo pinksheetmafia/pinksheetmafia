@@ -18,4 +18,5 @@ export const T44C_DIAGRAMS = {
   fuel: lazy(() => import('./t44cFuel/T44CFuelDiagram')),
   elec: lazy(() => import('./t44cElec/T44CElecDiagram')),
   prop: lazy(() => import('./t44cProp/T44CPropDiagram')),
+  engine: lazy(() => import('./t44cEngine/T44CEngineDiagram')),
 };

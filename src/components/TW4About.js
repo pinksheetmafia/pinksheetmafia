@@ -68,9 +68,9 @@ const CONTENT = {
   },
   '/primary/systems': {
     icon: 'systems',
-    blurb: 'Six live T-6B schematics: hydraulics, prop, oil, electrical, OBOGS, fuel.',
+    blurb: 'Seven live T-6B schematics: engine, hydraulics, oil, prop, electrical, OBOGS, fuel.',
     more: [
-      'The Systems page features interactive diagrams for T-6B aircraft systems. Explore hydraulics, electrical, and more systems to come with annotated schematics that let you trace flows, understand relationships between components, and build systems knowledge for your systems briefs.',
+      'The Systems page features interactive diagrams for T-6B aircraft systems. Explore the engine, hydraulics, oil, propeller, electrical, OBOGS and fuel systems with annotated schematics that let you trace flows, understand relationships between components, and build systems knowledge for your systems briefs.',
     ],
   },
   '/primary/jetlog': {

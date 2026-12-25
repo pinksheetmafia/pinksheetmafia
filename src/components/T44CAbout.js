@@ -18,6 +18,7 @@ const CONTENT = {
     more: [
       'The EPs tab drills the EPs and NWCs, and the normal procedures done from memory, on a T-44C panel. Critical action memory items are marked, as are the steps requiring the concurrence of both pilots.',
       'The Hollywood and SSE Cases tabs run the Hollywood checklists and the SSE cases on the same panel.',
+      'The panel\'s PFDs, flight guidance panel and FMS are live. Click one to enlarge it and work it: run the radar test, set the bugs and minimums, or build the flight plan the Before Takeoff Checklist asks for.',
       'The Limits tab is the T-44C operating limits sheet to fill in from memory, with the answers a click away when you are stuck.',
     ],
   },
@@ -62,17 +63,18 @@ const CONTENT = {
   },
   '/t44c/bi': {
     icon: 'adi',
-    blurb: 'Fly BI patterns, radio navigation and real approaches on a T-44C PFD, FGP and autopilot.',
+    blurb: 'Fly BI patterns, radio navigation and real approaches on a T-44C PFD, FGP, autopilot and FMS.',
     more: [
       'Chair fly your scan on a simulated T-44C PFD, by hand or on the autopilot. Turn, Oscar, Bravo, Charlie and Yankee patterns are built out with corresponding maps. Stalls, unusual attitudes and the ESIS allow you to see different scans and maneuvers. Add random drift to practice making corrections.',
       'Fly radial intercepts, point to point, arcs and holding around Corpus Christi. You can also fly several ILS, LOC, VOR and TACAN approaches in the local area, built from the current FAA plates. Tune the radios, set your minimums, and couple the autopilot to practice procedures throughout the entire approach.',
+      'The FMS tab is the flight management system on its CDU. Start on deck at Navy Corpus with the FMS cold, or airborne with a plan in: initialize the position, load a route, fly direct-to, holds and RNAV approaches with VNAV, and follow it on the PFD map.',
     ],
   },
   '/t44c/systems': {
     icon: 'systems',
-    blurb: 'Three live T-44C schematics: fuel, electrical, propeller.',
+    blurb: 'Four live T-44C schematics: fuel, electrical, propeller, engines.',
     more: [
-      'The Systems page features interactive diagrams for T-44C aircraft systems. Explore the fuel, electrical and propeller systems on annotated schematics that work from the cockpit controls: move the levers and switches, simulate a failure, trace the flows, and build systems knowledge for your systems briefs.',
+      'The Systems page features interactive diagrams for T-44C aircraft systems. Explore the fuel, electrical, propeller and engine systems on annotated schematics that work from the cockpit controls: move the levers and switches, simulate a failure, trace the flows, and build systems knowledge for your systems briefs.',
     ],
   },
 };
