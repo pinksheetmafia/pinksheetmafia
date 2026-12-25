@@ -8697,8 +8697,8 @@ textarea.incorrect-answer {
   background-color: var(--surface-eeeeee);
 }
 
-/* The T-44C's SSE cases (T44C/SSECases.js): the script in a box of one height, so Reveal under
-   it never moves as the lines come up. */
+/* The T-44C's SSE cases (T44C/SSECases.js): the card grows in a slot of one height, so Reveal
+   under it never moves as the lines come up. */
 .t44c-case-pick {
   display: flex;
   flex-wrap: wrap;
@@ -8712,9 +8712,10 @@ textarea.incorrect-answer {
   padding: 8px 6px;
   max-width: 100%;
   font-size: 14px;
+  font-weight: 600;
   color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-accent);
   border-radius: 4px;
 }
 
@@ -8736,83 +8737,33 @@ textarea.incorrect-answer {
   background: var(--btn);
 }
 
-.epl-card.t44c-case-card {
-  width: 100%;
-  max-width: 560px;
+.t44c-case-slot {
+  height: 440px;
 }
 
-.t44c-case-cue {
-  padding: 10px 12px;
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--ink);
-  background: var(--wash);
-  border-bottom: 1px solid var(--line);
+/* A little wider than an EP's card: a call is a sentence, not a setting. */
+.epl-card.t44c-case-card,
+.limits-eps-container button.t44c-case-reveal {
+  width: 420px;
+  max-width: 100%;
 }
 
 .t44c-case-script {
-  height: 380px;
-  padding: 8px 12px;
+  max-height: 370px;
   overflow-y: auto;
-  color: var(--ink);
-  background: var(--surface);
 }
 
-.t44c-case-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 4px 0;
+.t44c-case-script .epl-who {
+  width: 20px;
 }
 
-.t44c-case-who {
-  flex: none;
-  width: 24px;
-  font-size: 12px;
-  font-weight: bold;
-  color: var(--ink-accent);
-}
-
-.t44c-case-line .epl-read {
-  font-size: 15px;
-  line-height: 1.4;
-}
-
-.t44c-case-line--me .epl-read {
-  font-weight: bold;
-}
-
-.t44c-case-line em {
+/* What someone else says back, or a call that is not required. */
+.epl-step.t44c-case-reply {
   font-weight: normal;
-}
-
-.t44c-case-line .epl-input {
-  padding: 8px;
-  font-size: 16px;
-  line-height: 1.3;
-  color: var(--ink);
-  background: var(--surface);
-  border-color: var(--line);
-}
-
-.t44c-case-do {
-  margin: 8px 0;
-  font-size: 14px;
-  font-style: italic;
-  line-height: 1.4;
-}
-
-.t44c-case-end {
-  margin: 12px 0 4px;
-  font-size: 14px;
-  font-weight: bold;
-  text-align: center;
 }
 
 .limits-eps-container button.t44c-case-reveal {
   display: block;
-  width: 100%;
-  max-width: 560px;
   margin: 12px auto;
   padding: 16px 0;
   font-size: 20px;
@@ -9845,6 +9796,29 @@ textarea.incorrect-answer {
 .epl-live:not(.epl-live--open) .bi-pfd-bezel,
 .epl-live:not(.epl-live--open) .bi-pfd-key {
   display: none;
+}
+
+/* Hint on a step the displays answer: the display to work is ringed, and what is missing is said
+   in a line across the top of its panel's picture. */
+.epl-live--hint {
+  outline: 3px solid #ffd23f;
+  outline-offset: 2px;
+  z-index: 3;
+}
+
+.epl-live-tip {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5%;
+  transform: translateX(-50%);
+  z-index: 8;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: #ffd23f;
+  color: #111316;
+  font: 700 13px/1.3 Arial, Helvetica, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* A display the model has put out: its glass, dark. */
@@ -15226,6 +15200,11 @@ text.bi-grid,
 .bi-cdu-g { fill: #a4e83a; }
 .bi-cdu-m { fill: #ef62e6; }
 .bi-cdu-y { fill: #f5d93b; }
+
+/* A message the page's Hint put up: dark on a yellow bar. */
+.bi-cdu-k { fill: #111316; }
+
+.bi-cdu-hint { fill: #f5d93b; }
 
 .bi-cdu-exec {
   fill: none;

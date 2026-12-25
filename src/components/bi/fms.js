@@ -210,6 +210,9 @@ const bad = (st, text = 'INVALID ENTRY') => ({ ...st, err: text });
 const used = (st) => ({ ...st, scratch: '' });
 const go = (st, id, extra = {}) => ({ ...st, routeAsk: null, page: { id, n: 1, which: st.page.which || 'act', ...extra } });
 const post = (st, text) => (st.msgs.some((m) => m.text === text) ? st : { ...st, msgs: [{ text, fresh: true }, ...st.msgs] });
+// A message put up from outside the unit (the cockpit poster's Hint): the one such message it
+// holds, marked so the CDU can pick it out.
+export const fmsHint = (st, text) => ({ ...st, msgs: [{ text, fresh: true, hint: true }, ...st.msgs.filter((m) => !m.hint)] });
 const unpost = (st, text) => (st.msgs.some((m) => m.text === text) ? { ...st, msgs: st.msgs.filter((m) => m.text !== text) } : st);
 
 // Legs put in at `at`, with a discontinuity where they do not join what is there, and a fix that
@@ -1906,6 +1909,7 @@ export function fmsRead(st, ctx) {
     })),
     scratch: st.err || st.scratch,
     msg: fresh ? fresh.text : st.msgs[0] && st.page.id !== 'MSG' && ['FPLN DISCONTINUITY', 'NO VPATH-PILOT CMD', 'CHECK ALT SEL', 'EXEC FPLN MOD'].includes(st.msgs[0].text) ? st.msgs[0].text : '',
+    msgHint: !!(fresh && fresh.hint),
     exec: !!st.mod,
     msgKey: st.msgs.length > 0,
   };

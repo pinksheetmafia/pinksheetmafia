@@ -1,4 +1,5 @@
 import { aliasesFrom } from '../epsLimits/controlMatch';
+import { LIVE_NAMES } from './t44cAvionicsChecks';
 
 // The T-44C cockpit poster and its click targets. See epsLimits/CockpitPoster.js for how a
 // record is drawn and epsLimits/SpotEditor.js (?spots, development builds) for how the boxes are
@@ -34,6 +35,8 @@ import { aliasesFrom } from '../epsLimits/controlMatch';
 const around = (key, cx, cy, w, h) => ({ key, box: [cx - w / 2, cy - h / 2, w, h] });
 
 export const T44C_POSTER = {
+  // The pieces of a step that the live displays answer by their state (t44cAvionicsChecks.js).
+  liveChecks: LIVE_NAMES,
   regions: [
     {
       id: 'main',
@@ -58,7 +61,7 @@ export const T44C_POSTER = {
       // height, with its DCP (`dcp`) inboard of it as in the aircraft; `screen` the entry of
       // `screens` that puts it out.
       live: [
-        { id: 'pilot', kind: 'pfd', screen: 'LH PFD', box: [0.119, 0.262, 0.149, 0.34], open: [0.03, 0.02, 0.421, 0.96], dcp: [0.455, 0.02, 0.07, 0.96] },
+        { id: 'pilot', kind: 'pfd', spots: ['dcp-baro', 'dcp-refs', 'dcp-menu', 'dcp-radar'], screen: 'LH PFD', box: [0.119, 0.262, 0.149, 0.34], open: [0.03, 0.02, 0.421, 0.96], dcp: [0.455, 0.02, 0.07, 0.96] },
         { id: 'copilot', kind: 'pfd', screen: 'RH PFD', box: [0.733, 0.262, 0.149, 0.34], open: [0.549, 0.02, 0.421, 0.96], dcp: [0.475, 0.02, 0.07, 0.96] },
         // The flight guidance panel: the painted one small, the working one enlarged. It stays
         // clear of the PFDs, whose mode annunciations it changes.

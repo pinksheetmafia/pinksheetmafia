@@ -710,6 +710,9 @@ const BEFORE_TAKEOFF = {
       // YD/AP DISC bar down, then FD, in that order.
       watch: ['Control Wheel', 'AP Disconnect Bar', 'FD Button'],
       inOrder: true,
+      // On the live flight guidance panel (t44cAvionicsChecks.js): engaged, the wheel's
+      // disconnect, the bar down, both flight directors off.
+      live: { pieces: ['Autopilot engaged', 'Control Wheel', 'Disconnect bar down', 'Flight directors off'], inOrder: true },
       shows: { 'Control Wheel': [{ w: 'PFD AP Annunciation', blink: true }] },
       action: [
         'PF and PM perform the following checks:',
@@ -740,6 +743,8 @@ const BEFORE_TAKEOFF = {
     }),
     item('bt6', 'Anti-Ice/Deice/Radar', 'CHECKED AS REQUIRED', 'PF, PM', {
       watch: ['PFD Display', 'DCP Radar', 'Menu Advance Knob'],
+      // The radar test run on the live PFDs, as listed below, and the radar back in standby.
+      live: { pieces: ['Radar test'], keepControl: true },
       shows: ['Generator Load'],
       action: [
         'Full anti-ice/deice checks are practiced during cockpit procedures trainers (CPTs) and must be memorized.',
@@ -822,6 +827,7 @@ const BEFORE_TAKEOFF = {
       ],
     }),
     abbrev('bt12', 'FMS', 'CHECKED/SET', 'PF, PM', {
+      live: { pieces: ['FMS set'] },
       action: [
         'PF will tell PM to "Hold the checklist," and contact clearance delivery (or Seagull Radar if necessary) in accordance with the Typical Briefs and Voice Procedures Appendix to copy the IFR clearance if appropriate.',
         'Before going heads down to load FMS data, the controls should be passed to the PM.',
@@ -846,6 +852,7 @@ const BEFORE_TAKEOFF = {
     }),
     abbrev('bt13', 'Flight Instruments', 'CHECKED/SET', 'PF, PM', {
       watch: ['PFD Display', 'ESIS Display', 'V/UHF Radio', 'EMER 121.5', 'RTU', 'TACAN', 'SPEED Knob', 'ALT Knob', 'HDG Knob'],
+      live: { pieces: ['ESIS Display', 'V/UHF Radio', 'EMER 121.5', 'RTU', 'TACAN', 'PFD sources set', 'FGP set'] },
       action: [
         'PF and PM check flight instruments for proper indications:',
         'a. Compare flight information on both Primary Flight Displays (PFDs) and the Electronic Standby Instrument System (ESIS). Note any comparators or warning flags.',
@@ -1139,6 +1146,7 @@ const APPROACH = {
       replies: [say('OFF', 'PF')],
     }),
     abbrev('ap4', 'FMS', 'SET', 'PF, PM', {
+      live: { pieces: ['FMS set'] },
       action: ['PF directs PM to set appropriate destination and airways in the active FPLN page. PM also loads the current approach for the destination Airport.'],
       replies: [say('SET', 'PF'), ip('SET', 'PM')],
     }),
@@ -1147,6 +1155,7 @@ const APPROACH = {
       replies: [say('SET', 'PF'), ip('SET', 'PM')],
     }),
     abbrev('ap6', 'PFDs/FGP/ESIS', 'SET', 'PF, PM', {
+      live: { pieces: ['PFD sources set', 'FGP set'] },
       action: [
         'a. Set PFD display as follows: PF and PM set primary nav source, preset nav source, #1 and #2 bearing pointers as required for the approach.',
         'b. Set FGP as follows: PF sets Course in the left CDI and directs the PM to set HDG, ALT, and Speed as required by the type of approach or to enhance situational awareness.',
@@ -1160,6 +1169,7 @@ const APPROACH = {
       replies: [say('___.___ SET', 'PF'), ip('___.___ SET', 'PM')],
     }),
     abbrev('ap8', 'Minimums', '____ SET', 'PF, PM', {
+      live: { pieces: ['Minimums set'] },
       action: [
         'Sets BARO MIN to appropriate MDA, DH or DA and RA MIN to appropriate HAT or HAA. PF shall display Barometric Altimeter mins and the PM shall display Radar Altimeter minimums. During VFR pattern work, PF shall set the Barometric Altimeter minimums to 500\' above field elevation. PM shall set the Radar Altimeter minimums to 500\'.',
         'The BARO MINS will not display in the Altitude Select window on the PFD unless CPL arrow is selected to the side with BARO MINS selected.',

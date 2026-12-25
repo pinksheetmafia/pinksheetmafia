@@ -1364,7 +1364,11 @@ function Drill({
   const openNow = nextOpen();
   const hopTo = openNow && isPartial(openNow)
     ? steps.slice(steps.indexOf(openNow) + 1).find((s) => answers[s.id]) : null;
+  // `wants` is what the open step still lacks, by name (a `watch` step's pieces), for a poster
+  // whose displays answer a piece by their state (LiveDisplays.js); `wantsInOrder` that the
+  // pieces come in that order.
   const api = { fill, hint, shown, reveal, next: controlOf((openNow || {}).text),
+    stepId: openNow ? `${ep.id}:${openNow.id}` : null, wants: locked || playing ? [] : missingOf(openNow), wantsInOrder: !!(openNow && openNow.inOrder),
     nextAlt: hopTo ? controlOf(hopTo.text) : null, resetKey, normalProcedure: normal || !!ep.normal,
     // Chaos: the Discrepancy button, for a page that draws one beside its engine controls.
     discrepancy,

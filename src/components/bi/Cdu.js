@@ -145,7 +145,8 @@ export default function Cdu({ view, onKey }) {
           ))}
           <text x={X.l} y={SCRATCH_Y} className="bi-cdu-text bi-cdu-c" xmlSpace="preserve">{'['}<tspan className="bi-cdu-w">{view.scratch}</tspan></text>
           <text x={X.r} y={SCRATCH_Y} textAnchor="end" className="bi-cdu-text bi-cdu-c">]</text>
-          {view.msg && <text x={X.l} y={MSG_Y} className="bi-cdu-text bi-cdu-text--label bi-cdu-y">{view.msg}</text>}
+          {view.msg && view.msgHint && <rect x={X.l - 10} y={MSG_Y - 36} width={view.msg.length * 27 + 20} height={46} className="bi-cdu-hint" />}
+          {view.msg && <text x={X.l} y={MSG_Y} className={`bi-cdu-text bi-cdu-text--label ${view.msgHint ? 'bi-cdu-k' : 'bi-cdu-y'}`}>{view.msg}</text>}
           {view.exec && (
             <g>
               <rect x={X.r - 124} y={MSG_Y - 36} width={124} height={46} className="bi-cdu-exec" />

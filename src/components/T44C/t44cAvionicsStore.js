@@ -15,7 +15,8 @@ import { TURB_SECONDS, avInit, avRead, avReduce } from '../bi/avionics';
 import { fgsInit, fgsPress, fgsStep } from '../bi/fgs';
 import { NAV_IAS } from '../bi/navTask';
 import { tasOf } from '../bi/biModel';
-import { fmsKey, fmsStep, setRnavPlates } from '../bi/fms';
+import { fmsHint, fmsKey, fmsStep, setRnavPlates } from '../bi/fms';
+import { RADAR_TEST_SECONDS, radarSetUp } from './t44cAvionicsChecks';
 import { FMS_FRAME, beginOf } from '../bi/fmsStarts';
 import { rnavPlateOf } from '../bi/plates';
 
@@ -53,7 +54,7 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
     const b = beginOf({ deck: true });
     const hdg = Math.round(b.s0.hdg);
     // The knobs: both courses and the heading bug on the runway's heading, as the aircraft sits.
-    return { s: b.s0, alt: b.alt, hdg, crs1: hdg, crs2: hdg, spd: NAV_IAS, fd2: true, altQuiet: true, t: 0, fms: b.fms, fgs: fgsInit(), av: { pilot: avInit(AV), copilot: avInit(AV) } };
+    return { s: b.s0, alt: b.alt, hdg, crs1: hdg, crs2: hdg, spd: NAV_IAS, fd2: true, altQuiet: true, marks: {}, t: 0, fms: b.fms, fgs: fgsInit(), av: { pilot: avInit(AV), copilot: avInit(AV) } };
   };
   let st = begin();
   let t0 = now();
@@ -78,7 +79,11 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
   const tick = () => {
     const t = st.t + 1;
     const fgs = fgsStep(st.fgs, st.s, deckBugs(st), false, 1);
-    emit(withFms({ ...st, t, fgs }, fmsStep(st.fms, deckCtx({ ...st, t }), 1)));
+    // The radar test watched through: both patterns on both PFDs, set up as the checklist has it.
+    const testing = !st.marks.radar && !radarSetUp(st);
+    const testFor = testing ? (st.marks.testFor || 0) + 1 : 0;
+    const marks = testing || st.marks.testFor ? { ...st.marks, testFor, radar: st.marks.radar || testFor >= RADAR_TEST_SECONDS } : st.marks;
+    emit(withFms({ ...st, t, fgs, marks }, fmsStep(st.fms, deckCtx({ ...st, t }), 1)));
   };
   // TURB alone goes back to WX+T (NATOPS §20.3.1.1.1 item 7f).
   const watchTurb = () => {
@@ -112,12 +117,14 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
       const mine = avReduce(st.av[side], action.type === 'key' ? { ...action, t: (now() - t0) / 1000 } : action);
       if (mine === st.av[side]) return;
       const theirs = { ...st.av[other], radar: mine.radar, nav1: mine.nav1, nav2: mine.nav2, tacan: mine.tacan };
-      emit({ ...st, av: { [side]: mine, [other]: theirs } });
+      const was = st.av[side];
+      const picked = ['source', 'preset', 'brg1', 'brg2'].some((k) => mine[k] !== was[k]);
+      emit({ ...st, marks: picked ? { ...st.marks, sources: true } : st.marks, av: { [side]: mine, [other]: theirs } });
       watchTurb();
     },
     // A button, the pitch wheel or a knob's push on the flight guidance panel (bi/Fgp.js).
     fgs(id, by) {
-      if (id === 'SYNC') { emit({ ...st, hdg: Math.round(st.s.hdg) }); return; }
+      if (id === 'SYNC') { emit({ ...st, hdg: Math.round(st.s.hdg), marks: { ...st.marks, turned: { ...st.marks.turned, hdg: true } } }); return; }
       // The copilot's FD button takes the bars off the copilot's PFD and puts them back.
       if (id === 'FD2') { emit({ ...st, fd2: !st.fd2 }); return; }
       const b = deckBugs(st);
@@ -127,6 +134,7 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
     // degree, the speed a knot, the altitude preselect 100 feet.
     turn(name, by) {
       const way = by > 0 ? 1 : -1;
+      st = { ...st, marks: { ...st.marks, turned: { ...st.marks.turned, [name]: true } } };
       if (name === 'alt') {
         const alt = Math.max(0, Math.min(31000, st.alt + way * 100));
         // Turning the ALT knob cancels the altitude alert, as its PUSH CANCEL does (NATOPS
@@ -136,6 +144,19 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
         emit({ ...next, fgs: fgsStep(fgsPress(st.fgs, 'PRESELECT', st.s, 0, b.alt, b.nav), st.s, b, false) });
       } else if (name === 'spd') emit({ ...st, spd: Math.max(60, Math.min(250, st.spd + way)) });
       else emit({ ...st, [name]: (st[name] + way + 360) % 360 });
+    },
+    // The AP/YD disconnect on the control wheel: the autopilot and yaw damper off, the bar left up.
+    wheel() {
+      if (st.fgs.ap) this.fgs('AP');
+      if (st.fgs.yd) this.fgs('YD');
+    },
+    // A checklist step opened: what the checks remember starts again (t44cAvionicsChecks.js).
+    clearMarks() {
+      if (Object.keys(st.marks).length) emit({ ...st, marks: {} });
+    },
+    // Hint, for a step worked on the FMS: what is missing, as a message on the CDU.
+    hintFms(text) {
+      emit({ ...st, fms: fmsHint(st.fms, text) });
     },
     // The elapsed time of one PFD, started or stopped (its ET key).
     et(side) {

@@ -49,7 +49,7 @@ const liveUnder = (region, spot) => (region.live || []).find(({ box: [l, t, w, h
 // Everything a poster does that is not markup. A page calls this once with EPDrill's slot api and
 // hands the result to every PosterRegion it draws, so a click behaves the same however the page
 // is laid out.
-export function usePoster({ poster, aliases, fill, hint, shown, next, nextAlt, engine }) {
+export function usePoster({ poster, aliases, fill, hint, shown, next, nextAlt, engine, reveal, stepId, wants, wantsInOrder }) {
   const alias = useMemo(() => aliases || aliasesFrom(poster), [aliases, poster]);
 
   // `actionFor` is what a target standing for two controls needs: it answers with whichever of
@@ -91,7 +91,11 @@ export function usePoster({ poster, aliases, fill, hint, shown, next, nextAlt, e
   const editing = open && params.has('spots') ? (params.get('spots') || '') : null;
   const showBoxes = open && params.has('boxes');
 
-  return { poster, alias, press, hint, shown: shown || [], next, editing, showBoxes, engine: engine || null };
+  // The open step's pieces that the poster's live displays answer by their state (the poster's
+  // `liveChecks` names them): while it has one, a click on a display only enlarges it.
+  const liveNames = poster.liveChecks || [];
+  const liveStep = (wants || []).some((w) => liveNames.includes(w));
+  return { poster, alias, press, hint, hintAt: reveal ? reveal.at : 0, shown: shown || [], next, editing, showBoxes, engine: engine || null, stepId: stepId || null, wants: wants || [], wantsInOrder: !!wantsInOrder, liveStep };
 }
 
 // A live engine model (EPDrill's `engine`, T44C/t44cEngineStore.js), read through
@@ -239,8 +243,11 @@ export function PosterRegion({ region, view, className = '', style }) {
   const liveApi = useRef(null);
   const live = !edit && !!region.live;
   const click = (spot) => {
-    view.press(spot);
-    const d = live && liveUnder(region, spot);
+    // A target on a live display, or one that belongs to it (`spots`: the painted DCP beside the
+    // pilot's PFD).
+    const d = live && (liveUnder(region, spot) || region.live.find((x) => (x.spots || []).includes(spot.id)));
+    // A step the displays answer by their state takes no click on them: the display is worked.
+    if (!(d && view.liveStep)) view.press(spot);
     if (!d) return;
     if (liveApi.current && wordingsOf(spot).some((w) => /elapsed time clock/i.test(w))) liveApi.current.et(d.id);
     setOpen(d.id);
@@ -249,8 +256,10 @@ export function PosterRegion({ region, view, className = '', style }) {
   // guidance panel's ALT knob) answers for it.
   const pressId = (id) => {
     const spot = (region.spots || []).find((sp) => sp.id === id);
-    if (spot) view.press(spot);
+    if (spot && !view.liveStep) view.press(spot);
   };
+  // A piece of the open step that a display's state has answered (LiveDisplays.js).
+  const pressLive = (name) => view.press({ action: name, label: name });
   return (
     <div
       className={`epl-band-frame${view.showBoxes ? ' epl-band-frame--boxes' : ''}${className ? ` ${className}` : ''}`}
@@ -259,7 +268,7 @@ export function PosterRegion({ region, view, className = '', style }) {
       <img src={region.src} alt={region.alt} />
       {live && (
         <Suspense fallback={null}>
-          <LiveDisplays region={region} engine={view.engine} open={open} onOpen={setOpen} onClose={close} apiRef={liveApi} onSpot={pressId} />
+          <LiveDisplays region={region} engine={view.engine} open={open} onOpen={setOpen} onClose={close} apiRef={liveApi} onSpot={pressId} view={view} onLive={pressLive} />
         </Suspense>
       )}
       {!edit && view.engine && <EngineLayer engine={view.engine} region={region} alias={view.alias} view={view} />}

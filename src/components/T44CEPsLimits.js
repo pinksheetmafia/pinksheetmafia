@@ -10,6 +10,7 @@ import { createT44CEngine, RANDOM } from './T44C/t44cEngineStore';
 import { CHOOSE, EP_CHOICES, FAILURES, PHASES, SCENARIOS as REC_SCENARIOS, SIDES as FAILED_SIDES, scenarioById, T44C_RECOGNITION } from './T44C/t44cRecognition';
 import { createRecognitionStore } from './T44C/t44cRecognitionStore';
 import { T44C_POSTER, T44C_ALIASES, t44cRegion } from './T44C/t44cPoster';
+import { withLive } from './T44C/t44cAvionicsChecks';
 import ActionButtons from './epsLimits/ActionButtons';
 import { PosterRegion, usePoster } from './epsLimits/CockpitPoster';
 import EPDrill from './epsLimits/EPDrill';
@@ -345,12 +346,15 @@ function T44CEPs({ setId, onSet, ...game }) {
   const [recognition] = useState(createRecognitionStore);
   useEffect(() => () => recognition.dispose(), [recognition]);
   const [sets] = useState(() => setsWith(recognition));
+  // Out of a game, the steps worked on the live displays are answered by the displays
+  // (T44C/t44cAvionicsChecks.js); in a game they stay clicks, so times compare.
+  const [liveSets] = useState(() => sets.map((s) => (s.id === 'hollywood' ? { ...s, eps: s.eps.map((e) => ({ ...e, rows: withLive(e.rows) })) } : s)));
   return (
     <EPDrill
       {...game}
       engine={engine}
       detours={DETOURS}
-      sets={sets}
+      sets={game.isGameActive ? sets : liveSets}
       setId={setId}
       onSet={onSet}
       aliases={T44C_ALIASES}

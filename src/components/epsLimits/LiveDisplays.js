@@ -9,6 +9,7 @@ import { fmsRead, fmsRoute } from '../bi/fms';
 import { mapPlaces } from '../bi/fmsDb';
 import { FMS_FRAME } from '../bi/fmsStarts';
 import { deckBugs, deckCtx, sharedAvionics } from '../T44C/t44cAvionicsStore';
+import { LIVE_CHECKS } from '../T44C/t44cAvionicsChecks';
 
 // The cockpit poster's live displays: where a region lists `live` boxes, the Instrument Sim's own
 // PFD (bi/Pfd.js) and CDU (bi/Cdu.js) are drawn over the painted ones at exactly their size, lit
@@ -66,7 +67,7 @@ function LivePfd({ side, store, st, engine, open }) {
   );
 }
 
-export default function LiveDisplays({ region, engine, open, onOpen, onClose, apiRef, onSpot }) {
+export default function LiveDisplays({ region, engine, open, onOpen, onClose, apiRef, onSpot, view, onLive }) {
   const [store] = useState(sharedAvionics);
   const st = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const e = engine || NO_ENGINE;
@@ -87,6 +88,51 @@ export default function LiveDisplays({ region, engine, open, onOpen, onClose, ap
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [open, onClose]);
+
+  // A step answered by the displays' state (T44C/t44cAvionicsChecks.js): each of its pieces is
+  // pressed for the student once its check is met. One region does this, the one with the PFDs,
+  // so a piece is pressed once.
+  const watcher = region.live.some((d) => d.kind === 'pfd');
+  const { stepId = null, wants = [], wantsInOrder = false, hint = null, hintAt = 0 } = view || {};
+  const seen = useRef({ step: null, pressed: new Map(), first: null });
+  const press = useRef(onLive);
+  press.current = onLive;
+  useEffect(() => {
+    if (!watcher) return;
+    const mem = seen.current;
+    if (mem.step !== stepId) {
+      mem.step = stepId;
+      mem.pressed = new Map();
+      mem.first = wants[0] || null;
+      store.clearMarks();
+      return;
+    }
+    // The control wheel's disconnect, clicked on the page, takes the autopilot off.
+    if (mem.first === 'Control Wheel' && !wants.includes('Control Wheel')) store.wheel();
+    mem.first = wants[0] || null;
+    const due = wantsInOrder ? wants.slice(0, 1) : wants;
+    const name = due.find((w) => LIVE_CHECKS[w] && !LIVE_CHECKS[w](st));
+    // Once for each list of pieces the drill hands down: the next list is without it.
+    if (!name || mem.pressed.get(name) === wants) return;
+    mem.pressed.set(name, wants);
+    if (press.current) press.current(name);
+  }, [watcher, stepId, wants, wantsInOrder, st, store]);
+
+  // Hint on such a piece: what is missing. On the FMS it is a message on the CDU; elsewhere a
+  // line over the display it is worked on, which is ringed.
+  const lack = hint && LIVE_CHECKS[hint] ? LIVE_CHECKS[hint](st) : null;
+  const lackHere = lack && region.live.some((d) => d.id === lack.at) ? lack : null;
+  const fmsText = lackHere && lackHere.at === 'cdu' ? lackHere.text : null;
+  useEffect(() => {
+    if (fmsText) store.hintFms(fmsText);
+  }, [fmsText, hintAt, store]);
+  // The ringed display is brought into view, as a hinted control is.
+  const lackAt = lackHere ? lackHere.at : null;
+  useEffect(() => {
+    const frame = probe.current && probe.current.parentElement;
+    const el = lackAt && frame && frame.querySelector('.epl-live--hint');
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [lackAt, hintAt]);
 
   // Setting the altitude is a press of the ALT knob too: the first turn each time the panel is
   // brought up answers the poster's ALT knob target (the display's `altSpot`), as a click on the
@@ -126,6 +172,7 @@ export default function LiveDisplays({ region, engine, open, onOpen, onClose, ap
   return (
     <>
       <span ref={probe} hidden />
+      {lackHere && lackHere.at !== 'cdu' && <span className="epl-live-tip" role="status">{lackHere.text}</span>}
       {open && <button type="button" className="epl-live-scrim" aria-label="Put the display back" title="Put the display back" onClick={onClose} />}
       {region.live.map((d) => {
         const isOpen = open === d.id;
@@ -135,7 +182,7 @@ export default function LiveDisplays({ region, engine, open, onOpen, onClose, ap
             <div
               ref={isOpen ? opened : null}
               tabIndex={isOpen ? -1 : undefined}
-              className={`epl-live epl-live--${d.kind}${isOpen ? ' epl-live--open' : ''}`}
+              className={`epl-live epl-live--${d.kind}${isOpen ? ' epl-live--open' : ''}${lackHere && lackHere.at === d.id && !isOpen ? ' epl-live--hint' : ''}`}
               style={{ ...vars(d.box, ''), ...vars(d.open, 'o') }}
             >
               {d.kind === 'pfd' && <LivePfd side={d.id} store={store} st={st} engine={engine} open={isOpen} />}
