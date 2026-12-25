@@ -97,7 +97,7 @@ export const avInit = (o = {}) => {
     tfc: true, // TFC on (cyan), as on the poster; R3 toggles it. There is no traffic.
     // RDR on R2: the radar's overlay and its mode line, on the arc and the map. On the ground the
     // radar powers up in standby (§20.6.2.2.1); the tilt is the cockpit poster's T+1.0.
-    rdr: true,
+    rdr: false,
     radar: { mode: 'STBY', stab: true, gain: 0, sec: false, target: false, tilt: 1, auto: false, gcs: false },
     refs: Object.fromEntries(REFS.map((r) => [r.id, { v: r.first, on: !!r.on }])),
     et: { mode: 'off', base: 0, acc: 0 },

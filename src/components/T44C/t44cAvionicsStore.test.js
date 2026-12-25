@@ -45,6 +45,8 @@ describe('the avionics behind the poster\'s live displays', () => {
   });
   it('keeps each PFD\'s menu its own and the radar the aircraft\'s: the test shows on both', () => {
     const store = createAvionicsStore();
+    store.av('pilot', { type: 'key', id: 'R2' });
+    store.av('copilot', { type: 'key', id: 'R2' });
     store.av('pilot', { type: 'menu', menu: 'radar' });
     expect(store.getSnapshot().av.pilot.menu).toBe('radar');
     expect(store.getSnapshot().av.copilot.menu).toBeNull();

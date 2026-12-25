@@ -137,8 +137,15 @@ describe('the radios on the PFD', () => {
 
 // NATOPS §20.3.1.1.1 items 1 and 7 to 9, §20.6.2.2; the Before Takeoff radar test.
 describe('the RADAR menu', () => {
-  const up = (...a) => run(avInit(), { type: 'menu', menu: 'radar' }, ...a);
+  // RDR selected on R2 first: it starts unselected.
+  const up = (...a) => run(avInit(), { type: 'key', id: 'R2' }, { type: 'menu', menu: 'radar' }, ...a);
   const radar = (st) => avRead(st, at, 0, 0).pfd.radar;
+  it('starts with RDR unselected: no overlay, and no test pattern until R2 selects it', () => {
+    const st = run(avInit(), { type: 'menu', menu: 'radar' }, { type: 'key', id: 'L1' });
+    expect(radar(st).mode).toBe('TEST');
+    expect(radar(st).on).toBe(false);
+    expect(radar(st).test).toBe(false);
+  });
   it('opens with the box round the mode it is in, standby', () => {
     const r = radar(up());
     expect(r.modes.find((m) => m.cursor).id).toBe('STBY');
