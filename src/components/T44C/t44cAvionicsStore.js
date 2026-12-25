@@ -38,6 +38,10 @@ export function deckCtx(st) {
   };
 }
 
+// The parked aircraft as the flight guidance times it: its clock runs, so an annunciation that
+// flashes for a few seconds stops.
+export const deckNow = (st) => ({ ...st.s, t: st.s.t + st.t });
+
 // What the flight guidance flies by: the bugs, and the pilot's NAV source as NAV and APPR read it
 // (bi/BiFms.js navFor).
 export function deckBugs(st) {
@@ -78,7 +82,7 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
   };
   const tick = () => {
     const t = st.t + 1;
-    const fgs = fgsStep(st.fgs, st.s, deckBugs(st), false, 1);
+    const fgs = fgsStep(st.fgs, deckNow({ ...st, t }), deckBugs(st), false, 1);
     // The radar test watched through: both patterns on both PFDs, set up as the checklist has it.
     const testing = !st.marks.radar && !radarSetUp(st);
     const testFor = testing ? (st.marks.testFor || 0) + 1 : 0;
@@ -128,7 +132,8 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
       // The copilot's FD button takes the bars off the copilot's PFD and puts them back.
       if (id === 'FD2') { emit({ ...st, fd2: !st.fd2 }); return; }
       const b = deckBugs(st);
-      emit({ ...st, fgs: fgsStep(fgsPress(st.fgs, id, st.s, by, b.alt, b.nav), st.s, b, false) });
+      const s = deckNow(st);
+      emit({ ...st, fgs: fgsStep(fgsPress(st.fgs, id, s, by, b.alt, b.nav), s, b, false) });
     },
     // A knob of the flight guidance panel turned a click: the courses and the heading bug a
     // degree, the speed a knot, the altitude preselect 100 feet.
@@ -141,7 +146,8 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
         // §20.5.1.1.1 item 10): the preselect stops flashing.
         const next = { ...st, alt, altQuiet: true };
         const b = deckBugs(next);
-        emit({ ...next, fgs: fgsStep(fgsPress(st.fgs, 'PRESELECT', st.s, 0, b.alt, b.nav), st.s, b, false) });
+        const s = deckNow(st);
+        emit({ ...next, fgs: fgsStep(fgsPress(st.fgs, 'PRESELECT', s, 0, b.alt, b.nav), s, b, false) });
       } else if (name === 'spd') emit({ ...st, spd: Math.max(60, Math.min(250, st.spd + way)) });
       else emit({ ...st, [name]: (st[name] + way + 360) % 360 });
     },

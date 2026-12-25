@@ -1,7 +1,8 @@
 import { avRead } from '../bi/avionics';
 import { fmsRead } from '../bi/fms';
 import { FMS_FRAME } from '../bi/fmsStarts';
-import { createAvionicsStore, deckCtx } from './t44cAvionicsStore';
+import { createAvionicsStore, deckCtx, deckBugs, deckNow } from './t44cAvionicsStore';
+import { fgsRead } from '../bi/fgs';
 
 const title = (store) => {
   const st = store.getSnapshot();
@@ -112,6 +113,20 @@ describe('the avionics behind the poster\'s live displays', () => {
     expect(store.getSnapshot().hdg).toBe(b.hdg);
     store.fgs('FD2');
     expect(store.getSnapshot().fd2).toBe(false);
+  });
+  it('stops flashing a new mode, and the red AP of a disconnect, after their few seconds', () => {
+    const store = createAvionicsStore();
+    const off = store.subscribe(() => {});
+    const read = () => { const st = store.getSnapshot(); return fgsRead(st.fgs, deckNow(st), deckBugs(st)); };
+    store.fgs('AP');
+    expect(read().lat.flash).toBe(true);
+    jest.advanceTimersByTime(15000);
+    expect(read().lat.flash).toBe(false);
+    store.fgs('AP');
+    expect(read().ap).toMatchObject({ color: 'red', flash: true });
+    jest.advanceTimersByTime(15000);
+    expect(read().ap).toMatchObject({ text: 'YD', color: 'green' });
+    off();
   });
   it('resets to the cold FMS', () => {
     const store = createAvionicsStore();

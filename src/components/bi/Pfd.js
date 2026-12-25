@@ -242,7 +242,9 @@ function Airspeed({ ias: real, accel, bug, iss, vspeeds }) {
       <path d={`M104 ${Math.max(CY - 136, Math.min(CY + 136, y(bug)))}l13 -9h18v18h-18Z`} fill="none" stroke={CYAN} strokeWidth={2.5} />
       <path d={`M44 ${CY - 151}l12 -8h14v16h-14Z`} fill="none" stroke={CYAN} strokeWidth={2} />
       <text x={78} y={CY - 145} className="bi-pfd-m" fill={CYAN}>{bug}</text>
-      <path d={`M34 ${CY - 18}H90V${CY - 8}L101 ${CY}L90 ${CY + 8}V${CY + 18}H34Z`} fill="#222" stroke={W} strokeWidth={2} />
+      {/* The readout's window, as the cockpit poster's: low over the tens, tall over the units'
+          drum, then the pointer. */}
+      <path d={`M34 ${CY - 13}H64V${CY - 21}H90V${CY - 8}L101 ${CY}L90 ${CY + 8}V${CY + 21}H64V${CY + 13}H34Z`} fill="#222" stroke={W} strokeWidth={2} />
       <text x={86} y={CY + 1} className="bi-pfd-l" textAnchor="end" dominantBaseline="central" fill={real < IAS_FLOOR ? W : ias <= iss || ias > VMO ? RED : ias <= iss + NEAR_STALL ? YELLOW : W}>{real < IAS_FLOOR ? '- - -' : Math.round(ias)}</text>
     </g>
   );
@@ -391,12 +393,12 @@ const FIXED = (
     <path d={[90, 180, 270].map((d) => seg(d, R + 3, R + 16)).join('')} />
   </g>
 );
-const TFC_R = R * 0.47;
+const TFC_R = R * 0.5;
 const TFC_RING = (
   <g fill="none" stroke="#a9cfe8" strokeWidth={1.5}>
     <circle r={TFC_R} />
-    <path d={[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((d) => seg(d, TFC_R - 9, TFC_R - 3)).join('')} />
-    <text x={at(-62, TFC_R + 10)[0]} y={at(-62, TFC_R + 10)[1]} className="bi-pfd-s" textAnchor="middle" dominantBaseline="central" fill={W} stroke="none">5</text>
+    <path d={[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((d) => seg(d, TFC_R - 14, TFC_R - 5)).join('')} />
+    <text x={at(-70, TFC_R + 4)[0] - 6} y={at(-70, TFC_R + 4)[1]} className="bi-pfd-m" textAnchor="middle" dominantBaseline="central" fill={W} stroke="none">5</text>
   </g>
 );
 const ARC_FIXED = (() => {
@@ -788,11 +790,13 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
       {fgs && <ModeBand fgs={fgs} />}
       <Adi nose={s.nose} bank={s.bank} fd={fgs && fgs.bars} />
       <Airspeed ias={s.ias} accel={s.accel} bug={iasBug} iss={wow ? -1000 : issOf(s)} vspeeds={av ? av.vspeeds : null} />
-      <Altitude alt={s.alt + (av && av.baro ? baroFeet(av.baro) : 0)} bug={altBug} alert={!!min && !altQuiet} vnavAlt={vnavAlt} baro={av && av.baro ? av.baro : undefined} />
+      <Altitude alt={s.alt + (av && av.baro ? baroFeet(av.baro) : 0)} bug={altBug} alert={!!min && !altQuiet && !wow} vnavAlt={vnavAlt} baro={av && av.baro ? av.baro : undefined} />
       <Vsi vs={s.vsi} path={nav && nav.vfpm != null ? nav.vfpm : null} />
       {nav && vdev !== undefined && <Glideslope gs={vdev} fms={fmsNav} color={navInk} />}
       {fmsNav && !nav.invalid && nav.dots != null && <LateralDev dots={nav.dots} color={navInk} />}
-      {min && (
+      {/* Not with weight on wheels: the cockpit poster's PFD, parked below its minimum, has no
+          MIN. */}
+      {min && !wow && (
         <g>
           <rect x={398} y={CY + 96} width={44} height={22} fill="#000" stroke={YELLOW} strokeWidth={1.5} />
           <text x={420} y={CY + 108} className="bi-pfd-m" textAnchor="middle" dominantBaseline="central" fill={YELLOW}>MIN</text>

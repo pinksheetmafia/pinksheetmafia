@@ -8,7 +8,7 @@ import { fgsRead } from '../bi/fgs';
 import { fmsRead, fmsRoute } from '../bi/fms';
 import { mapPlaces } from '../bi/fmsDb';
 import { FMS_FRAME } from '../bi/fmsStarts';
-import { deckBugs, deckCtx, sharedAvionics } from '../T44C/t44cAvionicsStore';
+import { deckBugs, deckCtx, deckNow, sharedAvionics } from '../T44C/t44cAvionicsStore';
 import { LIVE_CHECKS } from '../T44C/t44cAvionicsChecks';
 
 // The cockpit poster's live displays: where a region lists `live` boxes, the Instrument Sim's own
@@ -33,7 +33,7 @@ function LivePfd({ side, store, st, engine, open }) {
   const t = store.clock();
   const crs = side === 'pilot' ? st.crs1 : st.crs2;
   const read = avRead(av, s, crs, t, 0, 0, { frame: FMS_FRAME }, null);
-  const fgs = fgsRead(st.fgs, s, deckBugs(st));
+  const fgs = fgsRead(st.fgs, deckNow(st), deckBugs(st));
   const ctx = deckCtx(st);
   // Parked, the instruments read a parked aircraft.
   const shown = { ...s, ias: 0, vs: 0, vsi: 0, nose: 0, bank: 0, accel: 0 };
