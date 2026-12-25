@@ -52,14 +52,20 @@ const ladderOf = (px) => {
 };
 const LADDER = ladderOf(PX);
 const LADDER_TRUE = ladderOf(PX_TRUE);
+// The roll scale's radius. With the aircraft's pitch scale it is the aircraft's too (the cockpit
+// poster's PFD): its index at the top of the instrument, the slip indicator's foot about 22°
+// above the horizon, and the ladder's round window ending just under that.
 const ROLL_R = 135;
-const ROLL_SCALE = (
+const ROLL_R_TRUE = 154;
+const rollScaleOf = (r) => (
   <g>
-    <path d={[10, 20, 30, 60].flatMap((d) => [d, -d]).map((d) => seg(d, ROLL_R, ROLL_R + (Math.abs(d) >= 30 ? 16 : 10))).join('')} stroke={W} strokeWidth={2.5} />
-    {[45, -45].map((d) => <path key={d} d={`M0 ${-ROLL_R}l-6 -11h12Z`} transform={`rotate(${d})`} fill="none" stroke={W} strokeWidth={2} />)}
-    <path d={`M0 ${-ROLL_R}l-7 -12h14Z`} fill="none" stroke={W} strokeWidth={2} />
+    <path d={[10, 20, 30, 60].flatMap((d) => [d, -d]).map((d) => seg(d, r, r + (Math.abs(d) >= 30 ? 16 : 10))).join('')} stroke={W} strokeWidth={2.5} />
+    {[45, -45].map((d) => <path key={d} d={`M0 ${-r}l-6 -11h12Z`} transform={`rotate(${d})`} fill="none" stroke={W} strokeWidth={2} />)}
+    <path d={`M0 ${-r}l-7 -12h14Z`} fill="none" stroke={W} strokeWidth={2} />
   </g>
 );
+const ROLL_SCALE = rollScaleOf(ROLL_R);
+const ROLL_SCALE_TRUE = rollScaleOf(ROLL_R_TRUE);
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -84,10 +90,11 @@ function VBars({ fd, nose, bank, px = PX }) {
 }
 function Adi({ nose, bank, fd, real = false }) {
   const px = real ? PX_TRUE : PX;
+  const rr = real ? ROLL_R_TRUE : ROLL_R;
   return (
     <g>
       <clipPath id="bi-adi"><rect x={150} y={40} width={300} height={330} /></clipPath>
-      <clipPath id="bi-ladder">{real ? <circle cx={CX} cy={CY} r={PX_TRUE * 20.7} /> : <rect x={CX - 75} y={CY - 112} width={150} height={240} />}</clipPath>
+      <clipPath id="bi-ladder">{real ? <circle cx={CX} cy={CY} r={ROLL_R_TRUE - 27} /> : <rect x={CX - 75} y={CY - 112} width={150} height={240} />}</clipPath>
       <g clipPath="url(#bi-adi)">
         <g transform={`translate(${CX} ${CY}) rotate(${-bank}) translate(0 ${nose * px})`}>
           <rect x={-600} y={-900} width={1200} height={900} fill={SKY} />
@@ -98,11 +105,11 @@ function Adi({ nose, bank, fd, real = false }) {
           <g transform={`translate(${CX} ${CY}) rotate(${-bank}) translate(0 ${nose * px})`}>{real ? LADDER_TRUE : LADDER}</g>
         </g>
         <g transform={`translate(${CX} ${CY})`}>
-          {ROLL_SCALE}
+          {real ? ROLL_SCALE_TRUE : ROLL_SCALE}
           {/* The roll pointer, and the slip/skid trapezoid under it (always centred here). */}
           <g transform={`rotate(${-bank})`}>
-            <path d={`M0 ${-ROLL_R + 1}l-9 16h18Z`} fill={W} />
-            <path d={`M-9 ${-ROLL_R + 20}h18l2 5h-22Z`} fill={W} />
+            <path d={`M0 ${-rr + 1}l-9 16h18Z`} fill={W} />
+            <path d={`M-9 ${-rr + 20}h18l2 5h-22Z`} fill={W} />
           </g>
           {/* The flight director under the aircraft symbol, so the symbol is always seen whole. */}
           {fd && <VBars fd={fd} nose={nose} bank={bank} px={px} />}

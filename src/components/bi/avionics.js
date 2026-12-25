@@ -29,6 +29,10 @@ const unavailable = (st, id) => id === 'ADF1' || (id === 'FMS' && !st.fms);
 const usable = (st, list) => NAV_LISTS[list].items.filter((i) => !unavailable(st, i));
 // Every selectable line of the menu in MENU ADV's order: down the left, then down the right.
 const navCursor = (st) => ['source', 'brg1', 'brg2'].flatMap((list) => usable(st, list).map((id) => ({ list, id })));
+// A list's selection made. The active NAV source is never also the preset: selecting the preset
+// as the source puts the old source in the preset's box.
+const picked = (st, list, id) => (list === 'source' && id === st.preset && id !== st.source
+  ? { ...st, source: id, preset: st.source } : { ...st, [list]: id });
 const presets = (st) => (st.fms ? ['FMS', 'VOR1', 'VOR2', 'TCN'] : ['VOR1', 'VOR2', 'TCN']);
 
 // The REFS menu's values: their keys (Figs. 20.3-4 and 20.3-5), a click of the knob, and the value
@@ -151,7 +155,7 @@ export function avReduce(st, a) {
         const list = Object.keys(NAV_LISTS).find((l) => NAV_LISTS[l].key === a.id);
         if (!list) return st;
         const id = cycle(usable(st, list), st[list]);
-        return { ...st, [list]: id, cursor: navCursor(st).findIndex((c) => c.list === list && c.id === id) };
+        return { ...picked(st, list, id), cursor: navCursor(st).findIndex((c) => c.list === list && c.id === id) };
       }
       // FORMAT: the rose, the arc and, with FMS the NAV source, the present position map
       // (NATOPS 20.3.1.1.2).
@@ -204,7 +208,7 @@ export function avReduce(st, a) {
       }
       if (st.menu === 'navbrg') {
         const c = navCursor(st)[st.cursor];
-        return { ...st, [c.list]: c.id };
+        return picked(st, c.list, c.id);
       }
       if (st.menu === 'radar') return radarPick(st, RADAR_LINES[st.cursor]);
       return { ...st, source: st.preset, preset: st.source };

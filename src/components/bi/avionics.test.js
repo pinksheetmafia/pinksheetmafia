@@ -136,6 +136,17 @@ describe('the radios on the PFD', () => {
 });
 
 // NATOPS §20.3.1.1.1 items 1 and 7 to 9, §20.6.2.2; the Before Takeoff radar test.
+describe('the NAV source and its preset', () => {
+  it('never holds the active source in the preset\'s box: picking the preset swaps them', () => {
+    let st = avInit({ fms: true, source: 'VOR1', preset: 'FMS' });
+    st = run(st, { type: 'menu', menu: 'navbrg' });
+    // L1 steps the NAV SOURCE list round to FMS.
+    for (let i = 0; i < 4 && st.source !== 'FMS'; i += 1) st = run(st, { type: 'key', id: 'L1' });
+    expect(st.source).toBe('FMS');
+    expect(st.preset).not.toBe('FMS');
+  });
+});
+
 describe('the RADAR menu', () => {
   // RDR selected on R2 first: it starts unselected.
   const up = (...a) => run(avInit(), { type: 'key', id: 'R2' }, { type: 'menu', menu: 'radar' }, ...a);
