@@ -49,7 +49,7 @@ const liveUnder = (region, spot) => (region.live || []).find(({ box: [l, t, w, h
 // Everything a poster does that is not markup. A page calls this once with EPDrill's slot api and
 // hands the result to every PosterRegion it draws, so a click behaves the same however the page
 // is laid out.
-export function usePoster({ poster, aliases, fill, hint, shown, next, nextAlt, engine, reveal, stepId, wants, wantsInOrder }) {
+export function usePoster({ poster, aliases, fill, hint, shown, next, nextAlt, engine, reveal, stepId, wants, wantsInOrder, resets }) {
   const alias = useMemo(() => aliases || aliasesFrom(poster), [aliases, poster]);
 
   // `actionFor` is what a target standing for two controls needs: it answers with whichever of
@@ -98,7 +98,7 @@ export function usePoster({ poster, aliases, fill, hint, shown, next, nextAlt, e
   // `liveChecks` names them): while it has one, a click on a display only enlarges it.
   const liveNames = poster.liveChecks || [];
   const liveStep = (wants || []).some((w) => liveNames.includes(w));
-  return { poster, alias, press, hint, hintAt: reveal ? reveal.at : 0, shown: shown || [], next, editing, showBoxes, engine: engine || null, stepId: stepId || null, wants: wants || [], wantsInOrder: !!wantsInOrder, liveStep };
+  return { poster, alias, press, hint, hintAt: reveal ? reveal.at : 0, shown: shown || [], next, editing, showBoxes, engine: engine || null, stepId: stepId || null, wants: wants || [], wantsInOrder: !!wantsInOrder, liveStep, resets: resets || 0 };
 }
 
 // A live engine model (EPDrill's `engine`, T44C/t44cEngineStore.js), read through

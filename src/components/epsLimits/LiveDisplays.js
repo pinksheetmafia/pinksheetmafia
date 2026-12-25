@@ -130,8 +130,16 @@ export default function LiveDisplays({ region, engine, open, onOpen, onClose, ap
   const lackHere = lack && region.live.some((d) => d.id === lack.at) ? lack : null;
   const fmsText = lackHere && lackHere.at === 'cdu' ? lackHere.text : null;
   useEffect(() => {
-    if (fmsText) store.hintFms(fmsText);
-  }, [fmsText, hintAt, store]);
+    // Once nothing is missing, or the step is another, the message goes.
+    if (watcher || fmsText) store.hintFms(fmsText);
+  }, [watcher, fmsText, hintAt, store]);
+  // The drill's Reset puts the displays back as the aircraft is found.
+  const resets = view ? view.resets : 0;
+  const lastReset = useRef(resets);
+  useEffect(() => {
+    if (watcher && lastReset.current !== resets) store.reset();
+    lastReset.current = resets;
+  }, [watcher, resets, store]);
   // The ringed display is brought into view, as a hinted control is.
   const lackAt = lackHere ? lackHere.at : null;
   useEffect(() => {

@@ -212,7 +212,8 @@ const go = (st, id, extra = {}) => ({ ...st, routeAsk: null, page: { id, n: 1, w
 const post = (st, text) => (st.msgs.some((m) => m.text === text) ? st : { ...st, msgs: [{ text, fresh: true }, ...st.msgs] });
 // A message put up from outside the unit (the cockpit poster's Hint): the one such message it
 // holds, marked so the CDU can pick it out.
-export const fmsHint = (st, text) => ({ ...st, msgs: [{ text, fresh: true, hint: true }, ...st.msgs.filter((m) => !m.hint)] });
+// `text` null takes the hint away.
+export const fmsHint = (st, text) => ({ ...st, msgs: [...(text ? [{ text, fresh: true, hint: true }] : []), ...st.msgs.filter((m) => !m.hint)] });
 const unpost = (st, text) => (st.msgs.some((m) => m.text === text) ? { ...st, msgs: st.msgs.filter((m) => m.text !== text) } : st);
 
 // Legs put in at `at`, with a discontinuity where they do not join what is there, and a fix that
@@ -451,7 +452,7 @@ const offCourse = (ac, b, crs) => { const u = unitOf(crs); return (b.x - ac.x) *
 function leadOf(st, ctx, act) {
   const { legs } = st.act;
   const to = legs[1]; const next = legs[2]; const { P } = act;
-  const flyOver = !next || next.t === 'disc' || next.t === 'hold' || next.t === 'alt' || to.t === 'rwy' || next.df;
+  const flyOver = !next || next.t === 'disc' || flown(next) || next.t === 'alt' || to.t === 'rwy' || next.df;
   if (flyOver || !P[2]) return 0;
   const turn = Math.min(120, Math.abs(angleDiff(bearing(P[1], P[2]), act.crs)));
   return Math.min(LEAD_MOST, turnRadius(Math.max(ctx.gs || 0, 100)) * Math.tan((turn / 2) * RAD));
@@ -488,7 +489,7 @@ export function fmsNav(st, ctx) {
   const scale = scaleOf(st, ctx, act.to);
   // The waypoint's name flashes as the turn onto the next leg comes up.
   const lead = act.hold || act.to.t === 'alt' ? 0 : leadOf(st, ctx, act);
-  const alert = lead > 0 && !st.inhibit && alongTo(ctx.ac, act.b, act.crs) <= lead + TURN_ALERT;
+  const alert = lead > 0 && st.seq !== 'INHIBIT' && alongTo(ctx.ac, act.b, act.crs) <= lead + TURN_ALERT;
   const nav = {
     alert, holding: !!act.hold && act.to.t === 'hold',
     ...base, crs: norm360(crs), xtk, bank, dots: Math.max(-2, Math.min(2, (xtk / scale) * 2)), to: true, scale,
@@ -1641,7 +1642,7 @@ PAGES.VNAVSETUP = {
     return st;
   },
 };
-const hm = (mins) => `${Math.floor(mins / 60)}:${String(Math.round(mins % 60)).padStart(2, '0')}`;
+const hm = (mins) => { const m = Math.round(mins); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 PAGES.FUELMGMT = {
   view: (st, ctx) => {
     const { fuel } = st.perf;
@@ -1659,8 +1660,8 @@ PAGES.FUELMGMT = {
     }
     if (st.page.n === 3) {
       const t = st.trip || {};
-      const a = t.from && known(st, t.from);
-      const b = t.to && known(st, t.to);
+      const a = t.from && t.from !== 'PPOS' && named(t.from, ctx.f, st);
+      const b = t.to && named(t.to, ctx.f, st);
       const d = a && b ? distance(placeIn(ctx.f, a), placeIn(ctx.f, b)) : t.from === 'PPOS' && b ? distance(ctx.ac, placeIn(ctx.f, b)) : null;
       const ete = d != null && t.gs ? (d / t.gs) * 60 : null;
       return { title: [['       PERF TRIP', 'c']], rows: [

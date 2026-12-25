@@ -489,6 +489,8 @@ function Drill({
   const [data, setData] = useState({});
   const [results, setResults] = useState({});
   const [resetKey, setResetKey] = useState(0);
+  // Presses of Reset alone (`resetKey` also changes with the procedure).
+  const [resets, setResets] = useState(0);
   const [hint, setHint] = useState(null);
   // The gauges and lights the last click moved (a step's `shows`), ringed as Hint rings until the
   // next click; see showsOf.
@@ -1269,6 +1271,7 @@ function Drill({
   }, [playing]);
 
   const reset = () => {
+    setResets((k) => k + 1);
     // Reset on a procedure a start sent the student to (Abnormal Start) goes back to that
     // start, from its beginning, and the detour is gone.
     const back = isGameActive ? null : detour ? pos : viaAbort.current === ep.id ? abortFrom.current : null;
@@ -1369,7 +1372,7 @@ function Drill({
   // pieces come in that order.
   const api = { fill, hint, shown, reveal, next: controlOf((openNow || {}).text),
     stepId: openNow ? `${ep.id}:${openNow.id}` : null, wants: locked || playing ? [] : missingOf(openNow), wantsInOrder: !!(openNow && openNow.inOrder),
-    nextAlt: hopTo ? controlOf(hopTo.text) : null, resetKey, normalProcedure: normal || !!ep.normal,
+    nextAlt: hopTo ? controlOf(hopTo.text) : null, resetKey, resets, normalProcedure: normal || !!ep.normal,
     // Chaos: the Discrepancy button, for a page that draws one beside its engine controls.
     discrepancy,
     // With the set's `extra` procedures added, a page can show both kinds of button on every card,

@@ -176,7 +176,7 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
     },
     // Hint, for a step worked on the FMS: what is missing, as a message on the CDU.
     hintFms(text) {
-      emit({ ...st, fms: fmsHint(st.fms, text) });
+      if (text || st.fms.msgs.some((m) => m.hint)) emit({ ...st, fms: fmsHint(st.fms, text) });
     },
     // The elapsed time of one PFD, started or stopped (its ET key).
     et(side) {
