@@ -7,7 +7,7 @@ import { T44C } from '../practice/t44c/pattern/PatternWork';
 import { Choice, ControlRows, CourseBox, DriftMenu, NumBox } from './ControlPanel';
 import Pfd from './Pfd';
 import Cdu from './Cdu';
-import { avRead, useAvionics } from './avionics';
+import { avRead, useAvionics, indicated } from './avionics';
 import { Dcp, Rtu } from './Dcp';
 import Fgp from './Fgp';
 import { fgsInit, fgsPress, fgsRead, fgsSlew, fgsStep } from './fgs';
@@ -134,9 +134,9 @@ export default function BiFms({ pattern, menu, opt, setOpt }) {
     const freq = st.source === 'TCN' ? st.tacan : st.source === 'VOR2' ? st.nav2.active : st.nav1.active;
     return { ...r, key: `${st.source}:${freq}`, crs: courseLive.current, hdg: a.hdg };
   };
-  const bugsFor = (a) => ({ ...bugsLive.current, nav: navFor(a), vnav: deckLive.current ? null : fms.guide(a).vnav });
+  const bugsFor = (a) => ({ ...bugsLive.current, nav: navFor(a), vnav: deckLive.current ? null : fms.guide(indicated(avLive.current, a)).vnav });
   const guide = (a, dt) => {
-    const n = fgsStep(fgsLive.current, a, bugsFor(a), false, dt);
+    const n = fgsStep(fgsLive.current, indicated(avLive.current, a), bugsFor(a), false, dt);
     if (n !== fgsLive.current) {
       fgsLive.current = n;
       setFgs(n);
@@ -154,7 +154,8 @@ export default function BiFms({ pattern, menu, opt, setOpt }) {
     if (deckLive.current) return;
     const a = live.current.s;
     const b = bugsFor(a);
-    const n = fgsStep(fgsPress(fgsLive.current, id, a, by, b.alt, b.nav), a, b, false);
+    const i = indicated(avLive.current, a);
+    const n = fgsStep(fgsPress(fgsLive.current, id, i, by, b.alt, b.nav), i, b, false);
     fgsLive.current = n;
     setFgs(n);
     if (id === 'FLC' && n.vert === 'FLC') setSpdBug(Math.round(a.ias));
@@ -261,7 +262,7 @@ export default function BiFms({ pattern, menu, opt, setOpt }) {
   const av = avRead(avState, s, course, s.t, 0, 0, { frame: F }, guideNow.nav);
   const pfdAv = { ...av.pfd, key: (id) => avDispatch({ type: 'key', id, t: live.current.s.t }) };
   const bugs = { hdg: hdgBug, alt: altBug, spd: spdBug, nav: navFor(s), vnav: guideNow.vnav };
-  const fgsNow = fgsRead(fgs, s, bugs);
+  const fgsNow = fgsRead(fgs, indicated(avState, s), bugs);
   vertLive.current = fgsNow.vert ? fgsNow.vert.text : null;
   const view = fmsRead(fms.st, ctx);
   const route = fmsRoute(fms.st, ctx);

@@ -53,6 +53,9 @@ export const STD_BARO = 29.92;
 const BARO_RANGE = [28, 31];
 // What the altimeter adds to the altitude at the setting `baro`, feet.
 export const baroFeet = (baro) => Math.round((baro - STD_BARO) * 1000);
+// The aircraft as its altimeter reads it: what the flight guidance and VNAV fly, so a level-off
+// is at the altitude the tape shows against its bug.
+export const indicated = (st, a) => (st && st.baro && st.baro !== STD_BARO ? { ...a, alt: a.alt + baroFeet(st.baro) } : a);
 
 // The RADAR menu (§20.3.1.1.1 item 7): the modes down the left with STAB under them, GAIN, SEC
 // SCAN and TARGET down the right. MENU ADV's order is down the left, then down the right.

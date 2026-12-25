@@ -1,4 +1,4 @@
-import { avInit, avRead, avReduce } from './avionics';
+import { avInit, avRead, avReduce, indicated } from './avionics';
 import { CRP_FRAME } from './approachModel';
 import { fixIn } from './navdb';
 
@@ -136,6 +136,15 @@ describe('the radios on the PFD', () => {
 });
 
 // NATOPS §20.3.1.1.1 items 1 and 7 to 9, §20.6.2.2; the Before Takeoff radar test.
+describe('the altimeter setting', () => {
+  it('gives the flight guidance the altitude the tape shows', () => {
+    let st = avInit({});
+    expect(indicated(st, { alt: 3000 }).alt).toBe(3000);
+    for (let i = 0; i < 20; i += 1) st = avReduce(st, { type: 'baro', by: 1 });
+    expect(indicated(st, { alt: 3000, ias: 150 })).toEqual({ alt: 3200, ias: 150 });
+  });
+});
+
 describe('the NAV source and its preset', () => {
   it('never holds the active source in the preset\'s box: picking the preset swaps them', () => {
     let st = avInit({ fms: true, source: 'VOR1', preset: 'FMS' });

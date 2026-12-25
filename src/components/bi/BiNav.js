@@ -11,7 +11,7 @@ import { LIMITS, clamp, slewed, stallOf, tasOf } from './biModel';
 import { NAV_IAS, kindsOf, navStart } from './navTask';
 import { inFrame } from './approachModel';
 import { NAVDATA } from './navdb';
-import { avRead, useAvionics } from './avionics';
+import { avRead, useAvionics, indicated } from './avionics';
 import { Dcp, Rtu } from './Dcp';
 import Fgp from './Fgp';
 import { fgsInit, fgsPress, fgsRead, fgsSlew, fgsStep } from './fgs';
@@ -108,7 +108,7 @@ export default function BiNav({ pattern, menu, opt, setOpt }) {
   };
   bugsLive.current = { hdg: hdgBug, alt: altBug, spd: spdBug };
   const guide = (a, dt) => {
-    const n = fgsStep(fgsLive.current, a, { ...bugsLive.current, nav: navFor(a) }, false, dt);
+    const n = fgsStep(fgsLive.current, indicated(avLive.current, a), { ...bugsLive.current, nav: navFor(a) }, false, dt);
     if (n !== fgsLive.current) {
       fgsLive.current = n;
       setFgs(n);
@@ -130,7 +130,8 @@ export default function BiNav({ pattern, menu, opt, setOpt }) {
   const fgsDo = (id, by) => {
     const a = live.current.s;
     const nav = navFor(a);
-    const n = fgsStep(fgsPress(fgsLive.current, id, a, by, bugsLive.current.alt, nav), a, { ...bugsLive.current, nav }, false);
+    const i = indicated(avLive.current, a);
+    const n = fgsStep(fgsPress(fgsLive.current, id, i, by, bugsLive.current.alt, nav), i, { ...bugsLive.current, nav }, false);
     fgsLive.current = n;
     setFgs(n);
     // FLC takes the airspeed it is at as its reference (§20.5.1.1.1 item 3c).
@@ -333,7 +334,7 @@ export default function BiNav({ pattern, menu, opt, setOpt }) {
             <div className={`bi-instr${warning.buffet && playing ? ' bi-instr--buffet' : ''}`}>
               <Pfd
                 s={s}
-                fgs={fgsRead(fgs, s, { hdg: hdgBug, alt: altBug, spd: spdBug, nav: navFor(s) })}
+                fgs={fgsRead(fgs, indicated(avState, s), { hdg: hdgBug, alt: altBug, spd: spdBug, nav: navFor(s) })}
                 et={av.et}
                 hdgBug={hdgBug}
                 course={course}

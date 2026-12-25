@@ -10,7 +10,7 @@ import {
 import { NAVDATA, airportOf } from './navdb';
 import { Choice, ControlRows, CourseBox, DriftMenu, NumBox } from './ControlPanel';
 import Pfd from './Pfd';
-import { avRead, useAvionics } from './avionics';
+import { avRead, useAvionics, indicated } from './avionics';
 import { Dcp, Rtu } from './Dcp';
 import Fgp from './Fgp';
 import Cdu from './Cdu';
@@ -174,7 +174,8 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
   };
   bugsLive.current = { hdg: hdgBug, alt: altBug, spd: spdBug };
   const guide = (a, dt) => {
-    const n = fgsStep(fgsLive.current, a, { ...bugsLive.current, nav: navFor(a), vnav: fms.guide(a).vnav }, false, dt);
+    const i = indicated(avLive.current, a);
+    const n = fgsStep(fgsLive.current, i, { ...bugsLive.current, nav: navFor(a), vnav: fms.guide(i).vnav }, false, dt);
     if (n !== fgsLive.current) {
       fgsLive.current = n;
       setFgs(n);
@@ -193,7 +194,8 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
   const fgsDo = (id, by) => {
     const a = live.current.s;
     const nav = navFor(a);
-    const n = fgsStep(fgsPress(fgsLive.current, id, a, by, bugsLive.current.alt, nav), a, { ...bugsLive.current, nav, vnav: fms.guide(a).vnav }, false);
+    const i = indicated(avLive.current, a);
+    const n = fgsStep(fgsPress(fgsLive.current, id, i, by, bugsLive.current.alt, nav), i, { ...bugsLive.current, nav, vnav: fms.guide(i).vnav }, false);
     fgsLive.current = n;
     setFgs(n);
     // Go around: the FMS goes on to the missed approach.
@@ -274,7 +276,7 @@ export default function BiApproach({ pattern, menu, opt, setOpt }) {
   const fmsNow = fms.guide(s);
   const av = avRead(avState, s, course, s.t, 0, P.runway.elev, { frame: P.f, prefer: P.loc && P.loc.key }, fmsNow.nav);
   const fmsCtx = ctxOf(s);
-  const fgsNow = fgsRead(fgs, s, { hdg: hdgBug, alt: altBug, spd: spdBug, nav: navFor(s), vnav: fmsNow.vnav });
+  const fgsNow = fgsRead(fgs, indicated(avState, s), { hdg: hdgBug, alt: altBug, spd: spdBug, nav: navFor(s), vnav: fmsNow.vnav });
   vertLive.current = fgsNow.vert ? fgsNow.vert.text : null;
   const fmsOn = avState.source === 'FMS';
   const pfdAv = { ...av.pfd, key: (id) => avDispatch({ type: 'key', id, t: live.current.s.t }) };
