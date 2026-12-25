@@ -71,7 +71,10 @@ export function usePoster({ poster, aliases, fill, hint, shown, next, nextAlt, e
     if (engine && engine.press && engine.press(wordingsOf(spot))) return;
     // A `free` control (the T-44C's annunciator DIM knob) is worked whenever the student likes:
     // it fills a step only when the open step names it, and is never marked wrong.
-    if (spot.free && canon(next, alias) !== canon(action, alias)) return;
+    // So is a control of an enlarged live display (`quiet`): it also fills a piece the open step
+    // is waiting for.
+    const waited = spot.quiet && (wants || []).some((w) => wordingsOf(spot).some((x) => canon(x, alias) === canon(w, alias)));
+    if ((spot.free || spot.quiet) && canon(next, alias) !== canon(action, alias) && !waited) return;
     fill(action, fillsFor(spot, action, alias), settingsFor(spot, action, alias), wordingsOf(spot));
   };
 
@@ -253,10 +256,11 @@ export function PosterRegion({ region, view, className = '', style }) {
     setOpen(d.id);
   };
   // A control of an enlarged display that is also one of the poster's targets (the flight
-  // guidance panel's ALT knob) answers for it.
+  // guidance panel's buttons and knobs) answers for it, where the open step asks for it; it is
+  // never a wrong click, the display being worked for its own sake too.
   const pressId = (id) => {
     const spot = (region.spots || []).find((sp) => sp.id === id);
-    if (spot && !view.liveStep) view.press(spot);
+    if (spot && !view.liveStep) view.press({ ...spot, quiet: true });
   };
   // A piece of the open step that a display's state has answered (LiveDisplays.js).
   const pressLive = (name) => view.press({ action: name, label: name });

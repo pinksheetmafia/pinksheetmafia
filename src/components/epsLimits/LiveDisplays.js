@@ -134,17 +134,25 @@ export default function LiveDisplays({ region, engine, open, onOpen, onClose, ap
     if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [lackAt, hintAt]);
 
-  // Setting the altitude is a press of the ALT knob too: the first turn each time the panel is
-  // brought up answers the poster's ALT knob target (the display's `altSpot`), as a click on the
-  // painted knob does.
-  const answered = useRef(false);
-  useEffect(() => { answered.current = false; }, [open]);
+  // A control worked on the enlarged flight guidance panel is a press of the poster's own target
+  // for it (the display's `controls`, the panel's ids to the targets'), as a click on the painted
+  // one is. A knob answers on its first turn each time the panel is brought up, not on every
+  // click of a run.
+  const answered = useRef(new Set());
+  useEffect(() => { answered.current = new Set(); }, [open]);
+  const spotFor = (d, id) => (d.controls && onSpot && d.controls[id]) || null;
   const turn = (d, name, by) => {
     store.turn(name, by);
-    if (name === 'alt' && d.altSpot && onSpot && !answered.current) {
-      answered.current = true;
-      onSpot(d.altSpot);
+    const spot = spotFor(d, name);
+    if (spot && !answered.current.has(name)) {
+      answered.current.add(name);
+      onSpot(spot);
     }
+  };
+  const pressFgp = (d, id, by) => {
+    store.fgs(id, by);
+    const spot = spotFor(d, id);
+    if (spot) onSpot(spot);
   };
 
   // The DCP is laid out in its own pixels; the panel's picture sets its scale.
@@ -188,7 +196,7 @@ export default function LiveDisplays({ region, engine, open, onOpen, onClose, ap
               {d.kind === 'pfd' && <LivePfd side={d.id} store={store} st={st} engine={engine} open={isOpen} />}
               {d.kind === 'cdu' && <Cdu view={fmsRead(st.fms, deckCtx(st))} onKey={isOpen ? store.key : () => {}} />}
               {/* The flight guidance panel is the poster's until it is enlarged. */}
-              {d.kind === 'fgp' && isOpen && <Fgp st={st.fgs} onPress={(id, by) => store.fgs(id, by)} onHdgSync={() => store.fgs('SYNC')} knobs={{ values: st, onTurn: (name, by) => turn(d, name, by) }} />}
+              {d.kind === 'fgp' && isOpen && <Fgp st={st.fgs} onPress={(id, by) => pressFgp(d, id, by)} onHdgSync={() => store.fgs('SYNC')} knobs={{ values: st, onTurn: (name, by) => turn(d, name, by) }} />}
               {out && <span className="epl-live-dark" aria-hidden="true" />}
               {!isOpen && (
                 <button type="button" className="epl-live-grow" aria-label={`Enlarge ${NAMES[d.id]}`} title={`Enlarge ${NAMES[d.id]}`} onClick={() => onOpen(d.id)} />

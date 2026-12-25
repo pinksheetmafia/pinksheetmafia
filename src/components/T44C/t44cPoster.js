@@ -65,7 +65,7 @@ export const T44C_POSTER = {
         { id: 'copilot', kind: 'pfd', screen: 'RH PFD', box: [0.733, 0.262, 0.149, 0.34], open: [0.549, 0.02, 0.421, 0.96], dcp: [0.475, 0.02, 0.07, 0.96] },
         // The flight guidance panel: the painted one small, the working one enlarged. It stays
         // clear of the PFDs, whose mode annunciations it changes.
-        { id: 'fgp', kind: 'fgp', altSpot: 'fgp-alt', box: [0.335, 0.145, 0.33, 0.075], open: [0.2, 0.01, 0.6, 0.2444] },
+        { id: 'fgp', kind: 'fgp', controls: { AP: 'fgp-ap', YD: 'fgp-yd', DISC: 'fgp-disc', FD: 'fgp-fd-pilot', FD2: 'fgp-fd-copilot', spd: 'fgp-speed', hdg: 'fgp-hdg', alt: 'fgp-alt' }, box: [0.335, 0.145, 0.33, 0.075], open: [0.2, 0.01, 0.6, 0.2444] },
       ],
       screens: [
         { id: 'LH PFD', box: [0.132, 0.258, 0.124, 0.342] },

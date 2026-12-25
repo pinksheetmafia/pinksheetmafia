@@ -182,12 +182,15 @@ const VLETTER = { VT: 'T', V2: '2', VR: 'R', V1: '1' };
 // then the word): APP at the approach flap limit, DN at the full flap limit (NATOPS §4.4.1.7, as
 // T44C/t44cData.js keeps them: 174 and 140 KIAS). The gear's 155 has no flag.
 const SPEED_FLAGS = [{ label: 'APP', v: 174 }, { label: 'DN', v: 140 }];
-function Airspeed({ ias, accel, bug, iss, vspeeds }) {
+// The scale begins at 40 knots, and below that the readout is dashes (the cockpit poster's PFD,
+// parked).
+const IAS_FLOOR = 40;
+function Airspeed({ ias: real, accel, bug, iss, vspeeds }) {
   const PXK = 3.4;
+  const ias = Math.max(IAS_FLOOR, real);
   const y = (k) => CY - (k - ias) * PXK;
   const ks = [];
-  // The scale begins at zero: no speed is below it.
-  for (let k = Math.max(0, Math.ceil((ias - 42) / 5) * 5); k <= ias + 42; k += 5) ks.push(k);
+  for (let k = Math.max(IAS_FLOOR, Math.ceil((ias - 42) / 5) * 5); k <= ias + 42; k += 5) ks.push(k);
   const trend = accel * 10;
   return (
     <g>
@@ -240,7 +243,7 @@ function Airspeed({ ias, accel, bug, iss, vspeeds }) {
       <path d={`M44 ${CY - 151}l12 -8h14v16h-14Z`} fill="none" stroke={CYAN} strokeWidth={2} />
       <text x={78} y={CY - 145} className="bi-pfd-m" fill={CYAN}>{bug}</text>
       <path d={`M34 ${CY - 18}H90V${CY - 8}L101 ${CY}L90 ${CY + 8}V${CY + 18}H34Z`} fill="#222" stroke={W} strokeWidth={2} />
-      <text x={86} y={CY + 1} className="bi-pfd-l" textAnchor="end" dominantBaseline="central" fill={ias <= iss || ias > VMO ? RED : ias <= iss + NEAR_STALL ? YELLOW : W}>{Math.round(ias)}</text>
+      <text x={86} y={CY + 1} className="bi-pfd-l" textAnchor="end" dominantBaseline="central" fill={real < IAS_FLOOR ? W : ias <= iss || ias > VMO ? RED : ias <= iss + NEAR_STALL ? YELLOW : W}>{real < IAS_FLOOR ? '- - -' : Math.round(ias)}</text>
     </g>
   );
 }
@@ -263,7 +266,7 @@ function Altitude({ alt, bug, alert, vnavAlt, baro = 29.92 }) {
   const DRUM = 18 / 20; // px a foot
   const y = (f) => CY - (f - alt) * PXF;
   const fs = [];
-  for (let f = Math.max(0, Math.ceil((alt - 260) / 100) * 100); f <= alt + 260; f += 100) fs.push(f);
+  for (let f = Math.ceil((alt - 260) / 100) * 100; f <= alt + 260; f += 100) fs.push(f);
   const near = Math.max(0, Math.round(alt / 20) * 20);
   const by = Math.max(CY - 136, Math.min(CY + 136, y(bug)));
   return (
@@ -272,10 +275,12 @@ function Altitude({ alt, bug, alert, vnavAlt, baro = 29.92 }) {
       <clipPath id="bi-drum"><rect x={453} y={CY - 25} width={64} height={50} /></clipPath>
       <rect x={452} y={CY - 136} width={84} height={272} fill={NAVY} />
       <g clipPath="url(#bi-alt)">
+        {/* At zero and below the tape is the ground's colour (the cockpit poster's PFD). */}
+        {y(0) < CY + 136 && <rect x={452} y={y(0)} width={84} height={CY + 136 - y(0)} fill={EARTH} />}
         {fs.map((f) => (
           <g key={f}>
             <path d={`M515 ${y(f)}H530`} stroke={W} strokeWidth={2} />
-            <text x={512} y={y(f) + 6} textAnchor="end">{feet(f % 1000 || f)}</text>
+            <text x={512} y={y(f) + 6} textAnchor="end">{feet(Math.abs(f) % 1000 || Math.abs(f))}</text>
           </g>
         ))}
       </g>
@@ -289,7 +294,10 @@ function Altitude({ alt, bug, alert, vnavAlt, baro = 29.92 }) {
         {near >= 1000 && <tspan className="bi-pfd-l">{Math.floor(near / 1000)}</tspan>}
         <tspan className="bi-pfd-m">{Math.floor((near % 1000) / 100)}</tspan>
       </text>
+      {/* Green hatching where a leading figure is not shown: the ten thousands, and under 1,000
+          feet the thousands too (the cockpit poster's PFD). */}
       {near < 10000 && <path d={`M455 ${CY + 7}l5 -14M459 ${CY + 7}l5 -14M463 ${CY + 7}l5 -14`} stroke={GREEN} strokeWidth={2} />}
+      {near < 1000 && <path d={`M469 ${CY + 7}l5 -14M473 ${CY + 7}l5 -14M477 ${CY + 7}l5 -14`} stroke={GREEN} strokeWidth={2} />}
       <g clipPath="url(#bi-alt)">
         <path d={`M516 ${by - 24}H533V${by - 13}L524 ${by}L533 ${by + 13}V${by + 24}H516`} fill="none" stroke={bugColor} strokeWidth={2.5} className={blink} />
       </g>
@@ -381,6 +389,14 @@ const FIXED = (
   <g fill="none" stroke={W} strokeWidth={2}>
     {[45, 135, 225, 315].map((d) => <path key={d} d={`M0 ${-R - 4}l-7 -12h14Z`} transform={`rotate(${d})`} />)}
     <path d={[90, 180, 270].map((d) => seg(d, R + 3, R + 16)).join('')} />
+  </g>
+);
+const TFC_R = R * 0.47;
+const TFC_RING = (
+  <g fill="none" stroke="#a9cfe8" strokeWidth={1.5}>
+    <circle r={TFC_R} />
+    <path d={[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((d) => seg(d, TFC_R - 9, TFC_R - 3)).join('')} />
+    <text x={at(-62, TFC_R + 10)[0]} y={at(-62, TFC_R + 10)[1]} className="bi-pfd-s" textAnchor="middle" dominantBaseline="central" fill={W} stroke="none">5</text>
   </g>
 );
 const ARC_FIXED = (() => {
@@ -786,6 +802,9 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
       <g clipPath={arc ? 'url(#bi-arc-clip)' : undefined}>
       <g transform={`translate(300 ${cy})`}>
         {!arc && FIXED}
+        {/* The traffic ring inside the rose, with its range (the cockpit poster's PFD), while TFC
+            is on. */}
+        {!arc && av && av.tfc && TFC_RING}
         <g
           ref={card}
           transform={`rotate(${-s.hdg})`}
