@@ -907,8 +907,12 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
       ) : (
         // No valid source: boxed in red (§20.3.1.1.2 f.1), its frequency, and the course still set.
         <g>
-          <rect x={14} y={400} width={64} height={26} fill="none" stroke={RED} strokeWidth={2} />
-          <text x={46} y={414} className="bi-pfd-m" textAnchor="middle" dominantBaseline="central" fill={RED}>{nav ? nav.source : 'VOR1'}</text>
+          {/* The FMS with no leg to fly keeps its own colour, unboxed (ESTIMATE: no figure shows it
+              flagged). */}
+          {!fmsNav && <rect x={14} y={400} width={64} height={26} fill="none" stroke={RED} strokeWidth={2} />}
+          {fmsNav
+            ? <text x={14} y={414} className="bi-pfd-l" dominantBaseline="central" fill={navInk}>FMS</text>
+            : <text x={46} y={414} className="bi-pfd-m" textAnchor="middle" dominantBaseline="central" fill={RED}>{nav ? nav.source : 'VOR1'}</text>}
           {nav && nav.freq && <text x={86} y={414} className="bi-pfd-m" dominantBaseline="central" fill={GREEN}>{nav.freq}</text>}
           <text x={14} y={446} className="bi-pfd-s" fill={navInk}>{`CRS ${fmt3(nav ? nav.crs : course)}`}</text>
         </g>
