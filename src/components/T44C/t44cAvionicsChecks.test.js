@@ -12,7 +12,7 @@ const lack = (name, store) => { const r = LIVE_CHECKS[name](store.getSnapshot())
 describe('the steps the live displays answer', () => {
   it('names only checks or the step\'s own clicks, and leaves the clicked version as it was', () => {
     const rows = T44C_HOLLYWOOD.flatMap((e) => e.rows).filter((r) => r.live);
-    expect(rows.map((r) => r.id).sort()).toEqual(['ap4', 'ap6', 'ap8', 'bt1', 'bt12', 'bt13', 'bt6']);
+    expect(rows.map((r) => r.id).sort()).toEqual(['ap6', 'ap8', 'bt1', 'bt12', 'bt13', 'bt6']);
     rows.forEach((r) => {
       expect(r.live.pieces.some((p) => LIVE_CHECKS[p])).toBe(true);
       const [live] = withLive([r]);

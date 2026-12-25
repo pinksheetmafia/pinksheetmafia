@@ -852,7 +852,8 @@ const BEFORE_TAKEOFF = {
     }),
     abbrev('bt13', 'Flight Instruments', 'CHECKED/SET', 'PF, PM', {
       watch: ['PFD Display', 'ESIS Display', 'V/UHF Radio', 'EMER 121.5', 'RTU', 'TACAN', 'SPEED Knob', 'ALT Knob', 'HDG Knob'],
-      live: { pieces: ['ESIS Display', 'V/UHF Radio', 'EMER 121.5', 'RTU', 'TACAN', 'PFD sources set', 'FGP set'] },
+      // The bugs set on the live flight guidance panel; the NAV source and needles are not asked.
+      live: { pieces: ['ESIS Display', 'V/UHF Radio', 'EMER 121.5', 'RTU', 'TACAN', 'FGP set'] },
       action: [
         'PF and PM check flight instruments for proper indications:',
         'a. Compare flight information on both Primary Flight Displays (PFDs) and the Electronic Standby Instrument System (ESIS). Note any comparators or warning flags.',
@@ -1146,7 +1147,6 @@ const APPROACH = {
       replies: [say('OFF', 'PF')],
     }),
     abbrev('ap4', 'FMS', 'SET', 'PF, PM', {
-      live: { pieces: ['FMS set'] },
       action: ['PF directs PM to set appropriate destination and airways in the active FPLN page. PM also loads the current approach for the destination Airport.'],
       replies: [say('SET', 'PF'), ip('SET', 'PM')],
     }),
@@ -1155,7 +1155,7 @@ const APPROACH = {
       replies: [say('SET', 'PF'), ip('SET', 'PM')],
     }),
     abbrev('ap6', 'PFDs/FGP/ESIS', 'SET', 'PF, PM', {
-      live: { pieces: ['PFD sources set', 'FGP set'] },
+      live: { pieces: ['FGP set'] },
       action: [
         'a. Set PFD display as follows: PF and PM set primary nav source, preset nav source, #1 and #2 bearing pointers as required for the approach.',
         'b. Set FGP as follows: PF sets Course in the left CDI and directs the PM to set HDG, ALT, and Speed as required by the type of approach or to enhance situational awareness.',
