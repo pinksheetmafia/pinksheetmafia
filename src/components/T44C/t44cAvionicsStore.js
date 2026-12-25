@@ -129,7 +129,9 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
       const way = by > 0 ? 1 : -1;
       if (name === 'alt') {
         const alt = Math.max(0, Math.min(31000, st.alt + way * 100));
-        const next = { ...st, alt };
+        // Turning the ALT knob cancels the altitude alert, as its PUSH CANCEL does (NATOPS
+        // §20.5.1.1.1 item 10): the preselect stops flashing.
+        const next = { ...st, alt, altQuiet: true };
         const b = deckBugs(next);
         emit({ ...next, fgs: fgsStep(fgsPress(st.fgs, 'PRESELECT', st.s, 0, b.alt, b.nav), st.s, b, false) });
       } else if (name === 'spd') emit({ ...st, spd: Math.max(60, Math.min(250, st.spd + way)) });

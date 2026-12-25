@@ -105,6 +105,7 @@ describe('the avionics behind the poster\'s live displays', () => {
     expect(n.hdg).toBe((b.hdg + 1) % 360);
     expect(n.spd).toBe(b.spd - 1);
     expect(n.alt).toBe(b.alt + 100);
+    expect(n.altQuiet).toBe(true);
     store.fgs('SYNC');
     expect(store.getSnapshot().hdg).toBe(b.hdg);
     store.fgs('FD2');

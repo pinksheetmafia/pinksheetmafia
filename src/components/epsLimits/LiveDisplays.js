@@ -61,6 +61,7 @@ function LivePfd({ side, store, st, engine, open }) {
       places={mapPlaces(FMS_FRAME)}
       wow
       cross={side === 'copilot'}
+      altQuiet={!!st.altQuiet}
     />
   );
 }

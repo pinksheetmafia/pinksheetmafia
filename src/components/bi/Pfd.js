@@ -703,7 +703,7 @@ function Key({ side, row, onKey }) {
     />
   );
 }
-export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, brgs = [], track, wind, hints = NO_HINTS, task, radial, arcLo, min, onSlew, av, route = null, places = null, vnavAlt = null, wow = false, cross = false }) {
+export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, brgs = [], track, wind, hints = NO_HINTS, task, radial, arcLo, min, onSlew, av, route = null, places = null, vnavAlt = null, wow = false, cross = false, altQuiet = false }) {
   // The map is the arc with the flight plan in it, where the page has the FMS.
   const map = !!av && av.format === 'map';
   const arc = map || (!!av && av.format === 'arc');
@@ -772,7 +772,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
       {fgs && <ModeBand fgs={fgs} />}
       <Adi nose={s.nose} bank={s.bank} fd={fgs && fgs.bars} />
       <Airspeed ias={s.ias} accel={s.accel} bug={iasBug} iss={wow ? -1000 : issOf(s)} vspeeds={av ? av.vspeeds : null} />
-      <Altitude alt={s.alt + (av && av.baro ? baroFeet(av.baro) : 0)} bug={altBug} alert={!!min} vnavAlt={vnavAlt} baro={av && av.baro ? av.baro : undefined} />
+      <Altitude alt={s.alt + (av && av.baro ? baroFeet(av.baro) : 0)} bug={altBug} alert={!!min && !altQuiet} vnavAlt={vnavAlt} baro={av && av.baro ? av.baro : undefined} />
       <Vsi vs={s.vsi} path={nav && nav.vfpm != null ? nav.vfpm : null} />
       {nav && vdev !== undefined && <Glideslope gs={vdev} fms={fmsNav} color={navInk} />}
       {fmsNav && !nav.invalid && nav.dots != null && <LateralDev dots={nav.dots} color={navInk} />}
