@@ -31,20 +31,27 @@ const seg = (deg, r1, r2) => { const [a, b] = at(deg, r1); const [c, d] = at(deg
 // The ADI.
 const CX = 300;
 const CY = 205;
-const PX = 10; // a degree of pitch
-const LADDER = (() => {
+// A degree of pitch. The pattern trainers' scale is wider than the aircraft's, so that half a
+// degree can be seen; with the avionics (`av`) it is the aircraft's, measured off the cockpit
+// poster's PFD: the 20° lines just inside the roll scale, their figures cut by the ladder's round
+// window.
+const PX = 10;
+const PX_TRUE = 5.9;
+const ladderOf = (px) => {
   const out = [];
   for (let p = -300; p <= 300; p += 25) {
     const deg = p / 10;
     if (deg !== 0) {
       const w = p % 100 === 0 ? 30 : p % 50 === 0 ? 18 : 8;
-      const y = -deg * PX;
+      const y = -deg * px;
       out.push(<path key={p} d={`M${-w} ${y}H${w}`} stroke={W} strokeWidth={2} />);
       if (p % 100 === 0) out.push(<text key={`n${p}`} x={w + 8} y={y} className="bi-pfd-m" dominantBaseline="central">{Math.abs(deg)}</text>);
     }
   }
   return out;
-})();
+};
+const LADDER = ladderOf(PX);
+const LADDER_TRUE = ladderOf(PX_TRUE);
 const ROLL_R = 135;
 const ROLL_SCALE = (
   <g>
@@ -59,8 +66,8 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // The flight director's command bars (NATOPS §20.3 item 2, the integrated V-bars; magenta as on the
 // cockpit poster), drawn under the aircraft symbol and resting on it where the command is met: `fd` { bank, nose }, the bars'
 // own place (they follow the command at the aircraft's pace), moved by how far the aircraft is from it.
-function VBars({ fd, nose, bank }) {
-  const dy = clamp((nose - fd.nose) * PX, -90, 90);
+function VBars({ fd, nose, bank, px = PX }) {
+  const dy = clamp((nose - fd.nose) * px, -90, 90);
   const turn = clamp(fd.bank - bank, -35, 35);
   return (
     <g transform={`translate(0 ${dy}) rotate(${turn})`}>
@@ -75,19 +82,20 @@ function VBars({ fd, nose, bank }) {
     </g>
   );
 }
-function Adi({ nose, bank, fd }) {
+function Adi({ nose, bank, fd, real = false }) {
+  const px = real ? PX_TRUE : PX;
   return (
     <g>
       <clipPath id="bi-adi"><rect x={150} y={40} width={300} height={330} /></clipPath>
-      <clipPath id="bi-ladder"><rect x={CX - 75} y={CY - 112} width={150} height={240} /></clipPath>
+      <clipPath id="bi-ladder">{real ? <circle cx={CX} cy={CY} r={PX_TRUE * 20.7} /> : <rect x={CX - 75} y={CY - 112} width={150} height={240} />}</clipPath>
       <g clipPath="url(#bi-adi)">
-        <g transform={`translate(${CX} ${CY}) rotate(${-bank}) translate(0 ${nose * PX})`}>
+        <g transform={`translate(${CX} ${CY}) rotate(${-bank}) translate(0 ${nose * px})`}>
           <rect x={-600} y={-900} width={1200} height={900} fill={SKY} />
           <rect x={-600} y={0} width={1200} height={900} fill={EARTH} />
           <path d="M-600 0H600" stroke={W} strokeWidth={2.5} />
         </g>
         <g clipPath="url(#bi-ladder)">
-          <g transform={`translate(${CX} ${CY}) rotate(${-bank}) translate(0 ${nose * PX})`}>{LADDER}</g>
+          <g transform={`translate(${CX} ${CY}) rotate(${-bank}) translate(0 ${nose * px})`}>{real ? LADDER_TRUE : LADDER}</g>
         </g>
         <g transform={`translate(${CX} ${CY})`}>
           {ROLL_SCALE}
@@ -97,7 +105,7 @@ function Adi({ nose, bank, fd }) {
             <path d={`M-9 ${-ROLL_R + 20}h18l2 5h-22Z`} fill={W} />
           </g>
           {/* The flight director under the aircraft symbol, so the symbol is always seen whole. */}
-          {fd && <VBars fd={fd} nose={nose} bank={bank} />}
+          {fd && <VBars fd={fd} nose={nose} bank={bank} px={px} />}
           <path d="M0 0L-96 27H-50ZM0 0L96 27H50Z" fill="#111" stroke={W} strokeWidth={2} strokeLinejoin="round" />
           <path d="M-128 -3h26v6h-26ZM102 -3h26v6h-26Z" fill="#111" stroke="#f3d51c" strokeWidth={1.5} />
         </g>
@@ -394,13 +402,27 @@ const FIXED = (
   </g>
 );
 const TFC_R = R * 0.5;
-const TFC_RING = (
+// As the cockpit poster's PFD draws it: a mark through the ring every 30°, longer at the four
+// quarters, a second set of short marks inside at six tenths of it, and beside the ring the
+// distance it stands for. ESTIMATE: that the figure is half the selected range (the poster's 5
+// with nothing to say which range it had).
+const TWELVE = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+const TFC_MARKS = (
   <g fill="none" stroke="#a9cfe8" strokeWidth={1.5}>
     <circle r={TFC_R} />
-    <path d={[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((d) => seg(d, TFC_R - 14, TFC_R - 5)).join('')} />
-    <text x={at(-70, TFC_R + 4)[0] - 6} y={at(-70, TFC_R + 4)[1]} className="bi-pfd-m" textAnchor="middle" dominantBaseline="central" fill={W} stroke="none">5</text>
+    <path d={TWELVE.map((d) => seg(d, TFC_R - (d % 90 ? 5 : 8), TFC_R + (d % 90 ? 5 : 8))).join('')} />
+    <path d={TWELVE.map((d) => seg(d, TFC_R * 0.56, TFC_R * 0.64)).join('')} />
   </g>
 );
+function TfcRing({ range }) {
+  const [x, y] = at(-68, TFC_R + 13);
+  return (
+    <g>
+      {TFC_MARKS}
+      <text x={x} y={y} className="bi-pfd-m" textAnchor="middle" dominantBaseline="central" fill={W}>{range / 2}</text>
+    </g>
+  );
+}
 const ARC_FIXED = (() => {
   const [x1, y1] = at(-ARC_HALF, RA);
   const [x2, y2] = at(ARC_HALF, RA);
@@ -788,7 +810,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
       <rect width={600} height={750} rx={14} fill="#000" />
       <rect x={150} y={12} width={300} height={30} fill={NAVY} />
       {fgs && <ModeBand fgs={fgs} />}
-      <Adi nose={s.nose} bank={s.bank} fd={fgs && fgs.bars} />
+      <Adi nose={s.nose} bank={s.bank} fd={fgs && fgs.bars} real={!!av} />
       <Airspeed ias={s.ias} accel={s.accel} bug={iasBug} iss={wow ? -1000 : issOf(s)} vspeeds={av ? av.vspeeds : null} />
       <Altitude alt={s.alt + (av && av.baro ? baroFeet(av.baro) : 0)} bug={altBug} alert={!!min && !altQuiet && !wow} vnavAlt={vnavAlt} baro={av && av.baro ? av.baro : undefined} />
       <Vsi vs={s.vsi} path={nav && nav.vfpm != null ? nav.vfpm : null} />
@@ -808,7 +830,7 @@ export default function Pfd({ s, fgs, et, hdgBug, course, iasBug, altBug, nav, b
         {!arc && FIXED}
         {/* The traffic ring inside the rose, with its range (the cockpit poster's PFD), while TFC
             is on. */}
-        {!arc && av && av.tfc && TFC_RING}
+        {!arc && av && av.tfc && <TfcRing range={av.range} />}
         <g
           ref={card}
           transform={`rotate(${-s.hdg})`}
