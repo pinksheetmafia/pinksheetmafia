@@ -12,22 +12,14 @@ const AREA_WPT = /^(CRP\d\d|CHET\d|[NS]FOX\d)$/;
 // Both test patterns, six lines then five, are one pass of the test (bi/Pfd.js RadarTest).
 export const RADAR_TEST_SECONDS = 12;
 
-const WHO = { pilot: 'Pilot\'s PFD', copilot: 'Copilot\'s PFD' };
-
-// Before Takeoff 6's radar test as the FTI lists it, up to the test running: what is not yet so.
+// Before Takeoff 6's radar test as the FTI lists it, up to the test running: the poster's target
+// for what is not yet so. Only the pilot's PFD is insisted on.
 export function radarSetUp(st) {
-  for (const side of ['pilot', 'copilot']) {
-    const av = st.av[side];
-    if (av.format === 'rose') return { at: side, text: `${WHO[side]}: arc format (R1)` };
-    if (!av.rdr) return { at: side, text: `${WHO[side]}: select RDR (R2)` };
-  }
-  const r = st.av.pilot.radar;
-  if (!r.stab) return { at: 'pilot', text: 'RADAR menu: STAB ON' };
-  if (r.gain !== 0) return { at: 'pilot', text: 'RADAR menu: GAIN NORM' };
-  if (r.sec) return { at: 'pilot', text: 'RADAR menu: SEC SCAN OFF' };
-  if (r.target) return { at: 'pilot', text: 'RADAR menu: TARGET OFF' };
-  if (r.mode !== 'TEST') return { at: 'pilot', text: 'RADAR menu: select TEST' };
-  return null;
+  const av = st.av.pilot;
+  if (av.format === 'rose' || !av.rdr) return 'PFD Display';
+  const r = av.radar;
+  if (!r.stab || r.gain !== 0 || r.sec || r.target) return 'DCP Radar';
+  return r.mode === 'TEST' ? null : 'Menu Advance Knob';
 }
 
 // The FMS before takeoff, the first thing missing as the shortest message the CDU can show.
@@ -45,33 +37,31 @@ export function fmsMissing(fms) {
   return null;
 }
 
-const on = (at, text) => ({ at, text });
+// A check answers null once met, or what Hint is to show: `spot`, the poster's target to ring
+// (by a name it answers to), or for the FMS `text`, the message for the CDU. Only the pilot's
+// side is insisted on; the copilot's is the student's to do or not.
+const ring = (spot) => ({ spot });
 
 export const LIVE_CHECKS = {
-  'Autopilot engaged': (st) => (st.fgs.ap ? null : on('fgp', 'Press AP')),
-  'Disconnect bar down': (st) => (st.fgs.disc && !st.fgs.ap ? null : on('fgp', 'YD/AP DISC bar down')),
-  'Flight directors off': (st) => {
-    if (st.fgs.fd) return on('fgp', 'Press the pilot\'s FD');
-    return st.fd2 ? on('fgp', 'Press the copilot\'s FD') : null;
-  },
+  'Autopilot engaged': (st) => (st.fgs.ap ? null : ring('Autopilot/Yaw Damp')),
+  'Disconnect bar down': (st) => (st.fgs.disc && !st.fgs.ap ? null : ring('AP Disconnect Bar')),
+  'Flight directors off': (st) => (st.fgs.fd ? ring('FD Button') : null),
   'Radar test': (st) => {
-    if (!st.marks.radar) return radarSetUp(st) || on('pilot', 'Watch both patterns, 6 and 5');
-    return st.av.pilot.radar.mode === 'STBY' ? null : on('pilot', 'RADAR menu: back to STBY');
+    if (!st.marks.radar) return ring(radarSetUp(st) || 'PFD Display');
+    return st.av.pilot.radar.mode === 'STBY' ? null : ring('Menu Advance Knob');
   },
-  'Minimums set': (st) => {
-    if (!st.av.pilot.refs.BARO.on) return on('pilot', 'Pilot\'s PFD: REFS, BARO MIN on');
-    return st.av.copilot.refs.RA.on ? null : on('copilot', 'Copilot\'s PFD: REFS, RA MIN on');
-  },
+  // BARO MIN is on as the aircraft is found, so the step asks that REFS was worked.
+  'Minimums set': (st) => (st.marks.refs && st.av.pilot.refs.BARO.on ? null : ring('Minimums')),
   'FGP set': (st) => {
     const t = st.marks.turned || {};
-    if (!t.spd) return on('fgp', 'Set SPEED');
-    if (!t.alt) return on('fgp', 'Set ALT');
-    return t.hdg ? null : on('fgp', 'Set HDG');
+    if (!t.spd) return ring('SPEED Knob');
+    if (!t.alt) return ring('ALT Knob');
+    return t.hdg ? null : ring('HDG Knob');
   },
-  'PFD sources set': (st) => (st.marks.sources ? null : on('pilot', 'NAV/BRG: pick the NAV source and bearing pointers')),
+  'PFD sources set': (st) => (st.marks.sources ? null : ring('PFD Display')),
   'FMS set': (st) => {
     const text = fmsMissing(st.fms);
-    return text ? on('cdu', text) : null;
+    return text ? { at: 'cdu', text } : null;
   },
 };
 

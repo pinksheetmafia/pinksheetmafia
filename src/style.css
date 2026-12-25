@@ -9798,28 +9798,13 @@ textarea.incorrect-answer {
   display: none;
 }
 
-/* Hint on a step the displays answer: the display to work is ringed, and what is missing is said
-   in a line across the top of its panel's picture. */
+/* Hint on a step the FMS answers: the CDU is ringed (what is missing is its own message). */
 .epl-live--hint {
   outline: 3px solid #ffd23f;
   outline-offset: 2px;
   z-index: 3;
 }
 
-.epl-live-tip {
-  position: absolute;
-  left: 50%;
-  bottom: 1.5%;
-  transform: translateX(-50%);
-  z-index: 8;
-  padding: 4px 10px;
-  border-radius: 4px;
-  background: #ffd23f;
-  color: #111316;
-  font: 700 13px/1.3 Arial, Helvetica, sans-serif;
-  white-space: nowrap;
-  pointer-events: none;
-}
 
 /* A display the model has put out: its glass, dark. */
 .epl-live-dark {

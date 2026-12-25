@@ -67,7 +67,7 @@ function LivePfd({ side, store, st, engine, open }) {
   );
 }
 
-export default function LiveDisplays({ region, engine, open, onOpen, onClose, apiRef, onSpot, view, onLive }) {
+export default function LiveDisplays({ region, engine, open, onOpen, onClose, apiRef, onSpot, view, onLive, onHintSpot }) {
   const [store] = useState(sharedAvionics);
   const st = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const e = engine || NO_ENGINE;
@@ -118,9 +118,15 @@ export default function LiveDisplays({ region, engine, open, onOpen, onClose, ap
     if (press.current) press.current(name);
   }, [watcher, stepId, wants, wantsInOrder, st, store]);
 
-  // Hint on such a piece: what is missing. On the FMS it is a message on the CDU; elsewhere a
-  // line over the display it is worked on, which is ringed.
+  // Hint on such a piece. On the FMS it is what is missing, as a message on the CDU, which is
+  // ringed; elsewhere the poster's own target for the control is ringed (`onHintSpot`).
   const lack = hint && LIVE_CHECKS[hint] ? LIVE_CHECKS[hint](st) : null;
+  const hintSpot = watcher && lack && lack.spot ? lack.spot : null;
+  const tellSpot = useRef(onHintSpot);
+  tellSpot.current = onHintSpot;
+  useEffect(() => {
+    if (watcher && tellSpot.current) tellSpot.current(hintSpot);
+  }, [watcher, hintSpot, hintAt]);
   const lackHere = lack && region.live.some((d) => d.id === lack.at) ? lack : null;
   const fmsText = lackHere && lackHere.at === 'cdu' ? lackHere.text : null;
   useEffect(() => {
@@ -180,7 +186,6 @@ export default function LiveDisplays({ region, engine, open, onOpen, onClose, ap
   return (
     <>
       <span ref={probe} hidden />
-      {lackHere && lackHere.at !== 'cdu' && <span className="epl-live-tip" role="status">{lackHere.text}</span>}
       {open && <button type="button" className="epl-live-scrim" aria-label="Put the display back" title="Put the display back" onClick={onClose} />}
       {region.live.map((d) => {
         const isOpen = open === d.id;

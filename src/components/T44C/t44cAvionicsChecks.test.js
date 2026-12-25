@@ -6,7 +6,8 @@ beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
 const met = (name, store) => LIVE_CHECKS[name](store.getSnapshot()) === null;
-const lack = (name, store) => (LIVE_CHECKS[name](store.getSnapshot()) || {}).text;
+// What Hint shows: the poster's target to ring, or the FMS's message.
+const lack = (name, store) => { const r = LIVE_CHECKS[name](store.getSnapshot()) || {}; return r.spot || r.text; };
 
 describe('the steps the live displays answer', () => {
   it('names only checks or the step\'s own clicks, and leaves the clicked version as it was', () => {
@@ -20,7 +21,7 @@ describe('the steps the live displays answer', () => {
     });
   });
 
-  it('Autopilot/Yaw Damp: engaged, the wheel\'s disconnect, the bar down, both flight directors off', () => {
+  it('Autopilot/Yaw Damp: engaged, the wheel\'s disconnect, the bar down, the flight director off', () => {
     const store = createAvionicsStore();
     expect(met('Autopilot engaged', store)).toBe(false);
     store.fgs('AP');
@@ -30,27 +31,27 @@ describe('the steps the live displays answer', () => {
     expect(met('Disconnect bar down', store)).toBe(false);
     store.fgs('DISC');
     expect(met('Disconnect bar down', store)).toBe(true);
-    expect(lack('Flight directors off', store)).toMatch(/pilot/);
+    expect(lack('Flight directors off', store)).toBe('FD Button');
+    // The pilot's is the one insisted on.
     store.fgs('FD');
-    expect(lack('Flight directors off', store)).toMatch(/copilot/);
-    store.fgs('FD2');
     expect(met('Flight directors off', store)).toBe(true);
   });
 
-  it('the radar test: both PFDs on the arc with RDR selected, TEST watched through, then standby', () => {
+  it('the radar test, on the pilot\'s PFD alone: the arc with RDR selected, TEST watched through, then standby', () => {
     const store = createAvionicsStore();
     const off = store.subscribe(() => {});
-    expect(lack('Radar test', store)).toMatch(/Pilot.*arc/);
-    ['pilot', 'copilot'].forEach((side) => {
-      store.av(side, { type: 'key', id: 'R1' });
-      store.av(side, { type: 'key', id: 'R2' });
-    });
-    expect(lack('Radar test', store)).toMatch(/TEST/);
+    expect(lack('Radar test', store)).toBe('PFD Display');
+    store.av('pilot', { type: 'key', id: 'R1' });
+    store.av('pilot', { type: 'key', id: 'R2' });
+    expect(lack('Radar test', store)).toBe('Menu Advance Knob');
     store.av('pilot', { type: 'menu', menu: 'radar' });
+    store.av('pilot', { type: 'key', id: 'L3' });
+    expect(lack('Radar test', store)).toBe('DCP Radar');
+    store.av('pilot', { type: 'key', id: 'L3' });
     store.av('pilot', { type: 'key', id: 'L1' });
-    expect(lack('Radar test', store)).toMatch(/Watch/);
+    expect(lack('Radar test', store)).toBe('PFD Display');
     jest.advanceTimersByTime((RADAR_TEST_SECONDS + 1) * 1000);
-    expect(lack('Radar test', store)).toMatch(/STBY/);
+    expect(lack('Radar test', store)).toBe('Menu Advance Knob');
     store.av('pilot', { type: 'adv', by: 1 });
     store.av('pilot', { type: 'set' });
     expect(store.getSnapshot().av.pilot.radar.mode).toBe('STBY');
@@ -61,21 +62,25 @@ describe('the steps the live displays answer', () => {
     off();
   });
 
-  it('minimums: BARO on the pilot\'s PFD and RA on the copilot\'s', () => {
+  it('minimums: REFS worked on the pilot\'s PFD, BARO MIN left on', () => {
     const store = createAvionicsStore();
-    expect(lack('Minimums set', store)).toMatch(/Copilot/);
+    expect(lack('Minimums set', store)).toBe('Minimums');
     store.av('copilot', { type: 'menu', menu: 'refs' });
     store.av('copilot', { type: 'key', id: 'R1' });
-    expect(store.getSnapshot().av.copilot.refs.RA.on).toBe(true);
+    expect(met('Minimums set', store)).toBe(false);
+    store.av('pilot', { type: 'menu', menu: 'refs' });
+    store.av('pilot', { type: 'key', id: 'R2' });
+    store.av('pilot', { type: 'key', id: 'R2' });
+    expect(store.getSnapshot().av.pilot.refs.BARO.on).toBe(true);
     expect(met('Minimums set', store)).toBe(true);
   });
 
   it('the FGP and the PFD\'s sources: each knob turned, a source picked', () => {
     const store = createAvionicsStore();
-    expect(lack('FGP set', store)).toBe('Set SPEED');
+    expect(lack('FGP set', store)).toBe('SPEED Knob');
     store.turn('spd', 1);
     store.turn('alt', 1);
-    expect(lack('FGP set', store)).toBe('Set HDG');
+    expect(lack('FGP set', store)).toBe('HDG Knob');
     store.fgs('SYNC');
     expect(met('FGP set', store)).toBe(true);
     expect(met('PFD sources set', store)).toBe(false);

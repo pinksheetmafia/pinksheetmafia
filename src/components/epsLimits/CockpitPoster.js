@@ -264,6 +264,8 @@ export function PosterRegion({ region, view, className = '', style }) {
   };
   // A piece of the open step that a display's state has answered (LiveDisplays.js).
   const pressLive = (name) => view.press({ action: name, label: name });
+  // Hint on such a piece rings the poster's target for the control still to be worked.
+  const [liveHint, setLiveHint] = useState(null);
   return (
     <div
       className={`epl-band-frame${view.showBoxes ? ' epl-band-frame--boxes' : ''}${className ? ` ${className}` : ''}`}
@@ -272,7 +274,7 @@ export function PosterRegion({ region, view, className = '', style }) {
       <img src={region.src} alt={region.alt} />
       {live && (
         <Suspense fallback={null}>
-          <LiveDisplays region={region} engine={view.engine} open={open} onOpen={setOpen} onClose={close} apiRef={liveApi} onSpot={pressId} view={view} onLive={pressLive} />
+          <LiveDisplays region={region} engine={view.engine} open={open} onOpen={setOpen} onClose={close} apiRef={liveApi} onSpot={pressId} view={view} onLive={pressLive} onHintSpot={setLiveHint} />
         </Suspense>
       )}
       {!edit && view.engine && <EngineLayer engine={view.engine} region={region} alias={view.alias} view={view} />}
@@ -281,7 +283,7 @@ export function PosterRegion({ region, view, className = '', style }) {
         const tip = tipFor(spot, actionFor(spot, view.next, view.alias));
         // A hinted control takes `.epl-hint`, which EPDrill scrolls to; a gauge or light the last
         // click moved takes `.epl-react`, the same ring without the scroll.
-        const hinted = matches(spot, view.hint, view.alias);
+        const hinted = matches(spot, liveHint || view.hint, view.alias);
         // A `{ w, blink }` entry is a light a step's `sim` is flashing. Read as an object only: a
         // plain string has a `blink` too, the browser's old String.prototype.blink().
         const lit = hinted ? null : shown

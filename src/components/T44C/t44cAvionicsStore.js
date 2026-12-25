@@ -122,8 +122,10 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
       if (mine === st.av[side]) return;
       const theirs = { ...st.av[other], radar: mine.radar, nav1: mine.nav1, nav2: mine.nav2, tacan: mine.tacan };
       const was = st.av[side];
-      const picked = ['source', 'preset', 'brg1', 'brg2'].some((k) => mine[k] !== was[k]);
-      emit({ ...st, marks: picked ? { ...st.marks, sources: true } : st.marks, av: { [side]: mine, [other]: theirs } });
+      // What the checks remember (t44cAvionicsChecks.js) is the pilot's side only.
+      const picked = side === 'pilot' && ['source', 'preset', 'brg1', 'brg2'].some((k) => mine[k] !== was[k]);
+      const refs = side === 'pilot' && mine.refs !== was.refs;
+      emit({ ...st, marks: picked || refs ? { ...st.marks, ...(picked ? { sources: true } : {}), ...(refs ? { refs: true } : {}) } : st.marks, av: { [side]: mine, [other]: theirs } });
       watchTurb();
     },
     // A button, the pitch wheel or a knob's push on the flight guidance panel (bi/Fgp.js).
