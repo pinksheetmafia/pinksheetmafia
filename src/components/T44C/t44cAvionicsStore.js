@@ -53,7 +53,7 @@ export function createAvionicsStore({ now = () => Date.now() } = {}) {
     const b = beginOf({ deck: true });
     const hdg = Math.round(b.s0.hdg);
     // The knobs: both courses and the heading bug on the runway's heading, as the aircraft sits.
-    return { s: b.s0, alt: b.alt, hdg, crs1: hdg, crs2: hdg, spd: NAV_IAS, fd2: true, t: 0, fms: b.fms, fgs: fgsInit(), av: { pilot: avInit(AV), copilot: avInit(AV) } };
+    return { s: b.s0, alt: b.alt, hdg, crs1: hdg, crs2: hdg, spd: NAV_IAS, fd2: true, altQuiet: true, t: 0, fms: b.fms, fgs: fgsInit(), av: { pilot: avInit(AV), copilot: avInit(AV) } };
   };
   let st = begin();
   let t0 = now();
