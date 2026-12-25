@@ -604,7 +604,7 @@ export const T44C_POSTER = {
       // The FMS's CDU drawn live over the painted one; enlarged, it takes the whole picture's
       // width at its own proportions.
       live: [
-        { id: 'cdu', kind: 'cdu', box: [0.492, 0.003, 0.483, 0.405], open: [0.02, 0.03, 0.96, 0.805] },
+        { id: 'cdu', kind: 'cdu', box: [0.480, 0.004, 0.487, 0.4085], open: [0.02, 0.03, 0.96, 0.805] },
       ],
       spots: [
         // Abnormal Start names the starter on two steps running. Both are answered by clicking
